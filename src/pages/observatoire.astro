@@ -13,8 +13,8 @@ let national: Observatoire | null = null;
 let vue: Observatoire | null = null;
 let erreur = "";
 try {
-  national = await chargerObservatoire(pays);
-  vue = regionDemandee ? await chargerObservatoire(pays, regionDemandee) : national;
+  [national, vue] = await Promise.all([chargerObservatoire(pays), regionDemandee ? chargerObservatoire(pays, regionDemandee) : null]);
+  vue ??= national;
 } catch (e) {
   console.error("Observatoire :", e);
   erreur = "L'observatoire n'est pas disponible pour le moment.";

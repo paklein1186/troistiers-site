@@ -3,6 +3,8 @@ import { lireSession } from "./lib/session";
 import { demarrerSynchroPilote } from "./lib/synchro-pilote";
 import { demarrerSynchroQuetes } from "./lib/publication-ctg";
 import { verifierBacASable } from "./lib/bac-a-sable";
+import { prechaufferSpace2 } from "./lib/space2";
+import { chargerContenu } from "./lib/contenu";
 import { cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
 
 // Bac à sable : refuse une base de production, coupe ce qui toucherait des données réelles (avant tout démarrage).
@@ -13,6 +15,8 @@ if (coupes.length) console.log(`Bac à sable : réglages neutralisés (${coupes.
 demarrerSynchroPilote();
 // Mises à jour des quêtes publiées automatiquement (si CTG_PUBLICATION_AUTO est ouvert).
 demarrerSynchroQuetes();
+// Carte et observatoire prêts d'avance : Space2 est lu en arrière-plan, jamais pendant qu'un visiteur attend.
+prechaufferSpace2(chargerContenu().carte?.pays ?? ["Belgique"]);
 
 // Chaque requête connaît la personne connectée (ou null) avant d'arriver aux pages.
 // « /page.md » : la page publique, vue par un visiteur anonyme, convertie en Markdown (convention llms.txt, src/lib/ia.ts).

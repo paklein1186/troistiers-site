@@ -3,6 +3,8 @@
  * la clé de lecture du site (SITE_READ_SECRET côté Space2) ne doit jamais arriver dans le navigateur.
  * Sans configuration, on affiche des lieux d'exemple clairement signalés.
  */
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import exemple from "../../data/lieux.exemple.json";
 
 /** Un champ de synthèse Space2 : un texte, une liste, ou rien. */
@@ -45,28 +47,98 @@ export interface Lieu {
 // Une variable vide dans .env (ex. « CTG_FUNCTIONS_URL= ») compte comme absente.
 const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
 
+// Cache des lectures Space2 (carte, observatoire) : Space2 recalcule tout à chaque appel, ce qui peut prendre longtemps.
+// Le site sert toujours la dernière version connue tout de suite et la rafraîchit en arrière-plan (10 minutes) ;
+// une copie sur disque (.donnees/space2-cache.json, hors dépôt) évite de repartir à froid après un redémarrage.
+// Seul le tout premier appel, sans aucune copie, attend Space2 (25 secondes au plus).
 const DUREE_CACHE_MS = 10 * 60 * 1000;
+const DELAI_MS = 25_000;
 const caches = new Map<string, { quand: number; valeur: unknown }>();
+const enCours = new Map<string, Promise<unknown>>();
+const fichierCache = () => resolve(process.env.DONNEES_DIR || resolve(process.cwd(), ".donnees"), "space2-cache.json");
+let disqueLu = false;
+
+function lireDisque() {
+  if (disqueLu) return;
+  disqueLu = true;
+  try {
+    const d = JSON.parse(readFileSync(fichierCache(), "utf8")) as Record<string, { quand: number; valeur: unknown }>;
+    for (const [k, v] of Object.entries(d)) if (!caches.has(k) && v && typeof v.quand === "number") caches.set(k, v);
+  } catch {
+    /* pas encore de copie */
+  }
+}
+function ecrireDisque() {
+  try {
+    mkdirSync(dirname(fichierCache()), { recursive: true });
+    writeFileSync(fichierCache(), JSON.stringify(Object.fromEntries(caches)));
+  } catch (e) {
+    console.error("Space2 (copie sur disque) :", e);
+  }
+}
 
 /** Space2 est-il configuré (adresse + clé de lecture du site) ? Sinon le site montre des exemples. */
 export const space2Configure = () => Boolean(env("SPACE2_API_URL") && env("SPACE2_API_SECRET"));
 
-/** Lecture d'une route de l'API Space2 avec la clé du site, gardée 10 minutes en mémoire. */
-async function lireSpace2<T>(chemin: string): Promise<T> {
-  const enCache = caches.get(chemin);
-  if (enCache && Date.now() - enCache.quand < DUREE_CACHE_MS) return enCache.valeur as T;
-  const r = await fetch(`${env("SPACE2_API_URL")!.replace(/\/$/, "")}${chemin}`, {
-    headers: { "X-Webhook-Secret": env("SPACE2_API_SECRET")! },
-  });
-  if (!r.ok) {
-    const raison = r.status === 401 ? " : clé refusée (SITE_READ_SECRET absente de Render, différente de SPACE2_API_SECRET, ou API pas encore mise à jour)"
-      : r.status === 404 ? " : route inconnue (API Space2 pas encore mise à jour)" : "";
-    throw new Error(`Space2 a répondu ${r.status} sur ${chemin.split("?")[0]}${raison}`);
-  }
-  const valeur = (await r.json()) as T;
-  caches.set(chemin, { quand: Date.now(), valeur });
-  return valeur;
+/** Appel réel à Space2 (un seul à la fois par adresse), puis mise en cache. */
+function rafraichir<T>(chemin: string): Promise<T> {
+  const deja = enCours.get(chemin);
+  if (deja) return deja as Promise<T>;
+  const p = (async () => {
+    const r = await fetch(`${env("SPACE2_API_URL")!.replace(/\/$/, "")}${chemin}`, {
+      headers: { "X-Webhook-Secret": env("SPACE2_API_SECRET")! },
+      signal: AbortSignal.timeout(DELAI_MS),
+    });
+    if (!r.ok) {
+      const raison = r.status === 401 ? " : clé refusée (SITE_READ_SECRET absente de Render, différente de SPACE2_API_SECRET, ou API pas encore mise à jour)"
+        : r.status === 404 ? " : route inconnue (API Space2 pas encore mise à jour)" : "";
+      throw new Error(`Space2 a répondu ${r.status} sur ${chemin.split("?")[0]}${raison}`);
+    }
+    const valeur = (await r.json()) as T;
+    caches.set(chemin, { quand: Date.now(), valeur });
+    ecrireDisque();
+    return valeur;
+  })().finally(() => enCours.delete(chemin));
+  enCours.set(chemin, p);
+  return p;
 }
+
+/** Lecture d'une route de l'API Space2 avec la clé du site : la dernière version connue tout de suite, rafraîchie après 10 minutes. */
+async function lireSpace2<T>(chemin: string): Promise<T> {
+  lireDisque();
+  const connu = caches.get(chemin);
+  if (connu) {
+    if (Date.now() - connu.quand >= DUREE_CACHE_MS) {
+      rafraichir(chemin).catch((e) => console.error("Space2 (rafraîchissement) :", e instanceof Error ? e.message : e));
+    }
+    return connu.valeur as T;
+  }
+  return rafraichir<T>(chemin);
+}
+
+/** Au démarrage puis toutes les 10 minutes : la carte et l'observatoire national sont déjà prêts quand on les ouvre. */
+export function prechaufferSpace2(pays: string[]) {
+  const g = globalThis as { __prechauffeSpace2?: boolean };
+  if (g.__prechauffeSpace2 || !space2Configure()) return;
+  g.__prechauffeSpace2 = true;
+  const tout = () => {
+    const signaler = (e: unknown) => console.error("Space2 (préchauffage) :", e instanceof Error ? e.message : e);
+    rafraichir("/lieux").catch(signaler);
+    // Observatoire national, puis chacune de ses régions (une à la fois, pour ne pas charger Space2).
+    rafraichir<Observatoire>(cheminObservatoire(pays)).then(async (vue) => {
+      for (const r of (vue?.repartitions?.regions ?? []).map((x) => x.valeur).slice(0, 20)) {
+        await rafraichir(cheminObservatoire(pays, r)).catch(signaler);
+      }
+    }).catch(signaler);
+  };
+  setTimeout(tout, 2_000).unref?.();
+  setInterval(tout, DUREE_CACHE_MS).unref?.();
+}
+export const cheminObservatoire = (pays: string[], region?: string | null) => {
+  const q = new URLSearchParams({ pays: pays.join(",") });
+  if (region) q.set("region", region);
+  return `/observatoire?${q}`;
+};
 
 export async function chargerLieux(): Promise<{ lieux: Lieu[]; exemple: boolean }> {
   if (!space2Configure()) return { lieux: exemple.lieux as Lieu[], exemple: true };
@@ -149,9 +221,7 @@ export interface Observatoire {
 /** Agrégats de l'observatoire pour des pays (et éventuellement une région). Jamais une ligne par lieu. */
 export async function chargerObservatoire(pays: string[], region?: string | null): Promise<Observatoire | null> {
   if (!space2Configure()) return null;
-  const q = new URLSearchParams({ pays: pays.join(",") });
-  if (region) q.set("region", region);
-  return lireSpace2<Observatoire>(`/observatoire?${q}`);
+  return lireSpace2<Observatoire>(cheminObservatoire(pays, region));
 }
 
 /** « Lieux à soutenir » : seuls les lieux dont Space2 publie une campagne (lieux retenus pour le Portfolio). */
