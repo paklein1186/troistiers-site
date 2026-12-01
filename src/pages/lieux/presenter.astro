@@ -1,0 +1,49 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerCommunaute } from "../../lib/config";
+import { niveauAcces } from "../../lib/acces";
+
+// Rubrique Lieux › Présenter mon lieu. Remplace les liens directs vers l'application Streamlit de Space2 :
+// l'entretien se fait sur le site (/membre/entretien), au nom de la personne connectée.
+const u = Astro.locals.utilisateur;
+const peut = u ? niveauAcces(chargerCommunaute(), u, "nourrir_lieu") !== "aucun" : false;
+const vers = "/membre/entretien";
+---
+<Base titre="Présenter mon lieu" description="Un entretien de quelques minutes pour présenter votre tiers-lieu et rejoindre la carte du réseau.">
+  <section class="hero">
+    <p class="surtitre">Lieux</p>
+    <h1>Présenter mon lieu</h1>
+    <p class="lead">Un entretien de quelques minutes dresse le profil de votre lieu : ce qu'il fait, pour qui, ce dont il a besoin et ce qu'il peut apporter. Votre lieu rejoint ensuite la carte et la base commune du réseau.</p>
+  </section>
+
+  <section class="bloc">
+    <ol class="etapes">
+      <li><span class="n">Étape 1</span><b>Se connecter</b><span>Avec votre compte ChangeTheGame, ou en en créant un : c'est gratuit.</span></li>
+      <li><span class="n">Étape 2</span><b>Choisir son lieu</b><span>Retrouvez-le dans la base, ou ajoutez-le, puis indiquez votre rôle.</span></li>
+      <li><span class="n">Étape 3</span><b>Raconter</b><span>L'assistant pose les questions ; vous pouvez reprendre plus tard.</span></li>
+      <li><span class="n">Étape 4</span><b>Apparaître sur la carte</b><span>Les informations publiques de la fiche sont relues avant d'être montrées.</span></li>
+    </ol>
+    <div class="rangee">
+      {peut ? (
+        <a class="bouton" href={vers}>Commencer l'entretien</a>
+      ) : u ? (
+        <>
+          <a class="bouton" href="/adherer">Rejoindre le réseau pour présenter mon lieu</a>
+          <span class="doux">L'entretien est ouvert aux membres, observateurs compris.</span>
+        </>
+      ) : (
+        <a class="bouton" href={`/connexion?suite=${encodeURIComponent(vers)}`}>Se connecter et commencer</a>
+      )}
+      <a class="bouton creux" href="/carte">Voir la carte des lieux</a>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Ce que deviennent vos réponses</h2>
+    <div class="t3">
+      <div class="cellule"><h3>Une fiche de lieu</h3><p>Les éléments publics apparaissent sur la carte et sur la fiche de votre lieu.</p></div>
+      <div class="cellule"><h3>L'observatoire</h3><p>Les chiffres ne sont publiés qu'en agrégats, jamais en dessous de trois lieux.</p></div>
+      <div class="cellule"><h3>Des mises en relation</h3><p>Vos besoins et vos ressources rejoignent la base commune : d'autres lieux et accompagnant·es peuvent y répondre.</p></div>
+    </div>
+  </section>
+</Base>

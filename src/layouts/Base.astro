@@ -7,25 +7,17 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import { aLeBadge } from "../lib/acces";
 import { estBacASable } from "../lib/bac-a-sable";
+import { entree, RUBRIQUES, situer } from "../lib/navigation";
 
 interface Props { titre: string; description?: string }
 const { titre, description } = Astro.props;
 const u = Astro.locals.utilisateur;
 const bac = estBacASable();
 const chemin = Astro.url.pathname;
-// Navigation de la maquette « Trois-Tiers, le site ».
-const liens: [string, string][] = [
-  ["/communaute", "Communauté apprenante"],
-  ["/instruments", "Instruments"],
-  ["/projets", "Projets"],
-  ["/lieux-a-soutenir", "Portfolio"],
-  ["/trois-tiers", "Trois-Tiers"],
-  ["/association", "L'association"],
-  ["/ressources", "Ressources"],
-  ["/agenda", "Agenda"],
-  ["/contact", "Contact"],
-];
+// Navigation en cinq rubriques à onglets (audit du 1er décembre 2026) : src/lib/navigation.ts.
+const ici = situer(chemin);
 const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`) ? "page" : undefined);
+const espaceMembre = chemin === "/membre" || chemin.startsWith("/membre/");
 ---
 <!doctype html>
 <html lang="fr">
@@ -75,13 +67,24 @@ const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`
       nav.principale a { text-decoration: none; color: var(--encre); padding: 8px 7px; border-radius: 6px; font-size: .92rem; white-space: nowrap; font-weight: 600; }
       nav.principale a[aria-current="page"] { background: var(--surface); box-shadow: inset 0 -2px 0 var(--accent); }
       nav.principale a.membre { border: 1px solid var(--encre); margin-left: 6px; }
+      nav.principale a.adherer { background: var(--lier); color: var(--fond); margin-left: 10px; }
+      nav.principale a.adherer[aria-current="page"] { box-shadow: none; }
+      nav.principale a.rub { font-size: 1rem; padding: 8px 11px; }
+      /* Onglets de la rubrique, sous l'en-tête (collants avec lui) */
+      nav.onglets-rubrique { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; padding-top: 2px; }
+      nav.onglets-rubrique a { flex: none; text-decoration: none; color: var(--doux); font-weight: 600; padding: 10px 12px; border-bottom: 3px solid transparent; }
+      nav.onglets-rubrique a:hover { color: var(--encre); }
+      nav.onglets-rubrique a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--lier); }
+      details.menu .groupe { display: grid; gap: 0; padding-block: 6px; border-top: 1px solid var(--trait); }
+      details.menu .groupe b { font-family: var(--titre); padding: 8px 10px 2px; }
+      details.menu .groupe a { padding: 9px 10px 9px 22px; font-weight: 400; }
       details.menu { display: none; margin-left: auto; }
       details.menu summary { list-style: none; cursor: pointer; border: 1px solid var(--trait); border-radius: 6px; padding: 8px 12px; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
       details.menu summary::-webkit-details-marker { display: none; }
       details.menu nav { position: absolute; left: 0; right: 0; top: 100%; background: var(--fond); border-bottom: 1px solid var(--trait); flex-direction: column; align-items: stretch; padding: 8px max(16px, env(safe-area-inset-left, 0px)) 16px; margin: 0; }
       details.menu nav a { padding: 12px 10px; }
       details.menu nav a.membre { margin: 6px 0 0; text-align: center; }
-      @media (max-width: 1140px) { header.site nav.large { display: none; } details.menu { display: block; } }
+      @media (max-width: 980px) { header.site nav.large { display: none; } details.menu { display: block; } }
 
       /* Mise en page */
       main { padding-block: 28px 64px; }
@@ -142,25 +145,38 @@ const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`
       <div class="enveloppe barre">
         <a class="marque" href="/"><span class="tiers" aria-hidden="true"><i></i><i></i><i></i></span>Trois-Tiers</a>
         <nav class="principale large" aria-label="Navigation principale">
-          {liens.map(([href, lib]) => <a href={href} aria-current={actif(href)}>{lib}</a>)}
-          <a class="membre" href={u ? "/membre" : "/connexion"} aria-current={actif("/membre")}>Espace membres</a>
+          {RUBRIQUES.map((r) => <a class="rub" href={entree(r)} aria-current={ici?.rubrique.id === r.id ? "page" : undefined}>{r.libelle}</a>)}
+          <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
+          <a class="membre" href={u ? "/membre" : "/connexion"} aria-current={espaceMembre ? "page" : undefined}>Espace membre</a>
         </nav>
         <details class="menu">
           <summary>Menu</summary>
           <nav class="principale" aria-label="Navigation principale (mobile)">
-            {liens.map(([href, lib]) => <a href={href} aria-current={actif(href)}>{lib}</a>)}
-            <a href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
-            <a class="membre" href={u ? "/membre" : "/connexion"}>Espace membres</a>
+            {RUBRIQUES.map((r) => (
+              <div class="groupe">
+                <b>{r.libelle}</b>
+                {r.onglets.map((o) => <a href={o.href} aria-current={ici?.onglet === o.href ? "page" : undefined}>{o.libelle}</a>)}
+              </div>
+            ))}
+            <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
+            <a class="membre" href={u ? "/membre" : "/connexion"}>Espace membre</a>
           </nav>
         </details>
       </div>
+      {ici && ici.rubrique.onglets.length > 1 && (
+        <div class="enveloppe">
+          <nav class="onglets-rubrique" aria-label={`Rubrique ${ici.rubrique.libelle}`}>
+            {ici.rubrique.onglets.map((o) => <a href={o.href} aria-current={ici.onglet === o.href ? "page" : undefined}>{o.libelle}</a>)}
+          </nav>
+        </div>
+      )}
     </header>
     <main class="enveloppe"><slot /></main>
     <footer>
       <div class="enveloppe">
         <span>Trois-Tiers asbl · contenus sous licence CC BY-SA 4.0</span>
         <span>
-          <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
+          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a> · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
           {aLeBadge(u, "equipe") && <> · <a href="/admin">Administration</a></>}
         </span>
       </div>

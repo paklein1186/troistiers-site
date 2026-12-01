@@ -163,10 +163,10 @@ espaces:
     description: "Quêtes, besoins et ressources, discussions de la communauté."
     acces: { badges: { adherent: complet, equipe: complet }, profils: { observateur: complet } }
   outil_space2:
-    libelle: Space2
+    libelle: Mon lieu et la bibliothèque (Space2)
     groupe: outil
-    lien: "https://space2.streamlit.app/"
-    description: "L'entretien qui dresse le profil d'un lieu, la bibliothèque du réseau et la cartographie."
+    lien: "/membre?onglet=lieu"
+    description: "L'entretien qui dresse le profil d'un lieu et les enquêtes, intégrés au site ; la bibliothèque du réseau est dans l'onglet Bibliothèque."
     acces: { badges: { adherent: complet, equipe: complet } }
   outil_configurateur:
     libelle: Configurateur AMO
