@@ -4,39 +4,61 @@ import { chargerAccompagnement, initialesNom, photoAccompagnant } from "../../li
 
 // Accompagner › Accompagnant·es : le réseau (ancienne page « Accompagnateur·ice·s »), data/accompagnement.yaml.
 const { accompagnants } = chargerAccompagnement();
-const liste = [...accompagnants].sort((a, b) => a.nom.split(" ").at(-1)!.localeCompare(b.nom.split(" ").at(-1)!, "fr"));
+// Tri par nom de famille (« Ilona de Haas » → Haas). Deux groupes : le réseau, et les expert·es mobilisé·es ponctuellement
+// (choix de PA du 1er décembre 2026, liste construite depuis le Drive du réseau d'accompagnement).
+const nomDeFamille = (n: string) => n.replace(/\s+(de|van|De|Van)\s+/, " ").split(" ").at(-1)!;
+const trier = (l: typeof accompagnants) => [...l].sort((a, b) => nomDeFamille(a.nom).localeCompare(nomDeFamille(b.nom), "fr"));
+const reseau = trier(accompagnants.filter((a) => a.groupe !== "expert"));
+const experts = trier(accompagnants.filter((a) => a.groupe === "expert"));
+const NOM_SPHERE: Record<string, string> = { generaliste: "Généraliste", sociosphere: "Sociosphère", technosphere: "Technosphère", biosphere: "Biosphère" };
+const groupes = [
+  { id: "reseau", titre: "Le réseau", texte: "Les accompagnant·es qui mènent les missions avec Trois-Tiers.", liste: reseau },
+  { id: "experts", titre: "Expert·es mobilisé·es ponctuellement", texte: "Des compétences précises, appelées quand un projet en a besoin.", liste: experts },
+];
 ---
 <Base titre="Les accompagnant·es" description="Le réseau d'accompagnant·es des tiers-lieux de Trois-Tiers.">
   <section class="hero">
     <p class="surtitre">Accompagner</p>
     <h1>Le réseau d'accompagnant·es</h1>
     <p class="lead">Des porteurs de projets expérimentés et des professionnel·les de la gouvernance, du juridique, du financier, de la construction, de la permaculture… réparti·es sur tout le territoire wallon. Trois-Tiers forme avec eux l'équipe la plus à même de soutenir chaque projet.</p>
-    <p class="doux">{liste.length} accompagnant·es · <a href="/accompagner/360">les sphères qu'ils et elles couvrent</a></p>
+    <p class="doux">{reseau.length} accompagnant·es et {experts.length} expert·es · <a href="/accompagner/360">les sphères qu'ils et elles couvrent</a></p>
   </section>
 
-  <section class="bloc">
-    <ul class="personnes">
-      {liste.map((a) => {
-        const photo = photoAccompagnant(a);
-        return (
-          <li class="personne">
-            <span class="portrait" aria-hidden="true">
-              <span class="initiales">{initialesNom(a.nom)}</span>
-              {photo && <img src={photo} alt="" loading="lazy" width="96" height="96" />}
-            </span>
-            <div class="fiche">
-              <h3>{a.nom}</h3>
-              {a.role && <p class="role">{a.role}</p>}
-              <details>
-                <summary>Parcours</summary>
-                <p>{a.bio}</p>
-              </details>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  </section>
+  {groupes.filter((g) => g.liste.length).map((g) => (
+    <section class="bloc" id={g.id}>
+      <h2>{g.titre} <span class="nb">{g.liste.length}</span></h2>
+      <p class="doux">{g.texte}</p>
+      <ul class="personnes">
+        {g.liste.map((a) => {
+          const photo = photoAccompagnant(a);
+          return (
+            <li class="personne">
+              <span class="portrait" aria-hidden="true">
+                <span class="initiales">{initialesNom(a.nom)}</span>
+                {photo && <img src={photo} alt="" loading="lazy" width="96" height="96" />}
+              </span>
+              <div class="fiche">
+                <h3>{a.nom}</h3>
+                {(a.structure || a.sphere) && (
+                  <p class="meta">
+                    {a.structure && <span>{a.structure}</span>}
+                    {a.sphere && <span class={`sph sph-${a.sphere}`}>{NOM_SPHERE[a.sphere]}</span>}
+                  </p>
+                )}
+                {a.role && <p class="role">{a.role}</p>}
+                {a.bio && (
+                  <details>
+                    <summary>Parcours</summary>
+                    <p>{a.bio}</p>
+                  </details>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
 
   <section class="bloc">
     <p>Vous accompagnez des collectifs et souhaitez rejoindre le réseau ? <a href="/contact">Écrivez-nous</a>.</p>
@@ -44,6 +66,11 @@ const liste = [...accompagnants].sort((a, b) => a.nom.split(" ").at(-1)!.localeC
 </Base>
 
 <style>
+  .nb { font: 500 .9rem var(--corps); color: var(--doux); background: var(--discret); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .85rem; color: var(--doux); }
+  .sph { font-weight: 600; }
+  .sph::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; }
+  .sph-sociosphere { color: var(--relier); } .sph-technosphere { color: var(--porter); } .sph-biosphere { color: var(--lier); } .sph-generaliste { color: var(--encre); }
   .personnes { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
   .personne { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: start; padding-top: 14px; border-top: 3px solid var(--trait); }
   .personne:nth-child(3n+1) { border-color: var(--lier); }

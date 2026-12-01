@@ -497,35 +497,36 @@ pour_qui:
     - L'accompagnement de la communauté et de la gouvernance, par blocs d'un trimestre (de 6 mois à 2 ans).
     - 'Une étude ciblée : diagnostic, programmation, modèle économique, montage juridique ou stratégie de financement.'
 
+# Accompagnant·es affiché·es (mis à jour le 1er décembre 2026 d'après les choix de PA dans la liste « Accompagnant·es à
+# afficher », construite depuis le Drive du réseau d'accompagnement). groupe : reseau (membres du réseau) ou expert
+# (expert·es mobilisé·es ponctuellement). bio : texte de l'ancien site, s'il existe ; sinon le rôle seul.
 accompagnants:
 - nom: Adrien Basiliades
   role: Chargé de projet, occupation temporaire et urbanisme transitoire
+  structure: Communa
+  sphere: technosphere
+  groupe: reseau
   bio: Après une expérience dans l'urbanisme stratégique et réglementaire en bureau d’étude, il complète son parcours avec un angle
     davantage opérationnel. Aujourd’hui, il s’occupe de sensibiliser les acteur·rices wallons à la pratique de l’occupation temporaire
     et de l’urbanisme transitoire. Afin de se former sur les enjeux contemporains, il suit actuellement une formation en Europe sur
     les espaces communs.
-- nom: Dimitri Biot
-  role: Accompagnant senior en gouvernance partagée, facilitateur et formateur
-  bio: Membre de l’Université du Nous, cofondateur de la coopérative Hum ! et du GRAC (Groupement de Recherche et d’Appui aux Collectifs),
-    Dimitri accompagne depuis 2013 diverses organisations à se transformer et à adopter des processus d’intelligence collective et de
-    gouvernance partagée. Il intervient dans divers secteurs, allant des entreprises privées aux habitats groupés et tiers-lieux. Passionné
-    par l’ingénierie de formation et l’accompagnement, il a participé à l’élaboration et à l’animation de nombreux séminaires et formations.
-    Avec une expérience de 20 ans dans le développement participatif en Afrique et en Asie, ainsi qu'en tant que chargé de cours à l’Université
-    Libre de Bruxelles, Dimitri utilise des outils d’intelligence collective pour favoriser une transformation intérieure continue et
-    développer la coopération.
 - nom: Nadia Bodart
   role: Membre du tiers-lieu Forêt de Luhan, formatrice et facilitatrice
+  sphere: sociosphere
+  groupe: reseau
   bio: Elle accompagne des équipes et collectifs autour des questions de gouvernance partagée. Formée en communication, systémique et
     analyse institutionnelle, elle intervient tant pour des accompagnements (vision, gouvernance, montage et gestion de projet, prise
     de décisions collectives etc) que pour des gestions de crise / conflits.
-- nom: Olivier Chaput
-  bio: Bio-ingénieur formé depuis 2009 aux pratiques d’intelligence collective, il forme, facilite et anime depuis 2010. Tout d’abord
-    l’animation d’un réseau dédié à l’assainissement durable en Wallonie et en 2013 via le bureau d’étude EcoRes. Ainsi, il anime des
-    rencontres multi-parties prenantes (comités de direction, focus groupes, assemblées générales). Il vit en habitat groupé urbain
-    et développe l’Oasis à Hordin. Il intervient régulièrement pour soutenir d’autres collectifs dans la gestion de tension et prévention
-    de conflits avec plus spécifiquement la Démocratie profonde.
+- nom: Sylvie Cappaert-Blondelle
+  role: Communication et storytelling, stratégie de communication, prise de parole
+  structure: Smark
+  sphere: sociosphere
+  groupe: reseau
 - nom: Olivier Cappelle
   role: Coordinateur de projet, appui en montage juridique & recherche de financement
+  structure: Altera Projects
+  sphere: technosphere
+  groupe: reseau
   bio: Ingénieur de formation Ingénieur Civil (UCL, 2003) et titulaire d'un DEC en gestion (UCL, 2004), Olivier est cofondateur d’Altera
     Projects, une société de développement spécialisée dans les habitats groupés et projets collectifs à haute valeur ajoutée. Fort
     de 20 ans d'expérience dans la construction, il a travaillé sur des projets variés, allant de la gestion de projets aux études techniques
@@ -533,37 +534,59 @@ accompagnants:
     et l’Écolieu l’Arbre qui Pousse à Ottignies. Actuellement Président du CA de la Fondation Ecotones, il joue un rôle actif dans la
     gestion de l’écolieu L'Arbre Qui Pousse et accompagne de nombreux collectifs avec l’équipe d'Altera. Olivier a également cofondé
     Katalpa, une société d’investissement à Bruxelles, pour soutenir financièrement des projets locaux et entrepreneuriaux.
-- nom: Adrien 'Monkey' Delval
-  role: Accompagnant en gouvernance partagée, facilitateur
-  bio: Adrien est membre de l’Université du Nous. Son envie d’accompagner les organisations est née de ses engagements professionnels
-    et privés et des difficultés humaines et techniques qu’il y a rencontrées. Comment prendre des décisions ensemble? Comment tenir
-    une réunion efficace? Comment prendre soin des gens sans prendre la position de sauveur? Comment prendre du recul sur ce que je
-    suis et ce que je fais vivre au groupe? Voilà les questions qui l’animent et l’ont poussé à rejoindre l’UdN pour accompagner les
-    organisations et les collectifs à allier chemin et résultat, légèreté et profondeur, lâcher-prise et confiance.
-- nom: Thierry De Bie
-  bio: Urbaniste engagé dans plusieurs associations pour le droit au logement, médiateur, il s’est spécialisé dans l’accompagnement
-    des différentes formes d’habitat groupé, participatif, solidaire & des écoquartiers (8 ans d’aide au montage de projets auprès de
-    Habitat & Participation asbl); expérience approfondie des aspects juridiques & financiers des fondations et coopératives d’habitants
-    (CREDAL). Cofondateur de Belgeco, la branche belge du réseau européen des écovillages.
-- nom: Claire Feyens
-  role: Cofondatrice de l’écolieu/tiers-lieu Les 4 Sources (Yvoir)
-  bio: 'Psychologue formée en systémique institutionnelle et active dans l’événementiel, elle accompagne les équipes selon leurs besoins
-    : gouvernance partagée, gestion de projets, modèle économique, éducation alternative, etc. Afin d’augmenter le partage d’expériences
-    entre projets existants ou en cours de création, elle impulse et participe également à la création de différents réseaux dont le
-    Collectif de la Transition actif dans le Condroz et le réseau des écoles démocratiques belges.'
-- nom: Romain Gauthier
-  role: Cofondateur de l'écolieu et l'école démocratique de l'Orneau (Gembloux) et du tiers-lieux Les 4 Sources (Yvoir)
-  bio: 'Formé à l''entrepreneuriat social et aux sciences politiques, il accompagne au Luxembourg, Belgique et France divers projets
-    citoyens : recherche de financement, modèle économique, gouvernance participative, communication & marketing, etc. Il a aussi cofondé
-    un média positif qui met en avant des transitions écologiques et sociétales : Réenchantons la Terre.'
-- nom: Julie Flamant
-  role: Équipière du RCR²
-  bio: Soutient depuis de nombreuses années l’émergence et le développement de collectifs citoyens œuvrant à l’invention de modes de
-    vie écologiquement et socialement résilients. Ce soutien prend la forme d’accompagnements personnalisés autour de l’amélioration
-    des dynamiques collectives et de la mise en place d’une gouvernance partagée, mais aussi d’une mise en réseau de ces collectifs
-    par l’organisation d’intervisions, notamment.
+- nom: Olivier Chaput
+  role: Bio-ingénieur, facilitation et intelligence collective, prévention des conflits (démocratie profonde)
+  structure: EcoRes
+  sphere: sociosphere
+  groupe: reseau
+  bio: Bio-ingénieur formé depuis 2009 aux pratiques d’intelligence collective, il forme, facilite et anime depuis 2010. Tout d’abord
+    l’animation d’un réseau dédié à l’assainissement durable en Wallonie et en 2013 via le bureau d’étude EcoRes. Ainsi, il anime des
+    rencontres multi-parties prenantes (comités de direction, focus groupes, assemblées générales). Il vit en habitat groupé urbain
+    et développe l’Oasis à Hordin. Il intervient régulièrement pour soutenir d’autres collectifs dans la gestion de tension et prévention
+    de conflits avec plus spécifiquement la Démocratie profonde.
+- nom: Nathalie Cimino
+  role: Diagnostic, vision, programmation et modélisation de lieux
+  sphere: generaliste
+  groupe: reseau
+- nom: Michaël Damman
+  role: Éducation permanente, dynamiques collectives
+  structure: RCR²
+  sphere: sociosphere
+  groupe: reseau
+- nom: Aïcha Dehaese
+  role: Cohésion d'équipe
+  structure: La Centère
+  sphere: sociosphere
+  groupe: expert
+- nom: François Delforge
+  role: Fonctionnement collectif (Human Design)
+  sphere: sociosphere
+  groupe: expert
+- nom: Jérôme Desmedt
+  role: Architecte, programmation architecturale
+  structure: Desmedt-Purnelle (BADP architectes)
+  sphere: technosphere
+  groupe: expert
+- nom: Manon Dubois
+  role: Facilitation, mises au vert, modèle économique ; anime le groupe de travail sur les missions d'accompagnement
+  sphere: sociosphere
+  groupe: reseau
+- nom: Marie-Céline Godin
+  role: Écologue et prospectiviste, résilience territoriale, coaching outillé, vision-missions-valeurs
+  structure: Institut Éco-Conseil
+  sphere: biosphere
+  groupe: reseau
+  bio: Écologue et prospectiviste, accompagne les territoires dans l’évaluation et l’élaboration de leurs stratégies de résilience.
+    Marie-Céline coordonne également les formations en économie circulaire de l’Institut. Elle est par ailleurs co-fondatrice de Ô Lieux
+    et gardienne du Château de Colmier-le-Bas en Haute-Marne.
+- nom: Ilona de Haas
+  role: Rapport à l'argent et modèle économique
+  sphere: technosphere
+  groupe: expert
 - nom: Eveline Lambertz
   role: Chargée de projet, experte en alimentation durable
+  sphere: biosphere
+  groupe: reseau
   bio: Ingénieure de Gestion, Eveline est chargée de projet chez Groupe One depuis cinq ans, avec une expertise en gestion de projets
     en alimentation durable et zéro déchet. Avant Groupe One, elle a travaillé 6,5 ans comme Product Manager chez bpost et 3 ans en
     Management Consulting pour Accenture, acquérant une solide expérience en gestion de projets, marketing et communication. Au sein
@@ -574,26 +597,15 @@ accompagnants:
     le Tiers Lieux nourricier Agricoeur à Frasnes-Lez-Gosselies. Entrepreneuse dans l’âme, elle est cofondatrice de l’épicerie coopérative
     zéro déchet Macavrac à Wavre. Contribuer à la transition vers une alimentation plus locale et durable lui tient particulièrement
     à cœur.
-- nom: Marie-Céline Godin
-  bio: Écologue et prospectiviste, accompagne les territoires dans l’évaluation et l’élaboration de leurs stratégies de résilience.
-    Marie-Céline coordonne également les formations en économie circulaire de l’Institut. Elle est par ailleurs co-fondatrice de Ô Lieux
-    et gardienne du Château de Colmier-le-Bas en Haute-Marne.
-- nom: Eric Luyckx
-  bio: Très impliqué dans les dynamiques citoyennes et leur mise en réseau, il s’est intéressé aux implications économiques du développement
-    d’alternatives, à leur gouvernance et leur résilience. Formé à l’analyse et au design systémique, il a à cœur d’amener les collectifs
-    à élargir leur vision et leurs expériences. Il a une expertise pour le développement et l’accompagnement de projets autour de la
-    souveraineté alimentaire locale.
-- nom: Emilie Marchandise
-  role: Facilitatrice, experte en gouvernance partagée et outils collaboratifs - Ingénieure de formation
-  bio: En tant qu'ingénieure de projets et facilitatrice d'initiatives collectives, Emilie est profondément investie dans la conception
-    et la réalisation de projets novateurs promouvant le développement durable, le bien-être communautaire et la solidarité. Forte de
-    son expérience avec des projets comme Habitat groupé le Temps d’M et Altera Projects, elle maîtrise la gouvernance partagée, la
-    conception de modes de vie durables et la facilitation de processus collaboratifs. Ses compétences incluent la conception et le
-    pilotage de projets, l'établissement de structures de gouvernance équitables, l'accompagnement et la facilitation de groupes, ainsi
-    qu'une communication claire et empathique. Engagée dans la recherche et l'enseignement, Emilie est motivée par une vision d'un monde
-    plus équitable et durable, plaçant l'humain au cœur de chaque projet.
+- nom: Hervé Léonard
+  role: Ingénieur de gestion, business models résilients, alimentation durable, robustesse
+  structure: Groupe One
+  sphere: technosphere
+  groupe: reseau
 - nom: Christophe Nothomb
   role: Ingénieur en eau et assainissement – Expert en hydrologie régénérative et résilience hydrique des territoires
+  sphere: biosphere
+  groupe: reseau
   bio: Ingénieur de formation, Christophe a travaillé plus de vingt ans à l’étranger dans l’approvisionnement en eau et l’assainissement
     auprès de populations en situation précaire. Depuis une dizaine d’années, il met cette expérience au service de la transition alimentaire
     et de la gestion régénérative de l’eau, en accompagnant des producteurs et propriétaires terriens dans la conception de systèmes
@@ -604,13 +616,11 @@ accompagnants:
     s’articule autour de la gestion intégrée de l’eau, de la conception d’infrastructures d’irrigation adaptées et de la restauration
     des cycles hydrologiques. Il est cofondateur d’une association dédiée à la promotion de l’hydrologie régénérative en Belgique, en
     milieux ruraux comme urbains.
-- nom: Eric Posocco
-  role: Facilitateur en intelligence collective et gouvernance partagée / distribuée - Ingénieur Industriel - Médiateur
-  bio: Eric accompagne les collectifs pour un fonctionnement efficace, agréable et émancipateur. Il peut s'appuyer sur une expertise
-    en dynamique participative, une solide expérience de chef de projet, diverses missions dans le secteur de l'économie sociale et
-    son expérience en tant que pilote de cercle à La Briktrie (lieu de transition à Ottignies).
 - nom: Aurélie Portois
-  role: Coordinatrice de tiers-lieux, Accompagnante en design social dans l' Asbl 11h22 et à la Maison du peuple à Seraing
+  role: Coordinatrice de tiers-lieux, Accompagnante en design social dans l'asbl 11h22 et à la Maison du peuple à Seraing
+  structure: 11h22
+  sphere: generaliste
+  groupe: reseau
   bio: Aurélie développe une expertise à la croisée de la communication stratégique, de la création artistique et de l’activation territoriale.
     Son parcours l’a amenée à concevoir et piloter des projets qui mobilisent les imaginaires autant que les dynamiques collectives.
     Elle maîtrise les outils de la gestion de projets participatifs, de l’urbanisme temporaire et du design d’événements créatifs, autant
@@ -621,23 +631,98 @@ accompagnants:
     également sur des volets de marketing social, d’analyse de terrain, de design de politiques publiques culturelles ou citoyennes,
     et accompagne des projets européens ou en réseau via son association 11H22. Son travail s’inscrit dans une dynamique de transition
     systémique vers des modèles plus durables, coopératifs et ouverts.
+- nom: Yannick Vilain
+  role: Facilitation, gouvernance partagée, coaching ; référent de missions dans l'équipe Trois-Tiers
+  sphere: sociosphere
+  groupe: reseau
+- nom: Dimitri Biot
+  role: Accompagnant senior en gouvernance partagée, facilitateur et formateur
+  structure: Université du Nous
+  sphere: sociosphere
+  groupe: expert
+  bio: Membre de l’Université du Nous, cofondateur de la coopérative Hum ! et du GRAC (Groupement de Recherche et d’Appui aux Collectifs),
+    Dimitri accompagne depuis 2013 diverses organisations à se transformer et à adopter des processus d’intelligence collective et de
+    gouvernance partagée. Il intervient dans divers secteurs, allant des entreprises privées aux habitats groupés et tiers-lieux. Passionné
+    par l’ingénierie de formation et l’accompagnement, il a participé à l’élaboration et à l’animation de nombreux séminaires et formations.
+    Avec une expérience de 20 ans dans le développement participatif en Afrique et en Asie, ainsi qu'en tant que chargé de cours à l’Université
+    Libre de Bruxelles, Dimitri utilise des outils d’intelligence collective pour favoriser une transformation intérieure continue et
+    développer la coopération.
+- nom: Claire-Anaïs Boulanger
+  role: Docteure en sciences de gestion, recherche sur les tiers-lieux, ateliers d'analyse en groupe
+  sphere: sociosphere
+  groupe: expert
+- nom: Thierry De Bie
+  role: Urbaniste, médiateur, habitat groupé, montages juridiques et financiers
+  sphere: technosphere
+  groupe: reseau
+  bio: Urbaniste engagé dans plusieurs associations pour le droit au logement, médiateur, il s’est spécialisé dans l’accompagnement
+    des différentes formes d’habitat groupé, participatif, solidaire & des écoquartiers (8 ans d’aide au montage de projets auprès de
+    Habitat & Participation asbl); expérience approfondie des aspects juridiques & financiers des fondations et coopératives d’habitants
+    (CREDAL). Cofondateur de Belgeco, la branche belge du réseau européen des écovillages.
+- nom: Nancy Deheyn
+  role: Levée de fonds
+  structure: Finnancy
+  sphere: technosphere
+  groupe: expert
+- nom: Claire Feyens
+  role: Cofondatrice de l’écolieu/tiers-lieu Les 4 Sources (Yvoir)
+  sphere: sociosphere
+  groupe: expert
+  bio: 'Psychologue formée en systémique institutionnelle et active dans l’événementiel, elle accompagne les équipes selon leurs besoins
+    : gouvernance partagée, gestion de projets, modèle économique, éducation alternative, etc. Afin d’augmenter le partage d’expériences
+    entre projets existants ou en cours de création, elle impulse et participe également à la création de différents réseaux dont le
+    Collectif de la Transition actif dans le Condroz et le réseau des écoles démocratiques belges.'
+- nom: Julie Flament
+  role: Équipière du RCR²
+  structure: RCR²
+  sphere: sociosphere
+  groupe: reseau
+  bio: Soutient depuis de nombreuses années l’émergence et le développement de collectifs citoyens œuvrant à l’invention de modes de
+    vie écologiquement et socialement résilients. Ce soutien prend la forme d’accompagnements personnalisés autour de l’amélioration
+    des dynamiques collectives et de la mise en place d’une gouvernance partagée, mais aussi d’une mise en réseau de ces collectifs
+    par l’organisation d’intervisions, notamment.
+- nom: Julie Godfroid
+  role: Stratégie de recherche de financements, financements européens
+  structure: Épiphytes
+  sphere: technosphere
+  groupe: reseau
+- nom: Aurélie Manneback
+  role: Facilitation, gouvernance partagée, gestion de projets, pédagogies alternatives
+  structure: Les Passerelles - Domaine Saint-Roch
+  sphere: sociosphere
+  groupe: reseau
+- nom: Eric Posocco
+  role: Facilitateur en intelligence collective et gouvernance partagée / distribuée - Ingénieur Industriel - Médiateur
+  sphere: sociosphere
+  groupe: reseau
+  bio: Eric accompagne les collectifs pour un fonctionnement efficace, agréable et émancipateur. Il peut s'appuyer sur une expertise
+    en dynamique participative, une solide expérience de chef de projet, diverses missions dans le secteur de l'économie sociale et
+    son expérience en tant que pilote de cercle à La Briktrie (lieu de transition à Ottignies).
+- nom: Louise Rivière
+  role: Projets agricoles et stratégie de lieux ruraux
+  structure: Rivière & Feraux
+  sphere: biosphere
+  groupe: reseau
 - nom: Ute Sperrfechter
+  role: Intelligence collective, transformation d'une institution culturelle en tiers-lieu
+  structure: Culture•Wapi
+  sphere: sociosphere
+  groupe: reseau
   bio: Équipière de CULTURE·WAPI qui organise régulièrement des formations en intelligence collective et gouvernance partagée en direction
     du secteur culturel. Ute Sperrfechter peut mettre sa longue expérience de transformation d’une institution culturelle en tiers-lieu
     culturel (La Condition Publique à Roubaix, France), au profit des futurs tiers-lieux culturels en émergence ou en transformation.
 - nom: Justine Stalport
   role: Coordinatrice de projet, experte en illustration, conception collaborative, Architecte de formation
+  structure: Altera Projects / Matière en main
+  sphere: technosphere
+  groupe: reseau
   bio: Justine met ses compétences d’architecte au service de projets résilients et durables, sensibilisant à l’impact de l’habitat
     sur la planète. Elle encourage à “habiter autrement” en réfléchissant aux besoins réels et intègre le lien humain de qualité dans
     l’écologie. Justine accompagne les groupes à mettre en place des systèmes de gouvernance valorisant les compétences de chacun. Elle
     intervient dans les phases de conception et de permis d’urbanisme, avec une expertise des permis complexes. Depuis 2020, elle travaille
     avec “Matière en main” et Altera Projects, et a créé un habitat groupé nourricier en 2022.
-- nom: Camila Moreira
-  role: Accompagnante en gouvernance partagée, facilitatrice
-  bio: Impliquée dans l’encadrement de groupes depuis une quinzaine d’années, Camila se spécialise dans les dynamiques collectives.
-    Elle facilite des expériences propices à l’introspection et à la co-construction, aidant les adultes à mieux se connaître et à se
-    positionner au sein de leurs groupes. Sa rencontre avec l’Université du Nous en 2016 a marqué un tournant professionnel, et elle
-    s’y investit depuis 2018. Camila est mue par l’envie de créer des expériences impactantes qui soutiennent des prises de conscience
-    individuelles, essentielles pour des changements sociétaux constructifs. Engagée sur son territoire, elle soutient le Réseau Transition
-    Belgique en tant que membre de l’organe d’administration et participe à la création d’un tiers-lieu rural, un quartier résilient
-    axé sur le lien à soi, à l’autre et à la nature.
+- nom: Pierre van Steenberghe
+  role: Biorégionalisme, approche systémique des territoires (TerraLab)
+  structure: CanopéeDesign / TerraLab
+  sphere: generaliste
+  groupe: expert
