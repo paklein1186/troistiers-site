@@ -249,7 +249,7 @@ fonction, matrice de diffusion, cycle de vie, 8 lots). Décisions du 23/11 :
   l'artefact acceptée) : sous-tâches repérées par leur identifiant stable (`st-…`) et leur date, suppressions de missions et
   d'absences signalées, traces `pilote_suppressions` affichées à l'équipe (« retiré dans l'artefact ») ; migration
   `20261127190000_pilote_contrat_v1_1.sql`, `communaute.yaml` `pilote.contrat: "1.1"` ;
-  5 bascule après mise en ligne (connecteur MCP `pilote_lire` / `pilote_agir`, la base l'emporte) ; 6 Pilote commun
+  5 bascule après mise en ligne (connecteur MCP `pilote_lire` / `pilote_agir`, la base l'emporte) — **confirmé par PA le 1/12 (option A) : on attend la mise en ligne avant de transvaser ; d'ici là, artefact + retours, copie en lecture seule sur le site** ; 6 Pilote commun
   (après le 7/12 ; copies CTG et Poiethic du Pilote figées dès maintenant). Points avec PA : fin de l'étape 1, bac à sable
   en marche, avant la bascule.
   **Familles** (25/11) : fonction socle (stratégie,
