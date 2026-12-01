@@ -7,9 +7,9 @@ import { blocsPublies, chargerEquipe, initiales, photoDe, slugPersonne } from ".
 describe("page L'association (equipe.yaml)", () => {
   const e = chargerEquipe();
 
-  it("l'équipe est publiée, l'organe d'administration ne l'est pas encore", () => {
+  it("l'équipe et les contributrices sont publiées, l'organe d'administration ne l'est pas encore", () => {
     const blocs = blocsPublies(e);
-    expect(blocs.map((b) => b.titre)).toEqual(["L'équipe"]);
+    expect(blocs.map((b) => b.titre)).toEqual(["L'équipe", "Elles ont contribué à l'aventure"]);
     expect(blocs[0].personnes).toHaveLength(4);
     expect(e.organe_administration?.publie).toBe(false);
     expect(e.organe_administration?.personnes).toHaveLength(5);

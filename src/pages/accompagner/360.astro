@@ -1,0 +1,62 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerAccompagnement } from "../../lib/accompagnement";
+
+// Accompagner › Le 360° : les trois sphères et le portefeuille d'accompagnement (ancienne page « Champs d'intervention »).
+const { spheres, portefeuille } = chargerAccompagnement();
+const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosphere: "var(--porter)", biosphere: "var(--lier)", generaliste: "var(--encre)" };
+---
+<Base titre="Le 360°" description="Sociosphère, technosphère, biosphère : le portefeuille d'accompagnement des tiers-lieux de Trois-Tiers.">
+  <section class="hero">
+    <p class="surtitre">Accompagner</p>
+    <h1>360° pour des lieux qui durent</h1>
+    <p class="lead">{spheres.intro}</p>
+  </section>
+
+  <section class="bloc">
+    <div class="t3">
+      {spheres.liste.map((s) => (
+        <a class="cellule sphere" href={`#${s.id}`} style={`--c:${couleur[s.id]}`}>
+          <h3>{s.titre}</h3>
+          <p>{s.texte}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Notre portefeuille d'accompagnement</h2>
+    <p class="doux">Les compétences disponibles chez les partenaires principaux de l'offre et dans le réseau. Leur complémentarité permet de répondre aux besoins identifiés dans chaque sphère avec les équipes accompagnées.</p>
+    {portefeuille.map((p) => (
+      <details class="volet" id={p.sphere} style={`--c:${couleur[p.sphere] ?? "var(--accent)"}`} open={p.sphere === "generaliste"}>
+        <summary><h3>{p.titre}</h3></summary>
+        <p>{p.texte}</p>
+        <div class="t2">
+          {p.volets.map((v) => (
+            <div>
+              <h4>{v.titre}</h4>
+              <ul class="simple">{v.points.map((x) => <li>{x}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </details>
+    ))}
+    <div class="rangee">
+      <a class="bouton" href="/accompagner/sur-mesure">Comment se passe un accompagnement</a>
+      <a class="bouton creux" href="/accompagner/accompagnants">Les accompagnant·es</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sphere { text-decoration: none; color: var(--encre); border-top-color: var(--c) !important; }
+  .sphere h3 { color: var(--c); }
+  .volet { border-top: 3px solid var(--c); padding-top: 10px; }
+  .volet summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .volet summary::-webkit-details-marker { display: none; }
+  .volet summary::before { content: "+"; font: 700 1.3rem var(--mono); color: var(--c); width: 1ch; }
+  .volet[open] summary::before { content: "–"; }
+  .volet > p { max-width: 72ch; }
+  .volet h4 { margin: 10px 0 6px; }
+  .volet .t2 { margin-bottom: 18px; }
+</style>

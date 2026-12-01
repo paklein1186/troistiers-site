@@ -21,17 +21,31 @@ equipe:
       role: Coordination générale
       description: "Fait tenir l'ensemble : projets, instruments, communauté et accompagnement des lieux. Porte aussi les coopérations européennes et les outils numériques."
     - prenom: Eveline
-      nom: a_completer
+      nom: Lambertz
       role: Programme wallon, impact et expéditions
       description: "Suit l'accompagnement des lieux lauréats pour la Région wallonne. Conçoit la mesure d'impact et l'observatoire, les partenariats financiers et les expéditions apprenantes."
-    - prenom: Yann
-      nom: a_completer
+    - prenom: Yannick
+      nom: Vilain
       role: Animation de la communauté
       description: "Anime la communauté apprenante et va à la rencontre de nouveaux lieux. Tient la communication des programmes et les publications du réseau."
     - prenom: Isabelle
       nom: a_completer
       role: Administration et finances
       description: "Gère l'administration, la comptabilité, les finances et les ressources humaines de l'asbl."
+
+contributions:
+  titre: Elles ont contribué à l'aventure
+  texte: "Anciennes membres de l'équipe opérationnelle, elles poursuivent leur engagement au sein de l'organe d'administration."
+  publie: true
+  personnes:
+    - prenom: Romane
+      nom: Cloquet
+      role: Réseau tiers-lieux, ateliers et formation, communs
+      description: "A contribué à lancer Trois-Tiers. Ses sujets : les communs et la propriété collective, la gouvernance partagée, la participation citoyenne et les processus multi-acteurs, au service de la transition socio-écologique des territoires."
+    - prenom: Marie
+      nom: Godart
+      role: Accompagnement de projets et de collectifs
+      description: "A facilité le réseau d'accompagnant·es de Trois-Tiers. Fondatrice de MUE et facilitatrice de la Maison Folie (Mons)."
 
 organe_administration:
   titre: L'organe d'administration

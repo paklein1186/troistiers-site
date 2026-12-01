@@ -17,6 +17,9 @@ export const RUBRIQUES: Rubrique[] = [
     id: "accompagner", libelle: "Accompagner",
     onglets: [
       { href: "/accompagner", libelle: "Démarrer un projet" },
+      { href: "/accompagner/sur-mesure", libelle: "Sur mesure" },
+      { href: "/accompagner/360", libelle: "Le 360°" },
+      { href: "/accompagner/accompagnants", libelle: "Accompagnant·es" },
       { href: "/instruments", libelle: "Financer et outiller" },
     ],
   },
@@ -34,6 +37,7 @@ export const RUBRIQUES: Rubrique[] = [
     id: "apprendre", libelle: "Apprendre",
     onglets: [
       { href: "/communaute", libelle: "Communauté apprenante" },
+      { href: "/tiers-a-tiers", libelle: "Tiers à Tiers" },
       { href: "/agenda", libelle: "Agenda" },
       { href: "/ressources", libelle: "Ressources" },
     ],

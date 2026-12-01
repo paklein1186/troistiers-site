@@ -1,0 +1,27 @@
+---
+import Base from "../../layouts/Base.astro";
+import { articleRencontre, chargerTiersATiers } from "../../lib/accompagnement";
+
+// Un article Tiers à Tiers (data/tiers-a-tiers/<id>.md, rendu sans HTML brut).
+const id = Astro.params.id ?? "";
+const r = chargerTiersATiers().rencontres.find((x) => x.id === id && x.article);
+const html = r ? articleRencontre(id) : null;
+if (!r || !html) return new Response("Article introuvable", { status: 404 });
+---
+<Base titre={r.titre} description={r.resume}>
+  <p class="surtitre"><a href="/tiers-a-tiers">Tiers à Tiers</a>{r.invite && ` · avec ${r.invite}`}</p>
+  <h1>{r.titre}</h1>
+  <p class="lead">{r.resume}</p>
+  <article class="texte" set:html={html} />
+  <section class="bloc cellule">
+    <p>Envie de contribuer à ces réflexions, de partager vos pratiques ou de proposer un prochain Tiers à Tiers ? <a href="/contact">Écrivez à l'équipe Trois-Tiers</a>.</p>
+    <p><a href="/tiers-a-tiers">← Toutes les rencontres</a></p>
+  </section>
+</Base>
+
+<style>
+  .texte { max-width: 72ch; display: grid; gap: 14px; }
+  .texte :global(h2) { margin-top: 18px; }
+  .texte :global(ul) { padding-left: 1.2em; display: grid; gap: 6px; }
+  .texte :global(a) { overflow-wrap: anywhere; }
+</style>
