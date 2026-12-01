@@ -32,7 +32,7 @@ describe("outils de l'espace membres", () => {
   });
   it("chaque outil a une description, et un lien sûr s'il en a un", () => {
     for (const e of Object.values(c.espaces).filter((x) => x.groupe === "outil")) {
-      if (e.lien) expect(e.lien).toMatch(/^(https:\/\/|\/outils\/)/);
+      if (e.lien) expect(e.lien).toMatch(/^(https:\/\/|\/outils\/|\/membre(\?|\/|$))/);
       expect(e.description).toBeTruthy();
     }
   });

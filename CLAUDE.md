@@ -124,6 +124,18 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
   `docs/synchro-artefacts.md`. Pilotes : restent sur claude.ai (données vivantes). Lien du « Cadre de coordination
   des missions » erroné (page étrangère « Slides ») : à fournir par PA.
 
+## Navigation (audit du 1er décembre 2026)
+
+Audit et maquette : https://claude.ai/artifact/4RKGz9iUfSZ7Cm9XwLfBfY (ancien site Odoo comparé, manques, plan en six
+étapes). **Étape 1 faite (branche `nav/rubriques-onglets`)** : cinq rubriques à onglets décrites dans `src/lib/navigation.ts`
+(Accompagner : /accompagner, /instruments ; Lieux : /carte, /lieux-a-soutenir, /observatoire, /lieux/presenter ; Apprendre :
+/communaute, /agenda, /ressources ; Projets ; Trois-Tiers : /trois-tiers, /association, /contact), barre d'onglets affichée
+par `Base.astro`, « Adhérer » et « Espace membre » à côté du menu ; **plus aucun lien vers Streamlit** dans les pages
+(entretien natif via /lieux/presenter ; seul `/space2/entretien` reste en lien secondaire pour le dépôt de documents).
+Étapes suivantes : 3 espace membre (barre latérale, onglet Coordination), 4 contenus de l'ancien site (360°,
+accompagnant·es, archive Tiers à Tiers, équipe), 5 graphisme (photos, palette hybride, logo), 6 lettre, inscriptions,
+formulaires de partage. En attente de PA : exemples de sites, noms des rubriques, droits photos, informations manquantes.
+
 ## Branchements à venir
 
 - Space2 → Portfolio et carte : **branché le 19/11** (space2#2 : clé de lecture seule `SITE_READ_SECRET`, n'ouvre que

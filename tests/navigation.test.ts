@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { RUBRIQUES, situer } from "../src/lib/navigation";
+
+describe("navigation en rubriques et onglets", () => {
+  it("cinq rubriques, la carte dans la rubrique Lieux", () => {
+    expect(RUBRIQUES.map((r) => r.libelle)).toEqual(["Accompagner", "Lieux", "Apprendre", "Projets", "Trois-Tiers"]);
+    expect(RUBRIQUES.find((r) => r.id === "lieux")!.onglets[0].href).toBe("/carte");
+  });
+  it("situe les pages : onglet exact, sous-page, fiche rattachée", () => {
+    const cas: [string, string | null, string | null][] = [
+      ["/carte", "lieux", "/carte"], ["/lieux/presenter", "lieux", "/lieux/presenter"], ["/lieux/abc-123", "lieux", "/carte"],
+      ["/observatoire", "lieux", "/observatoire"], ["/projets/1f2e", "projets", "/projets"], ["/missions", "projets", "/projets"],
+      ["/association", "trois-tiers", "/association"], ["/agenda/", "apprendre", "/agenda"], ["/instruments", "accompagner", "/instruments"],
+      ["/", null, null], ["/membre", null, null], ["/adherer", null, null],
+    ];
+    for (const [chemin, rubrique, onglet] of cas) {
+      const s = situer(chemin);
+      expect([chemin, s?.rubrique.id ?? null, s?.onglet ?? null]).toEqual([chemin, rubrique, onglet]);
+    }
+  });
+  it("chaque onglet n'appartient qu'à une rubrique", () => {
+    const tous = RUBRIQUES.flatMap((r) => r.onglets.map((o) => o.href));
+    expect(new Set(tous).size).toBe(tous.length);
+  });
+});
