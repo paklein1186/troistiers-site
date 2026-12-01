@@ -1,0 +1,88 @@
+---
+import Base from "../../layouts/Base.astro";
+import { acteurConnecte } from "../../lib/acteur";
+import { aLeBadge } from "../../lib/acces";
+import {
+  baseConfiguree, brouillonsAValider, maRevue, nbQuetesAClasser, nbSalleAttente, pilotesVisibles, projetsAPublier, type PiloteVisible,
+} from "../../lib/base";
+import { publicationAutoActive } from "../../lib/publication-ctg";
+
+// Coordination (étape 3 de l'audit) : tout ce qui attend l'équipe, au même endroit, avec les compteurs.
+// Chaque page garde ses propres vérifications ; la base Trois-Tiers décide qui peut trancher.
+const u = Astro.locals.utilisateur;
+const ici = "/membre/coordination";
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+const autorise = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
+const acteur = autorise && baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
+
+const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("Coordination :", e); return defaut; });
+const [enSalle, aClasser, revue, aPublier, brouillons, pilotes] = acteur
+  ? await Promise.all([
+      zero(nbSalleAttente(acteur), 0),
+      zero(nbQuetesAClasser(acteur), 0),
+      zero(maRevue(acteur).then((l) => l.length), 0),
+      zero(projetsAPublier(acteur).then((l) => l.length), 0),
+      zero(brouillonsAValider(acteur).then((l) => l.length), 0),
+      zero(pilotesVisibles(acteur), [] as PiloteVisible[]),
+    ])
+  : [0, 0, 0, 0, 0, [] as PiloteVisible[]];
+
+const files = [
+  { href: "/membre/quetes/salle-attente", titre: "Salle d'attente", n: enSalle, texte: "Missions semi-sensibles à publier pour les membres, ou à garder privées." },
+  { href: "/membre/revue", titre: "Revue", n: revue, texte: "Propositions de projets, candidatures et changements à trancher." },
+  { href: "/membre/quetes/liaison", titre: "Quêtes à classer", n: aClasser, texte: "Quêtes nées sur ChangeTheGame : relier à un projet, accueillir ou écarter." },
+  { href: "/membre/quetes/a-publier", titre: "À publier sur ChangeTheGame", n: aPublier, texte: "Projets prêts à devenir des quêtes de la guilde." },
+  { href: "/membre/projets/brouillons", titre: "Brouillons", n: brouillons, texte: "Résumés publics et enjeux rédigés par Claude, à valider." },
+];
+const total = files.reduce((s, f) => s + f.n, 0);
+---
+<Base titre="Coordination">
+  <h1>Coordination</h1>
+  {!autorise ? (
+    <p class="avertissement" role="alert">Cette page est réservée à l'équipe de coordination.</p>
+  ) : !baseConfiguree() ? (
+    <p class="avertissement">La base Trois-Tiers n'est pas branchée sur ce site.</p>
+  ) : !acteur ? (
+    <p class="avertissement">Reconnectez-vous avec ChangeTheGame pour voir les compteurs. <a href={`/connexion?suite=${encodeURIComponent(ici)}`}>Se connecter</a></p>
+  ) : (
+    <>
+      <p class="chapo">{total === 0 ? "Rien n'attend la coordination pour l'instant." : `${total} ${total > 1 ? "éléments attendent" : "élément attend"} une décision.`}</p>
+      <div class="t3">
+        {files.map((f) => (
+          <a class={`cellule tuile${f.n > 0 ? " attend" : ""}`} href={f.href}>
+            <span class="nombre">{f.n}</span>
+            <strong>{f.titre}</strong>
+            <span class="doux">{f.texte}</span>
+          </a>
+        ))}
+      </div>
+
+      <h2>Pilotes</h2>
+      {pilotes.length === 0 ? (
+        <p class="doux">Aucun Pilote importé.</p>
+      ) : (
+        <ul class="simple">
+          {pilotes.map((p) => (
+            <li>
+              <a href={`/membre/pilotes/${p.source}`}><strong>{p.titre}</strong></a>
+              <span class="doux"> · {p.missions} {p.missions > 1 ? "missions" : "mission"}{p.synchro_le ? ` · copie du ${p.synchro_le.slice(0, 16).replace("T", " à ")}` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2>Réglages</h2>
+      <ul class="simple">
+        <li>Publication automatique vers ChangeTheGame : <strong>{publicationAutoActive() ? "ouverte" : "fermée"}</strong> <span class="doux">(interrupteur <code>CTG_PUBLICATION_AUTO</code>)</span></li>
+        <li><a href="/admin">Administration du site</a></li>
+      </ul>
+    </>
+  )}
+</Base>
+
+<style>
+  .tuile { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--encre); }
+  .tuile:hover { border-color: var(--accent); }
+  .tuile .nombre { font: 700 2rem/1 var(--titre); color: var(--doux); }
+  .tuile.attend .nombre { color: var(--lier); }
+</style>

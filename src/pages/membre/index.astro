@@ -7,7 +7,8 @@ import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
-import { baseConfiguree, etapes, maRevue, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { aLeBadge } from "../../lib/acces";
 import VignettesProjets from "../../components/VignettesProjets.astro";
 
 const u = Astro.locals.utilisateur;
@@ -46,27 +47,30 @@ const groupes: Record<string, string> = { public: "Partie publique", membre: "Es
 // Outils ouverts à cette personne, d'après communaute.yaml (groupe « outil »).
 const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" && e.lien);
 
-// Menu de l'espace membres : un onglet par rubrique ouverte à la personne (?onglet=…, sans JavaScript).
-const onglets = [
-  nourrir && { id: "lieu", libelle: "Mon lieu" },
-  bibliotheque && { id: "bibliotheque", libelle: "Bibliothèque" },
-  baseConfiguree() && { id: "projets", libelle: "Projets" },
-  outils.length > 0 && { id: "outils", libelle: "Outils", nombre: outils.length },
-  codes.length > 0 && { id: "codes", libelle: "Codes d'adhésion", nombre: nbLibres || undefined },
-  { id: "compte", libelle: "Mon compte" },
-].filter((o): o is { id: string; libelle: string; nombre?: number } => Boolean(o));
+// Sections de l'espace membre : la barre latérale commune est dans Base.astro (src/lib/navigation-membre.ts) ;
+// cette page porte l'accueil (tableau de bord) et les sections sans page propre (?onglet=…, sans JavaScript).
+const coordination = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
+const ouverts = new Set([
+  "accueil",
+  nourrir && "lieu",
+  bibliotheque && "bibliotheque",
+  baseConfiguree() && "projets",
+  outils.length > 0 && "outils",
+  "compte",
+].filter(Boolean) as string[]);
 const demande = Astro.url.searchParams.get("onglet") ?? (Astro.url.searchParams.get("profil") ? "compte" : "");
-const onglet = onglets.find((o) => o.id === demande)?.id ?? onglets[0].id;
+const onglet = demande === "codes" ? "compte" : ouverts.has(demande) ? demande : "accueil";
 
-// Onglet Projets : les projets visibles, affichés directement, et les propositions à examiner.
+// Compteurs : ce qui attend la personne (accueil) et la coordination (accueil, onglet Projets).
 let aExaminer = 0;
 let aClasser = 0;
 let enSalle = 0;
+let tachesOuvertes: number | null = null;
 let projets: ProjetVu[] = [];
 let libellesEtapes: Record<string, string> = {};
 let erreurProjets = false;
+const acteur = jetons && baseConfiguree() ? sujetDuJeton(jetons.acces) : null;
 if (onglet === "projets") {
-  const acteur = jetons ? sujetDuJeton(jetons.acces) : null;
   try {
     [projets, libellesEtapes] = await Promise.all([
       projetsVisibles(acteur),
@@ -77,15 +81,14 @@ if (onglet === "projets") {
     console.error("Base Trois-Tiers (liste) :", e);
     erreurProjets = true;
   }
-  if (acteur) {
-    try {
-      aExaminer = (await maRevue(acteur)).length;
-    } catch (e) {
-      console.error("Base Trois-Tiers (revue) :", e);
-    }
-    aClasser = await nbQuetesAClasser(acteur).catch(() => 0);
-    enSalle = await nbSalleAttente(acteur).catch(() => 0);
-  }
+}
+if (acteur && (onglet === "projets" || onglet === "accueil")) {
+  [aExaminer, aClasser, enSalle, tachesOuvertes] = await Promise.all([
+    maRevue(acteur).then((l) => l.length).catch((e) => { console.error("Base Trois-Tiers (revue) :", e); return 0; }),
+    nbQuetesAClasser(acteur).catch(() => 0),
+    nbSalleAttente(acteur).catch(() => 0),
+    onglet === "accueil" ? mesTaches(acteur).then((l) => l.filter((t) => t.statut !== "fait").length).catch(() => null) : Promise.resolve(null),
+  ]);
 }
 
 let enquetes: Enquete[] = [];
@@ -110,29 +113,84 @@ const profilMaj = Astro.url.searchParams.get("profil");
   {adhesion && messagesAdhesion[adhesion] && <p class="avertissement" role="status">{messagesAdhesion[adhesion]}</p>}
   {profilMaj === "actualise" && <p class="avertissement" role="status">Profil relu chez ChangeTheGame.</p>}
   {profilMaj === "erreur" && <p class="avertissement" role="status">Le profil n'a pas pu être relu chez ChangeTheGame. Réessayez plus tard.</p>}
-  <h1>Bonjour{u.nom ? `, ${u.nom}` : ""}</h1>
-  <p class="chapo">Profil : <strong>{c.profils[u.profil]?.libelle ?? u.profil}</strong> · {u.email}</p>
-  <p>
-    {badges.length
-      ? badges.map((b) => <span class="pastille" style="margin-right:6px">{c.badges[b.id]?.libelle ?? b.id}{b.portee ? ` · ${b.portee.type} ${b.portee.id}` : ""}{b.expire_le ? ` · jusqu'au ${b.expire_le.slice(0, 10)}` : ""}</span>)
-      : <span style="color:var(--doux)">Aucun badge : vous voyez la partie publique et les annonces de la communauté.</span>}
-  </p>
+  {onglet === "accueil" && (
+    <>
+    <h1>Bonjour{u.nom ? `, ${u.nom}` : ""}</h1>
+    <p class="chapo">Profil : <strong>{c.profils[u.profil]?.libelle ?? u.profil}</strong> · {u.email}</p>
+    <p>
+      {badges.length
+        ? badges.map((b) => <span class="pastille" style="margin-right:6px">{c.badges[b.id]?.libelle ?? b.id}{b.portee ? ` · ${b.portee.type} ${b.portee.id}` : ""}{b.expire_le ? ` · jusqu'au ${b.expire_le.slice(0, 10)}` : ""}</span>)
+        : <span style="color:var(--doux)">Aucun badge : vous voyez la partie publique et les annonces de la communauté.</span>}
+    </p>
 
-  {!badges.some((b) => b.id === "adherent") && u.profil !== "equipe" && (
-    <p><a class="bouton" href="/adherer">Adhérer à Trois-Tiers</a></p>
+    {!badges.some((b) => b.id === "adherent") && u.profil !== "equipe" && (
+      <p><a class="bouton" href="/adherer">Adhérer à Trois-Tiers</a></p>
+    )}
+
+      <section class="panneau-onglet" aria-labelledby="titre-attend">
+        <h2 id="titre-attend">Ce qui vous attend</h2>
+        <div class="t3">
+          {tachesOuvertes !== null && (
+            <a class="cellule tuile" href="/membre/taches">
+              <span class="nombre">{tachesOuvertes}</span>
+              <span>{tachesOuvertes > 1 ? "tâches ouvertes" : "tâche ouverte"} à votre nom</span>
+            </a>
+          )}
+          {aExaminer > 0 && (
+            <a class="cellule tuile" href="/membre/revue">
+              <span class="nombre">{aExaminer}</span>
+              <span>{aExaminer > 1 ? "propositions" : "proposition"} à examiner</span>
+            </a>
+          )}
+          {coordination && enSalle > 0 && (
+            <a class="cellule tuile" href="/membre/quetes/salle-attente">
+              <span class="nombre">{enSalle}</span>
+              <span>{enSalle > 1 ? "missions" : "mission"} en salle d'attente</span>
+            </a>
+          )}
+          {coordination && aClasser > 0 && (
+            <a class="cellule tuile" href="/membre/quetes/liaison">
+              <span class="nombre">{aClasser}</span>
+              <span>{aClasser > 1 ? "quêtes" : "quête"} ChangeTheGame à classer</span>
+            </a>
+          )}
+          {codes.length > 0 && (
+            <a class="cellule tuile" href="/membre?onglet=compte#codes">
+              <span class="nombre">{nbLibres}</span>
+              <span>{nbLibres > 1 ? "codes d'adhésion encore libres" : "code d'adhésion encore libre"}</span>
+            </a>
+          )}
+        </div>
+        {tachesOuvertes === null && aExaminer + enSalle + aClasser + codes.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+      </section>
+
+      <section class="panneau-onglet" aria-labelledby="titre-acces">
+        <h2 id="titre-acces">Vos espaces</h2>
+        <div class="t3">
+          {nourrir && (
+            <a class="cellule tuile" href="/membre?onglet=lieu"><strong>Mon lieu</strong><span class="doux">Présenter ou mettre à jour votre lieu, répondre aux enquêtes.</span></a>
+          )}
+          {ouverts.has("projets") && (
+            <a class="cellule tuile" href="/membre/projets"><strong>Projets</strong><span class="doux">Les projets et missions du réseau, rejoindre une équipe, proposer un projet.</span></a>
+          )}
+          {bibliotheque && (
+            <a class="cellule tuile" href="/membre/bibliotheque"><strong>Bibliothèque</strong><span class="doux">Interroger ce que les lieux et les membres ont partagé, et la nourrir.</span></a>
+          )}
+          {outils.length > 0 && (
+            <a class="cellule tuile" href="/membre?onglet=outils"><strong>Outils</strong><span class="doux">{outils.length} {outils.length > 1 ? "outils ouverts" : "outil ouvert"} pour vous.</span></a>
+          )}
+          <a class="cellule tuile" href="/membre?onglet=compte"><strong>Mon adhésion</strong><span class="doux">Vos badges, vos accès{codes.length > 0 ? ", vos codes d'adhésion" : ""}.</span></a>
+          {coordination && (
+            <a class="cellule tuile" href="/membre/coordination"><strong>Coordination</strong><span class="doux">Salle d'attente, revue, quêtes, brouillons, Pilotes.</span></a>
+          )}
+        </div>
+      </section>
+    </>
   )}
-
-  <nav class="onglets-membre" aria-label="Rubriques de l'espace membres">
-    {onglets.map((o) => (
-      <a href={`/membre?onglet=${o.id}`} aria-current={o.id === onglet ? "page" : undefined}>
-        {o.libelle}{o.nombre ? <span class="compte">{o.nombre}</span> : null}
-      </a>
-    ))}
-  </nav>
 
   {onglet === "lieu" && (
     <section class="panneau-onglet" id="panneau-lieu" aria-labelledby="titre-lieu">
-      <h2 id="titre-lieu">Nourrir votre lieu</h2>
+      <h1 id="titre-lieu">Nourrir votre lieu</h1>
       <p>Plus la fiche de votre lieu est complète, mieux le réseau peut vous relier à des pairs, des ressources et des soutiens. Elle alimente la carte, le Portfolio et l'observatoire.</p>
       <div class="t2">
         <div class="cellule">
@@ -162,7 +220,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
 
   {onglet === "bibliotheque" && (
     <section class="panneau-onglet" id="panneau-bibliotheque" aria-labelledby="titre-bibliotheque">
-      <h2 id="titre-bibliotheque">Bibliothèque</h2>
+      <h1 id="titre-bibliotheque">Bibliothèque</h1>
       <p>Posez vos questions à l'assistant de Space2 (en léger, moyen ou profond) : il cherche dans ce que les lieux et les membres du réseau ont partagé et cite ses sources. Vos conversations sont gardées.</p>
       <div class="rangee">
         <a class="bouton" href="/membre/bibliotheque">Interroger la bibliothèque</a>
@@ -174,7 +232,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
 
   {onglet === "projets" && (
     <section class="panneau-onglet" id="panneau-projets" aria-labelledby="titre-projets">
-      <h2 id="titre-projets">Projets et missions</h2>
+      <h1 id="titre-projets">Projets et missions</h1>
       <p>Les projets du réseau que vous pouvez voir selon votre adhésion et vos rôles. Proposez-en un, ou rejoignez une équipe depuis sa vignette.</p>
       <div class="rangee">
         <a class="bouton creux" href="/membre/taches">Mes tâches</a>
@@ -196,7 +254,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
 
   {onglet === "outils" && (
     <section class="panneau-onglet" id="panneau-outils" aria-labelledby="titre-outils">
-      <h2 id="titre-outils">Vos outils</h2>
+      <h1 id="titre-outils">Vos outils</h1>
       <div class="t3">
         {outils.map((o) => (
           <div class="cellule">
@@ -210,8 +268,25 @@ const profilMaj = Astro.url.searchParams.get("profil");
     </section>
   )}
 
-  {onglet === "codes" && (
-    <section class="panneau-onglet" id="panneau-codes" aria-labelledby="titre-codes">
+  {onglet === "compte" && (
+    <section class="panneau-onglet" id="panneau-compte" aria-labelledby="titre-compte">
+      <h1 id="titre-compte">Mon adhésion</h1>
+      <p>Profil : <strong>{c.profils[u.profil]?.libelle ?? u.profil}</strong> · {u.email}</p>
+      <p class="doux">Votre profil et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
+      <div class="defile">
+        <table>
+          <thead><tr><th>Espace</th><th>Où</th><th>Votre accès</th></tr></thead>
+          <tbody>
+            {acces.map((e) => (
+              <tr style={e.niveau === "aucun" ? "color:var(--doux)" : ""}>
+                <td>{e.libelle}</td><td>{groupes[e.groupe]}</td><td>{libelles[e.niveau]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {codes.length > 0 && (
+      <section class="panneau-onglet" id="codes" aria-labelledby="titre-codes">
       <h2 id="titre-codes">Vos codes d'adhésion</h2>
       <p class="doux">
         Vous avez payé {codes.length} {codes.length > 1 ? "places" : "place"} ({nbLibres} {nbLibres > 1 ? "encore libres" : "encore libre"}).
@@ -235,24 +310,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
         </table>
       </div>
     </section>
-  )}
-
-  {onglet === "compte" && (
-    <section class="panneau-onglet" id="panneau-compte" aria-labelledby="titre-compte">
-      <h2 id="titre-compte">Mon compte</h2>
-      <p class="doux">Votre profil et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
-      <div class="defile">
-        <table>
-          <thead><tr><th>Espace</th><th>Où</th><th>Votre accès</th></tr></thead>
-          <tbody>
-            {acces.map((e) => (
-              <tr style={e.niveau === "aucun" ? "color:var(--doux)" : ""}>
-                <td>{e.libelle}</td><td>{groupes[e.groupe]}</td><td>{libelles[e.niveau]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      )}
       <div class="rangee">
         {!u.email.startsWith("demo+") && <form method="post" action="/membre/actualiser"><button type="submit">Actualiser mon profil</button></form>}
         <form method="post" action="/deconnexion"><button type="submit" class="bouton creux">Se déconnecter</button></form>
@@ -262,17 +320,13 @@ const profilMaj = Astro.url.searchParams.get("profil");
 </Base>
 
 <style>
-  .onglets-membre { display: flex; gap: 4px; margin: 32px 0 0; border-bottom: 1px solid var(--trait); overflow-x: auto; scrollbar-width: thin; }
-  .onglets-membre a { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; text-decoration: none; color: var(--doux); font-weight: 600; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-  .onglets-membre a:hover { color: var(--encre); }
-  .onglets-membre a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--accent); }
-  .onglets-membre .compte { font: 500 .74rem var(--mono); background: var(--accent-doux); color: var(--accent); border-radius: 999px; padding: 1px 7px; }
+  .tuile { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--encre); }
+  .tuile:hover { border-color: var(--accent); }
+  .tuile .nombre { font: 700 2rem/1 var(--titre); color: var(--accent); }
   .panneau-onglet { display: grid; gap: 16px; margin-top: 24px; }
 </style>
 
 <script>
-  // Sur téléphone, le menu défile de côté : l'onglet ouvert reste visible.
-  document.querySelector<HTMLElement>('.onglets-membre a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   // « Copier le lien » d'un code d'adhésion.
   document.querySelectorAll<HTMLButtonElement>("button.copier").forEach((b) => {
     b.addEventListener("click", async () => {
