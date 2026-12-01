@@ -32,7 +32,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/accompagner/sur-mesure": "Comment se passe un accompagnement sur mesure : étapes, formes, approche co-construite, partenariat avec la Wallonie.",
   "/accompagner/360": "Le portefeuille d'accompagnement 360° : sociosphère, technosphère, biosphère.",
   "/accompagner/accompagnants": "Le réseau des accompagnant·es de tiers-lieux de Trois-Tiers, leurs rôles et parcours.",
-  "/instruments": "Financer et outiller un tiers-lieu : foncier, fonds, instruments en construction.",
+  "/instruments": "Financer un tiers-lieu (plan de financement croisé), sécuriser son foncier, et les outils ouverts aux lieux.",
   "/carte": "La carte et la liste des tiers-lieux du réseau en Belgique.",
   "/lieux-a-soutenir": "Les tiers-lieux qui cherchent un soutien, et ce dont ils ont besoin.",
   "/observatoire": "L'observatoire des tiers-lieux : chiffres agrégés par région.",
