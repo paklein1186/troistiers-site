@@ -48,6 +48,15 @@ export const RUBRIQUES: Rubrique[] = [
     rattachees: [{ prefixe: "/projets/", onglet: "/projets" }, { prefixe: "/missions", onglet: "/projets" }],
   },
   {
+    id: "actualites", libelle: "Actualités",
+    onglets: [
+      { href: "/actualites", libelle: "Nouvelles du réseau" },
+      { href: "/actualites/opportunites", libelle: "Appels et opportunités" },
+      { href: "/actualites/capitalisation", libelle: "Capitalisation" },
+    ],
+    rattachees: [{ prefixe: "/actualites/", onglet: "/actualites" }],
+  },
+  {
     id: "trois-tiers", libelle: "Trois-Tiers",
     onglets: [
       { href: "/trois-tiers", libelle: "Mission" },

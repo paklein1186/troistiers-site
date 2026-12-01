@@ -14,6 +14,29 @@ Un test vérifie que chaque paquet a son interrupteur dans `communaute.yaml`, et
 
 ---
 
+### `communications`
+- **Type** : paquet
+- **Contrat** : 1.2
+- **Date** : 2026-12-01
+- **Description** : les communications publiables du Pilote (posts validés, programmés ou publiés ; jamais « interne » ni
+  sensibles) et les fiches de capitalisation partagées sont envoyées dans l'export (`communications`, `fiches`) et
+  rangées dans la base. Le site les montre selon l'adhésion : « Dernières nouvelles » sur l'accueil, rubrique Actualités
+  (Nouvelles du réseau, Capitalisation) ; public = diffusion publique, adhérent·es = aussi les messages aux membres
+  (WhatsApp, public « Membres de Trois-Tiers »). Décision de PA du 1/12/2026 (option A).
+- **Migration** : `20261201120000_pilote_communications.sql`
+- **Par défaut pour les autres communautés** : désactivé
+
+### `opportunites`
+- **Type** : paquet
+- **Contrat** : 1.2
+- **Date** : 2026-12-01
+- **Description** : les appels à projets et événements externes repérés par l'équipe (`opportunites` de l'export,
+  sans notation, rapprochement ni premier pas : la matrice reste dans l'artefact) ; les ouverts sont listés pour les
+  adhérent·es dans Actualités › Appels et opportunités et comptés sur l'accueil de l'espace membre ; le public ne voit
+  que leur nombre. Décision de PA du 1/12/2026 (option A).
+- **Migration** : `20261201120000_pilote_communications.sql`
+- **Par défaut pour les autres communautés** : désactivé
+
 ### `contrat-v1-1`
 - **Type** : socle
 - **Contrat** : 1.1

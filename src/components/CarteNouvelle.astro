@@ -1,0 +1,20 @@
+---
+import type { Communication } from "../lib/base";
+import { dateCourte, extrait, LIGNES } from "../lib/actualites";
+
+// Une nouvelle du réseau (communication publiable du Pilote), en carte.
+interface Props { c: Communication; court?: boolean }
+const { c, court = false } = Astro.props;
+---
+<a class="cellule nouvelle" href={`/actualites/${encodeURIComponent(c.ref)}`}>
+  {c.visuel_url && <img src={c.visuel_url} alt="" loading="lazy" referrerpolicy="no-referrer" />}
+  <p class="surtitre">{dateCourte(c.quand)}{c.ligne && LIGNES[c.ligne] && ` · ${LIGNES[c.ligne]}`}{c.niveau_min > 0 && <span class="pastille membres">Membres</span>}</p>
+  <h3>{c.titre}</h3>
+  {(c.resume || c.texte) && <p class="doux">{extrait(c.resume || c.texte, court ? 140 : 220)}</p>}
+</a>
+
+<style>
+  .nouvelle { text-decoration: none; color: var(--encre); }
+  .nouvelle img { width: calc(100% + 40px); margin: -20px -20px 4px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--rayon) var(--rayon) 0 0; }
+  .membres { margin-left: 8px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+</style>

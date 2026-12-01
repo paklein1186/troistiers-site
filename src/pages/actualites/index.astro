@@ -1,0 +1,60 @@
+---
+import Base from "../../layouts/Base.astro";
+import CarteNouvelle from "../../components/CarteNouvelle.astro";
+import { comActive, lecteur, LIGNES } from "../../lib/actualites";
+import { communicationsVisibles, type Communication } from "../../lib/base";
+import { lienLettre } from "../../lib/odoo";
+
+// Actualités › Nouvelles du réseau : les communications publiables du Pilote (contrat 1.2), selon l'adhésion.
+const u = Astro.locals.utilisateur;
+const ligne = Astro.url.searchParams.get("ligne");
+const filtre = ligne && LIGNES[ligne] ? ligne : null;
+let liste: Communication[] = [];
+let erreur = false;
+if (comActive()) {
+  try {
+    liste = await communicationsVisibles(await lecteur(Astro.cookies, !!u), 60, filtre);
+  } catch (e) {
+    console.error("Actualités :", e);
+    erreur = true;
+  }
+}
+const lignes = [...new Set(liste.map((c) => c.ligne).filter((l): l is string => !!l && !!LIGNES[l]))];
+const lettre = lienLettre();
+---
+<Base titre="Nouvelles du réseau" description="Les dernières nouvelles de Trois-Tiers et des tiers-lieux du réseau.">
+  <section class="hero">
+    <p class="surtitre">Actualités</p>
+    <h1>Les nouvelles du réseau</h1>
+    <p class="lead">Ce qui bouge dans les lieux, les chantiers et la communauté apprenante.{u ? " Membres : vous voyez aussi les messages réservés au réseau." : " Les membres voient aussi les messages réservés au réseau."}</p>
+    <div class="rangee">
+      {lettre && <a class="bouton" href={lettre} rel="noopener">Recevoir la lettre</a>}
+      {!u && <a class="bouton creux" href="/connexion?suite=/actualites">Se connecter</a>}
+    </div>
+  </section>
+
+  {(lignes.length > 1 || filtre) && (
+    <nav class="filtres" aria-label="Filtrer par sujet">
+      <a href="/actualites" aria-current={!filtre ? "page" : undefined}>Tout</a>
+      {(filtre && !lignes.includes(filtre) ? [...lignes, filtre] : lignes).map((l) => <a href={`/actualites?ligne=${l}`} aria-current={l === filtre ? "page" : undefined}>{LIGNES[l]}</a>)}
+    </nav>
+  )}
+
+  <section class="bloc">
+    {!comActive() ? (
+      <p class="doux">Les nouvelles du réseau arrivent bientôt ici. En attendant : <a href="/agenda">l'agenda</a> et <a href="/tiers-a-tiers">les Tiers à Tiers</a>.</p>
+    ) : erreur ? (
+      <p class="avertissement" role="alert">Les nouvelles n'ont pas pu être chargées. Rechargez la page dans un instant.</p>
+    ) : liste.length === 0 ? (
+      <p class="doux">Pas encore de nouvelle publiée.</p>
+    ) : (
+      <div class="t3">{liste.map((c) => <CarteNouvelle c={c} />)}</div>
+    )}
+  </section>
+</Base>
+
+<style>
+  .filtres { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filtres a { text-decoration: none; color: var(--encre); background: var(--surface); border: 1px solid var(--trait); border-radius: 999px; padding: 6px 14px; font-size: .92rem; }
+  .filtres a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+</style>

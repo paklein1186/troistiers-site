@@ -115,6 +115,27 @@
           ]
         }
       }
+    },
+    "communications": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/communication"
+      },
+      "description": "Contrat 1.2, facultatif"
+    },
+    "opportunites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/opportunite"
+      },
+      "description": "Contrat 1.2, facultatif"
+    },
+    "fiches": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fiche"
+      },
+      "description": "Contrat 1.2, facultatif"
     }
   },
   "$defs": {
@@ -793,6 +814,299 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "communication": {
+      "description": "Contrat 1.2. Post publiable du Pilote (com_posts) : statut validated, scheduled ou published ; diffusion public ou whatsapp ; jamais sensible. Les champs internes (checks, notes, missing, décisions, leaders) ne sont pas envoyés.",
+      "type": "object",
+      "required": [
+        "id",
+        "maj_le"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maj_le": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "maj_par": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "artefact",
+            "site",
+            "ctg",
+            "agent"
+          ]
+        },
+        "supprime": {
+          "type": "boolean"
+        },
+        "titre": {
+          "type": "string",
+          "description": "Titre public (celui du canal site/tierslieux, sinon le titre)"
+        },
+        "texte": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Texte public (canal tierslieux, sinon newsletter, sinon linkedin)"
+        },
+        "resume": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ligne": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Catégorie (line) : lieu, capitalisation, evenement, chantier, gt, plateforme, portes_ouvertes, newsletter, agenda_reseau, forum, opportunite, express"
+        },
+        "statut": {
+          "enum": [
+            "validated",
+            "scheduled",
+            "published"
+          ]
+        },
+        "diffusion": {
+          "enum": [
+            "public",
+            "whatsapp"
+          ]
+        },
+        "sensible": {
+          "type": "boolean",
+          "const": false
+        },
+        "publics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Cibles (public[]) : Lieux du réseau, Porteurs de projet, Accompagnant·es, Membres de Trois-Tiers, Communes et GAL, Institutions et financeurs, Grand public"
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "Date prévue (AAAA-MM-JJ)"
+        },
+        "publie_le": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "Première date de publication (published[canal] le plus ancien)"
+        },
+        "visuel_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Image publique en https (visual.url)"
+        },
+        "lien": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Page d'arrivée (home_url)"
+        },
+        "liens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "lieu": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "nom": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "description": "place {name, url}"
+        }
+      }
+    },
+    "opportunite": {
+      "description": "Contrat 1.2. Opportunité du Pilote (com_opportunites) de type appel ou evenement_externe seulement. Jamais la notation (impact, effort, score), le rapprochement, le premier pas ni l'action d'agent.",
+      "type": "object",
+      "required": [
+        "id",
+        "maj_le"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maj_le": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "maj_par": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "artefact",
+            "site",
+            "ctg",
+            "agent"
+          ]
+        },
+        "supprime": {
+          "type": "boolean"
+        },
+        "nom": {
+          "type": "string"
+        },
+        "court": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plateforme": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "enum": [
+            "appel",
+            "evenement_externe"
+          ]
+        },
+        "statut": {
+          "enum": [
+            "new",
+            "explore",
+            "kept",
+            "done",
+            "dropped"
+          ]
+        },
+        "axe": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "levee, rural, carto, europe, coopemp, amo, argent"
+        },
+        "echeance": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "fenetre"
+        },
+        "echeance_libelle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "fenetre_label"
+        }
+      }
+    },
+    "fiche": {
+      "description": "Contrat 1.2. Fiche de capitalisation partagée (com_arcs avec share_status = partage).",
+      "type": "object",
+      "required": [
+        "id",
+        "maj_le"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maj_le": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "maj_par": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "artefact",
+            "site",
+            "ctg",
+            "agent"
+          ]
+        },
+        "supprime": {
+          "type": "boolean"
+        },
+        "titre": {
+          "type": "string"
+        },
+        "resume": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lien": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "knowledge_url"
+        },
+        "pdf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "pdf_url"
         }
       }
     }

@@ -1,11 +1,23 @@
 ---
 import Base from "../layouts/Base.astro";
+import CarteNouvelle from "../components/CarteNouvelle.astro";
 import { chargerContenu } from "../lib/contenu";
+import { comActive, lecteur } from "../lib/actualites";
+import { communicationsVisibles, type Communication } from "../lib/base";
 
 const k = chargerContenu();
 // « Qui êtes-vous ? » : le profil choisi est dans l'adresse (?profil=lieu), la page se recharge sur lui.
 const choisi = k.profils_accueil.find((p) => p.id === Astro.url.searchParams.get("profil")) ?? k.profils_accueil[0];
 const externe = (l: string) => l.startsWith("http");
+// Dernières nouvelles du réseau (Pilote, contrat 1.2), selon l'adhésion de la personne.
+let nouvelles: Communication[] = [];
+if (comActive()) {
+  try {
+    nouvelles = await communicationsVisibles(await lecteur(Astro.cookies, !!Astro.locals.utilisateur), 3);
+  } catch (e) {
+    console.error("Accueil (nouvelles) :", e);
+  }
+}
 ---
 <Base titre="Accueil" description="Trois-Tiers, réseau et communauté apprenante des tiers-lieux en Belgique.">
   <section class="hero">
@@ -35,6 +47,13 @@ const externe = (l: string) => l.startsWith("http");
     </div>
   </section>
 
+  {nouvelles.length > 0 && (
+    <section class="bloc">
+      <div class="titre-bloc"><h2>Dernières nouvelles</h2><a href="/actualites">Toutes les nouvelles →</a></div>
+      <div class="t3">{nouvelles.map((c) => <CarteNouvelle c={c} court />)}</div>
+    </section>
+  )}
+
   <section class="bloc">
     <h2>Trois façons d'agir</h2>
     <div class="t3">
@@ -55,6 +74,7 @@ const externe = (l: string) => l.startsWith("http");
 </Base>
 
 <style>
+  .titre-bloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
   .profils { display: flex; flex-wrap: wrap; gap: 8px; }
   .profils a { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--trait); background: var(--surface); color: var(--encre); font-weight: 600; text-decoration: none; }
   .profils a[aria-current="true"] { background: var(--encre); color: var(--fond); border-color: var(--encre); }

@@ -9,6 +9,7 @@
  * téléchargement), PILOTE_33_INTERVALLE_MIN
  * (120 par défaut). Sans PILOTE_33_EXPORT, rien ne tourne.
  */
+import { importerComSiActif } from "./actualites";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -57,6 +58,9 @@ export async function synchroniserDepuisFichier(force = false): Promise<EtatSync
     donnees.titre ??= "Pilote 3/3";
     // Appel du serveur, sans personne : réservé à la clé serveur (comme le SQL Editor).
     const bilan = await rpc<BilanImport>("importer_pilote_missions", { p_source: SOURCE, p_export: donnees, p_acteur: null });
+    // Contrat 1.2 : communications, opportunités et fiches de capitalisation (si les paquets sont actifs).
+    const com = await importerComSiActif(SOURCE, donnees, null);
+    if (com) console.log(`Synchro Pilote 3/3 : ${com.communications} communication(s), ${com.opportunites} opportunité(s), ${com.fiches} fiche(s).`);
     const nouvel: EtatSynchro = { empreinte, le: essai_le, essai_le, bilan, fichier_lu: fichier };
     ecrireEtat(nouvel);
     console.log(`Synchro Pilote 3/3 : ${bilan.missions} missions, ${bilan.taches} tâches, ${bilan.retirees} retirée(s), contrat ${bilan.version ?? "?"}` +

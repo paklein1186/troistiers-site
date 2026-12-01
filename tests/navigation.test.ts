@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { RUBRIQUES, situer } from "../src/lib/navigation";
 
 describe("navigation en rubriques et onglets", () => {
-  it("cinq rubriques, la carte dans la rubrique Lieux", () => {
-    expect(RUBRIQUES.map((r) => r.libelle)).toEqual(["Accompagner", "Lieux", "Apprendre", "Projets", "Trois-Tiers"]);
+  it("six rubriques, la carte dans la rubrique Lieux", () => {
+    expect(RUBRIQUES.map((r) => r.libelle)).toEqual(["Accompagner", "Lieux", "Apprendre", "Projets", "Actualités", "Trois-Tiers"]);
     expect(RUBRIQUES.find((r) => r.id === "lieux")!.onglets[0].href).toBe("/carte");
   });
   it("situe les pages : onglet exact, sous-page, fiche rattachée", () => {
@@ -11,6 +11,7 @@ describe("navigation en rubriques et onglets", () => {
       ["/carte", "lieux", "/carte"], ["/lieux/presenter", "lieux", "/lieux/presenter"], ["/lieux/abc-123", "lieux", "/carte"],
       ["/observatoire", "lieux", "/observatoire"], ["/projets/1f2e", "projets", "/projets"], ["/missions", "projets", "/projets"],
       ["/association", "trois-tiers", "/association"], ["/agenda/", "apprendre", "/agenda"], ["/instruments", "accompagner", "/instruments"],
+      ["/actualites/cp-20261126-52", "actualites", "/actualites"], ["/actualites/opportunites", "actualites", "/actualites/opportunites"],
       ["/", null, null], ["/membre", null, null], ["/adherer", null, null],
     ];
     for (const [chemin, rubrique, onglet] of cas) {

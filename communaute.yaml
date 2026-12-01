@@ -258,5 +258,7 @@ correspondances_ctg:
 #   true = active pour cette communauté ; absente ou false = désactivée. Une fonction nouvelle est active pour la
 #   communauté qui l'a demandée, désactivée chez les autres (chaque communauté a son propre communaute.yaml).
 pilote:
-  contrat: "1.1"
-  fonctions: {}
+  contrat: "1.2"
+  fonctions:
+    communications: true   # actualités du Pilote : accueil, rubrique Actualités (public / adhérents)
+    opportunites: true     # appels à projets et événements externes ouverts : adhérents

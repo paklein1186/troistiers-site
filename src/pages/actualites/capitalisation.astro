@@ -1,0 +1,45 @@
+---
+import Base from "../../layouts/Base.astro";
+import { comActive, dateCourte } from "../../lib/actualites";
+import { fichesCapitalisation, type FicheCapitalisation } from "../../lib/base";
+
+// Actualités › Capitalisation : les fiches que l'équipe a partagées (Pilote, contrat 1.2), en accès libre.
+let fiches: FicheCapitalisation[] = [];
+let erreur = false;
+if (comActive()) {
+  try {
+    fiches = await fichesCapitalisation();
+  } catch (e) {
+    console.error("Fiches de capitalisation :", e);
+    erreur = true;
+  }
+}
+---
+<Base titre="Capitalisation" description="Les fiches de capitalisation de Trois-Tiers : ce que les lieux ont appris, en libre accès.">
+  <section class="hero">
+    <p class="surtitre">Actualités</p>
+    <h1>Ce que nous capitalisons</h1>
+    <p class="lead">Les enseignements tirés des accompagnements, des rencontres et des chantiers du réseau, mis en forme pour que d'autres lieux s'en servent (licence CC BY-SA 4.0).</p>
+  </section>
+  <section class="bloc">
+    {erreur ? (
+      <p class="avertissement" role="alert">Les fiches n'ont pas pu être chargées. Rechargez la page dans un instant.</p>
+    ) : fiches.length === 0 ? (
+      <p class="doux">Les premières fiches arrivent bientôt. En attendant : <a href="/tiers-a-tiers">les articles Tiers à Tiers</a> et <a href="/ressources">les ressources</a>.</p>
+    ) : (
+      <div class="t3">
+        {fiches.map((f) => (
+          <article class="cellule">
+            <p class="surtitre">Mise à jour le {dateCourte(f.maj_le)}</p>
+            <h3>{f.lien ? <a href={f.lien} rel="noopener">{f.titre}</a> : f.titre}</h3>
+            {f.resume && <p>{f.resume}</p>}
+            <div class="rangee">
+              {f.lien && <a href={f.lien} rel="noopener">Lire la fiche</a>}
+              {f.pdf && <a href={f.pdf} rel="noopener">PDF</a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+</Base>

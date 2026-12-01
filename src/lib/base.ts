@@ -122,7 +122,7 @@ export class ErreurBase extends Error {
 }
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
-const LECTURES = new Set([
+const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
   "projets_visibles", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
@@ -567,3 +567,24 @@ export const messagesSite = (acteur: string, statut: string | null = null) =>
 export const traiterMessage = (acteur: string, id: string, statut: string, note: string | null) =>
   rpc<null>("traiter_message", { p_id: id, p_statut: statut, p_note: note, p_acteur: acteur });
 export const nbMessagesNouveaux = (acteur: string) => rpc<number>("nb_messages_nouveaux", { p_acteur: acteur });
+
+// Contrat du Pilote 1.2 (migration 20261201120000_pilote_communications.sql) : communications, opportunités, fiches.
+export interface Communication {
+  ref: string; titre: string; texte: string | null; resume: string | null; ligne: string | null;
+  statut: string; diffusion: "public" | "whatsapp"; publics: string[]; date_prevue: string | null; publie_le: string | null;
+  quand: string | null; visuel_url: string | null; lien: string | null; liens: { url: string; label: string }[];
+  lieu: { nom: string; url?: string } | null; niveau_min: number;
+}
+export interface Opportunite {
+  ref: string; nom: string; court: string | null; url: string | null; plateforme: string | null;
+  type: "appel" | "evenement_externe"; axe: string | null; echeance: string | null; echeance_libelle: string | null;
+}
+export interface FicheCapitalisation { ref: string; titre: string; resume: string | null; lien: string | null; pdf: string | null; maj_le: string }
+export interface BilanCom { communications: number; opportunites: number; fiches: number; retirees: number; communications_non_publiables: number }
+export const importerPiloteCom = (source: string, exportJson: unknown, acteur: string | null) =>
+  rpc<BilanCom>("importer_pilote_com", { p_source: source, p_export: exportJson, p_acteur: acteur });
+export const communicationsVisibles = (acteur: string | null, limite = 20, ligne: string | null = null) =>
+  rpc<Communication[]>("communications_visibles", { p_acteur: acteur, p_limite: limite, p_ligne: ligne });
+export const opportunitesVisibles = (acteur: string | null) =>
+  rpc<{ acces: boolean; ouvertes: number; liste: Opportunite[] }>("opportunites_visibles", { p_acteur: acteur });
+export const fichesCapitalisation = () => rpc<FicheCapitalisation[]>("fiches_capitalisation", {});
