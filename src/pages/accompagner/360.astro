@@ -49,7 +49,7 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
 </Base>
 
 <style>
-  .sphere { text-decoration: none; color: var(--encre); border-top-color: var(--c) !important; }
+  .sphere { --tiers: var(--c) !important; text-decoration: none; color: var(--encre); }
   .sphere h3 { color: var(--c); }
   .volet { border-top: 3px solid var(--c); padding-top: 10px; }
   .volet summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
