@@ -27,6 +27,11 @@ const ici = situer(chemin);
 const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`) ? "page" : undefined);
 const espaceMembre = chemin === "/membre" || chemin.startsWith("/membre/");
 const coord = chargerContenu().contact; // pied de page : adresse et numéro d'entreprise (data/contenu.yaml)
+const reseaux = [
+  { nom: "ChangeTheGame", lien: chargerContenu().liens.changethegame_guilde },
+  { nom: "LinkedIn", lien: coord.linkedin }, { nom: "Substack", lien: coord.substack },
+  { nom: "Facebook", lien: coord.facebook }, { nom: "Instagram", lien: coord.instagram },
+].filter((r) => !manque(r.lien));
 // Barre latérale commune aux pages de l'espace membre (étape 3 de l'audit) : src/lib/navigation-membre.ts.
 let sections: ReturnType<typeof sectionsMembre> = [];
 let sectionIci: string | null = null;
@@ -199,6 +204,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-doux); }
       footer { border-top: 1px solid var(--trait); padding-block: 24px 40px; color: var(--doux); font-size: .92rem; }
       footer .enveloppe { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+      footer .reseaux-pied { flex-basis: 100%; }
       .bac-a-sable { position: sticky; top: 0; z-index: 50; background: #8a3b12; color: #fff; text-align: center; padding: 8px 16px; font-size: .95rem; }
       .bac-a-sable strong { letter-spacing: .04em; text-transform: uppercase; }
     </style>
@@ -277,6 +283,9 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
           <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
           {aLeBadge(u, "equipe") && <> · <a href="/admin">Administration</a></>}
         </span>
+        {reseaux.length > 0 && (
+          <span class="reseaux-pied">Nous suivre : {reseaux.map((r, i) => <>{i > 0 && " · "}<a href={r.lien} rel="noopener">{r.nom}</a></>)}</span>
+        )}
       </div>
     </footer>
   </body>

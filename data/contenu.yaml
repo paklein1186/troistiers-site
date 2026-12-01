@@ -114,7 +114,11 @@ contact:
   adresse: "32 rue Léopold, 5500 Dinant"
   numero_entreprise: "BE 1005.956.910"   # numéro d'entreprise (BCE) et de TVA
   whatsapp: "https://chat.whatsapp.com/KCYAO5zLAsy5c0ntrQGpLC"   # communauté WhatsApp (QR code : public/contact/whatsapp-qr.png)
-  reseaux: a_completer      # LinkedIn, Facebook, Instagram, Substack
+  # Réseaux sociaux (adresses de l'ancien site, LinkedIn donné par PA le 1/12/2026) ; ChangeTheGame : liens.changethegame_guilde.
+  linkedin: "https://www.linkedin.com/company/86588354/"
+  facebook: "https://www.facebook.com/troistiers/"
+  instagram: "https://www.instagram.com/troistiers/"
+  substack: "https://substack.com/@troistiers"
   # équipe et organe d'administration : voir equipe.yaml (page /association)
   partenaires_financiers: a_completer
 

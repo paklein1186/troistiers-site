@@ -8,6 +8,13 @@ const k = chargerContenu();
 const email = k.contact.email;
 // Formulaire de contact et de premier appel (étape 6 de l'audit) : le message arrive dans la boîte de la coordination.
 const etat = await traiterEnvoi(Astro, "contact");
+const reseaux = [
+  { nom: "ChangeTheGame", lien: k.liens.changethegame_guilde, quoi: "la guilde Trois-Tiers : quêtes, besoins, coopération" },
+  { nom: "LinkedIn", lien: k.contact.linkedin, quoi: "actualités et offres" },
+  { nom: "Substack", lien: k.contact.substack, quoi: "articles et lettres" },
+  { nom: "Facebook", lien: k.contact.facebook, quoi: "événements et photos" },
+  { nom: "Instagram", lien: k.contact.instagram, quoi: "la vie des lieux en images" },
+].filter((r) => !manque(r.lien));
 if (etat instanceof Response) return etat;
 ---
 <Base titre="Contact">
@@ -43,7 +50,10 @@ if (etat instanceof Response) return etat;
           </div>
         </div>
       )}
-      <p class="doux">LinkedIn, Facebook, Instagram et Substack : <AFaire v={k.contact.reseaux} quoi="liens à ajouter" /></p>
+      <h3>Nous suivre</h3>
+      <ul class="reseaux">
+        {reseaux.map((r) => <li><a href={r.lien} rel="noopener">{r.nom}</a> <span class="doux">{r.quoi}</span></li>)}
+      </ul>
     </div>
     <div class="panneau">
       <h3>Présenter votre lieu</h3>
@@ -55,6 +65,8 @@ if (etat instanceof Response) return etat;
 </Base>
 
 <style>
+  .reseaux { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .reseaux a { font-weight: 600; }
   .whatsapp { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; }
   .whatsapp img { width: 132px; height: 132px; border-radius: 10px; background: #fff; padding: 6px; border: 1px solid var(--trait); }
   @media (max-width: 480px) { .whatsapp { grid-template-columns: minmax(0, 1fr); } }
