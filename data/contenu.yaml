@@ -120,7 +120,7 @@ contact:
   instagram: "https://www.instagram.com/troistiers/"
   substack: "https://substack.com/@troistiers"
   # équipe et organe d'administration : voir equipe.yaml (page /association)
-  partenaires_financiers: a_completer
+  partenaires_financiers: "le Service public de Wallonie, SPW Ruralité (marché public d'accompagnement des tiers-lieux ruraux), et l'Union européenne (Erasmus+)"
 
 # Carte des lieux : pays affichés à ce stade (écritures acceptées, sans tenir compte des accents ni des majuscules).
 carte:
@@ -132,3 +132,32 @@ liens:
   odoo: "https://www.troistiers.space"
   space2: "https://space2.streamlit.app/"
   changethegame_guilde: "https://changethegame.xyz/guilds/4964c699-4684-43a9-b508-cee21c77e24e"
+
+# Page Partenaires (/partenaires), liste donnée par PA le 1/12/2026. Chaque partenaire : nom, precision (facultatif),
+# lien (facultatif : seulement une adresse vérifiée).
+partenaires:
+  financements:
+    titre: Ils financent nos actions
+    liste:
+      - { nom: "Service public de Wallonie, SPW Ruralité", precision: "Marché public d'accompagnement des tiers-lieux ruraux wallons" }
+      - { nom: "Union européenne, programme Erasmus+", precision: "Projets européens de coopération et de mobilité" }
+  territoriaux:
+    titre: Partenaires territoriaux
+    liste:
+      - { nom: "Les GAL", precision: "Groupes d'action locale" }
+      - { nom: "Institut Eco-Conseil" }
+      - { nom: "RCR²" }
+      - { nom: "TerraLab" }
+      - { nom: "Crédal" }
+      - { nom: "CERA" }
+      - { nom: "Groupe One" }
+  reseaux:
+    titre: Réseaux et compagnons de route
+    liste:
+      - { nom: "Banque des Territoires" }
+      - { nom: "ACTED" }
+      - { nom: "Association nationale des tiers-lieux" }
+      - { nom: "Compagnie des tiers-lieux" }
+      - { nom: "Tiers-lieux.org" }
+      - { nom: "Movilab" }
+
