@@ -113,7 +113,7 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
   `/instruments`, `/projets` (+ missions, `/missions` redirige), `/lieux-a-soutenir` (Portfolio), `/trois-tiers`,
   `/ressources`, `/agenda`, `/contact`. Identité visuelle de la maquette, polices servies par le site (pas de Google Fonts).
 - Textes et listes dans `data/contenu.yaml` (modifiable sans code) ; `a_completer` = affiché « à compléter », jamais inventé.
-  À compléter : e-mail, adresse, réseaux, équipe, partenaires financiers, programme du 7/12.
+  À compléter : réseaux (LinkedIn, Facebook, Instagram, Substack), partenaires financiers, programme du 7/12. Donnés par PA le 1/12 : siège 32 rue Léopold, 5500 Dinant ; numéro d'entreprise et TVA BE 1005.956.910 ; communauté WhatsApp (lien + QR code `public/contact/whatsapp-qr.png`) ; e-mail hello@troistiers.space.
 - Outils de l'espace membres déclarés comme espaces `groupe: outil` dans `communaute.yaml` (lien, description, accès) :
   guilde CTG, Space2, configurateur AMO, référentiel, charte des accompagnants, cadre de coordination, Pilote 3/3,
   Pilote du pivot. Accès proposés (à confirmer par PA) : Pilotes → équipe ; outils AMO → accompagnants + équipe.

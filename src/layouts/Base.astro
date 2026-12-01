@@ -14,6 +14,7 @@ import { carteDesAcces, niveauAcces } from "../lib/acces";
 import { chargerCommunaute } from "../lib/config";
 import { baseConfiguree } from "../lib/base";
 import { lienLettre } from "../lib/odoo";
+import { chargerContenu, manque } from "../lib/contenu";
 import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 
 interface Props { titre: string; description?: string }
@@ -25,6 +26,7 @@ const chemin = Astro.url.pathname;
 const ici = situer(chemin);
 const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`) ? "page" : undefined);
 const espaceMembre = chemin === "/membre" || chemin.startsWith("/membre/");
+const coord = chargerContenu().contact; // pied de page : adresse et numéro d'entreprise (data/contenu.yaml)
 // Barre latérale commune aux pages de l'espace membre (étape 3 de l'audit) : src/lib/navigation-membre.ts.
 let sections: ReturnType<typeof sectionsMembre> = [];
 let sectionIci: string | null = null;
@@ -270,7 +272,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     )}
     <footer>
       <div class="enveloppe">
-        <span>Trois-Tiers asbl · contenus sous licence CC BY-SA 4.0</span>
+        <span>{["Trois-Tiers asbl", coord.adresse, coord.numero_entreprise].filter((x) => !manque(x)).join(" · ")} · contenus sous licence CC BY-SA 4.0</span>
         <span>
           <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
           {aLeBadge(u, "equipe") && <> · <a href="/admin">Administration</a></>}
