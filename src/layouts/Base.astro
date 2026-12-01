@@ -14,6 +14,7 @@ import { carteDesAcces, niveauAcces } from "../lib/acces";
 import { chargerCommunaute } from "../lib/config";
 import { baseConfiguree } from "../lib/base";
 import { lienLettre } from "../lib/odoo";
+import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 
 interface Props { titre: string; description?: string }
 const { titre, description } = Astro.props;
@@ -45,7 +46,9 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
+    {!indexationOuverte() && <meta name="robots" content="noindex" />}
+    {estPagePublique(chemin) && <link rel="alternate" type="text/markdown" href={mdDe(chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin)} title="Version Markdown (pour les IA)" />}
+    {estPagePublique(chemin) && <link rel="canonical" href={`${urlSite()}${chemin}`} />}
     {description && <meta name="description" content={description} />}
     <title>{bac ? "[Bac à sable] " : ""}{titre} · Trois-Tiers</title>
     <style is:global>
