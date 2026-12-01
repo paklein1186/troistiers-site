@@ -8,7 +8,8 @@ describe("contenus repris de l'ancien site", () => {
     expect(a.spheres.liste.map((s) => s.id)).toEqual(["sociosphere", "technosphere", "biosphere"]);
     expect(a.portefeuille.length).toBe(4);
     expect(a.accompagnants.length).toBeGreaterThanOrEqual(20);
-    for (const p of a.accompagnants) expect(p.nom && p.bio).toBeTruthy();
+    for (const p of a.accompagnants) expect(p.nom && (p.bio || p.role), p.nom).toBeTruthy();
+    for (const p of a.accompagnants) expect(["reseau", "expert"]).toContain(p.groupe);
   });
 
   it("chaque rencontre marquée « article » a son texte, et l'inverse", () => {

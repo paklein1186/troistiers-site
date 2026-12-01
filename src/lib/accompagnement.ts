@@ -8,7 +8,12 @@ import { resolve } from "node:path";
 import { parse } from "yaml";
 import { markdownEnHtml } from "./artefacts";
 
-export interface Accompagnant { nom: string; role?: string; bio: string; photo?: string }
+export interface Accompagnant {
+  nom: string; role?: string; bio?: string; photo?: string; structure?: string;
+  sphere?: "generaliste" | "sociosphere" | "technosphere" | "biosphere";
+  /** reseau : membre du réseau ; expert : expert·e mobilisé·e ponctuellement. */
+  groupe?: "reseau" | "expert";
+}
 export interface Volet { titre: string; points: string[] }
 export interface Portefeuille { titre: string; sphere: string; texte: string; volets: Volet[] }
 export interface Sphere { id: string; titre: string; texte: string }
