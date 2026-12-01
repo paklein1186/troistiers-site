@@ -1,0 +1,126 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { acteurConnecte, messageBase } from "../../../lib/acteur";
+import { aLeBadge } from "../../../lib/acces";
+import { baseConfiguree, messagesSite, traiterMessage, type MessageSite } from "../../../lib/base";
+import { FORMULAIRES, LIBELLE_TYPE } from "../../../lib/formulaires";
+
+// Boîte des formulaires de partage (étape 6 de l'audit) : contact, événements, Tiers à Tiers, ressources.
+// Réservée à la coordination ; la base vérifie aussi (messages_site_liste, traiter_message).
+const u = Astro.locals.utilisateur;
+const ici = "/membre/coordination/messages";
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+const autorise = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
+const acteur = autorise && baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
+
+const VUES: Record<string, { libelle: string; statut: string | null }> = {
+  ouverts: { libelle: "À traiter", statut: null },
+  traite: { libelle: "Traités", statut: "traite" },
+  ecarte: { libelle: "Écartés", statut: "ecarte" },
+};
+const vue = VUES[Astro.url.searchParams.get("vue") ?? ""] ? (Astro.url.searchParams.get("vue") as string) : "ouverts";
+
+let message = "";
+if (acteur && Astro.request.method === "POST") {
+  const origine = Astro.request.headers.get("origin");
+  if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
+  const f = await Astro.request.formData();
+  const id = String(f.get("id") ?? "");
+  const statut = String(f.get("statut") ?? "");
+  const note = String(f.get("note") ?? "").trim().slice(0, 2000) || null;
+  try {
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !["nouveau", "en_cours", "traite", "ecarte", "efface"].includes(statut)) throw new Error("demande invalide");
+    await traiterMessage(acteur, id, statut, note);
+    return Astro.redirect(`${ici}?vue=${vue}&fait=${statut}`, 303);
+  } catch (e) {
+    message = messageBase(e);
+  }
+}
+
+let liste: MessageSite[] = [];
+let erreur = false;
+if (acteur) {
+  try {
+    liste = await messagesSite(acteur, VUES[vue].statut);
+  } catch (e) {
+    console.error("Messages du site :", e);
+    erreur = true;
+  }
+}
+const estLien = (v: string) => /^https?:\/\//.test(v);
+const sujet = (m: MessageSite) => m.champs.titre ?? m.champs.theme ?? m.champs.sujet ?? "votre message";
+const ecrire = (m: MessageSite) => `mailto:${m.email}?subject=${encodeURIComponent(`Trois-Tiers : ${sujet(m)}`)}`;
+const libelleChamp = (type: MessageSite["type"], id: string) => FORMULAIRES[type]?.champs.find((c) => c.id === id)?.libelle ?? id;
+const date = (iso: string) => new Date(iso).toLocaleString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "medium", timeStyle: "short" });
+const fait: Record<string, string> = { traite: "Message marqué traité.", ecarte: "Message écarté.", en_cours: "Message pris en charge.", nouveau: "Message remis à traiter.", efface: "Message effacé définitivement." };
+const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
+---
+<Base titre="Messages reçus">
+  <p class="surtitre"><a href="/membre/coordination">Coordination</a></p>
+  <h1>Messages reçus</h1>
+  {!autorise ? (
+    <p class="avertissement" role="alert">Cette page est réservée à l'équipe de coordination.</p>
+  ) : !acteur ? (
+    <p class="avertissement">Reconnectez-vous avec ChangeTheGame pour lire les messages. <a href={`/connexion?suite=${encodeURIComponent(ici)}`}>Se connecter</a></p>
+  ) : (
+    <>
+      <p class="chapo">Contact, événements et Tiers à Tiers proposés, ressources partagées depuis le site. Répondez par e-mail ; les coordonnées ne servent qu'à cela.</p>
+      {faitIci && <p class="avertissement" role="status">{faitIci}</p>}
+      {message && <p class="avertissement" role="alert">{message}</p>}
+      <nav class="vues" aria-label="Filtrer les messages">
+        {Object.entries(VUES).map(([k, x]) => <a href={`${ici}?vue=${k}`} aria-current={k === vue ? "page" : undefined}>{x.libelle}</a>)}
+      </nav>
+      {erreur ? (
+        <p class="avertissement" role="alert">Les messages n'ont pas pu être chargés. Rechargez la page dans un instant.</p>
+      ) : liste.length === 0 ? (
+        <p class="doux">Aucun message ici.</p>
+      ) : (
+        <div class="messages">
+          {liste.map((m) => (
+            <article class="panneau message" data-statut={m.statut}>
+              <p class="surtitre">{LIBELLE_TYPE[m.type]} · {date(m.cree_le)}{m.statut === "en_cours" && " · pris en charge"}{m.membre && " · membre connecté·e"}</p>
+              <h3>{m.champs.titre ?? m.champs.theme ?? m.champs.sujet ?? m.nom}</h3>
+              <p><strong>{m.nom}</strong> · <a href={ecrire(m)}>{m.email}</a></p>
+              <dl>
+                {Object.entries(m.champs).map(([k, v]) => (
+                  <div><dt>{libelleChamp(m.type, k)}</dt><dd>{estLien(v) ? <a href={v} rel="noopener nofollow">{v}</a> : v}</dd></div>
+                ))}
+              </dl>
+              {m.note && <p class="doux">Note : {m.note}{m.traite_par && ` (${m.traite_par})`}</p>}
+              <form method="post" class="actions">
+                <input type="hidden" name="id" value={m.id} />
+                <label class="note">Note interne <input name="note" maxlength="2000" placeholder="Facultatif" /></label>
+                <div class="rangee">
+                  {m.statut === "nouveau" && <button name="statut" value="en_cours" class="bouton creux">Je m'en occupe</button>}
+                  {m.statut !== "traite" && <button name="statut" value="traite">Traité</button>}
+                  {m.statut !== "ecarte" && <button name="statut" value="ecarte" class="bouton creux">Écarter</button>}
+                  {(m.statut === "traite" || m.statut === "ecarte") && <button name="statut" value="nouveau" class="bouton creux">Remettre à traiter</button>}
+                  <button name="statut" value="efface" class="bouton creux effacer" data-confirmer="Effacer définitivement ce message et ses coordonnées ?">Effacer</button>
+                </div>
+              </form>
+            </article>
+          ))}
+        </div>
+      )}
+    </>
+  )}
+</Base>
+
+<style>
+  .vues { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--trait); }
+  .vues a { text-decoration: none; color: var(--doux); font-weight: 600; padding: 10px 12px; border-bottom: 3px solid transparent; }
+  .vues a[aria-current="page"] { color: var(--encre); border-bottom-color: var(--accent); }
+  .messages { display: grid; gap: 16px; }
+  .message[data-statut="nouveau"] { border-left: 4px solid var(--lier); }
+  .message dl { display: grid; gap: 8px; margin: 0; }
+  .message dt { font-size: .85rem; color: var(--doux); }
+  .message dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .actions { display: grid; gap: 10px; }
+  .note { display: grid; gap: 4px; font-size: .9rem; color: var(--doux); }
+  .note input { font: inherit; padding: 8px 10px; border: 1px solid var(--trait); border-radius: 8px; background: var(--surface); color: var(--encre); }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("button[data-confirmer]").forEach((b) =>
+    b.addEventListener("click", (e) => { if (!confirm(b.dataset.confirmer ?? "")) e.preventDefault(); }));
+</script>

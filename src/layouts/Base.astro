@@ -12,6 +12,7 @@ import { sectionActive, sectionsMembre, sousActif } from "../lib/navigation-memb
 import { carteDesAcces, niveauAcces } from "../lib/acces";
 import { chargerCommunaute } from "../lib/config";
 import { baseConfiguree } from "../lib/base";
+import { lienLettre } from "../lib/odoo";
 
 interface Props { titre: string; description?: string }
 const { titre, description } = Astro.props;
@@ -250,7 +251,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       <div class="enveloppe">
         <span>Trois-Tiers asbl · contenus sous licence CC BY-SA 4.0</span>
         <span>
-          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a> · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
+          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
           {aLeBadge(u, "equipe") && <> · <a href="/admin">Administration</a></>}
         </span>
       </div>

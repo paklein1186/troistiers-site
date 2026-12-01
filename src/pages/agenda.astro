@@ -2,19 +2,53 @@
 import Base from "../layouts/Base.astro";
 import Liste from "../components/Liste.astro";
 import { chargerContenu } from "../lib/contenu";
+import { dateLisible, evenementsOdoo, lienEvenementsOdoo, lienLettre } from "../lib/odoo";
 const k = chargerContenu();
+// Événements et inscriptions : sur Odoo pour l'instant (décision de PA du 1er décembre 2026), relus ici.
+const evenements = await evenementsOdoo();
+const tousOdoo = lienEvenementsOdoo();
+const lettre = lienLettre();
 ---
 <Base titre="Agenda">
   <section class="hero">
     <p class="surtitre">Agenda et actualités</p>
     <h1>Les prochains rendez-vous</h1>
   </section>
+
+  {evenements.length > 0 && (
+    <section class="bloc">
+      <h2>Inscriptions ouvertes</h2>
+      <div class="t3">
+        {evenements.map((e) => (
+          <article class="cellule evt">
+            <p class="surtitre">{dateLisible(e.debut)}{e.ville && ` · ${e.ville}`}</p>
+            <h3>{e.titre}</h3>
+            {e.resume && <p>{e.resume}</p>}
+            <a class="bouton" href={e.inscription} rel="noopener">S'inscrire</a>
+          </article>
+        ))}
+      </div>
+      {tousOdoo && <p class="doux">L'inscription se fait sur la plateforme d'événements de Trois-Tiers. <a href={tousOdoo} rel="noopener">Tous les événements</a></p>}
+    </section>
+  )}
+
   <section class="bloc">
+    <h2>Le calendrier du réseau</h2>
     <Liste elements={k.agenda.map((a) => ({ cle: a.quand, ...a }))} />
+    <div class="rangee">
+      <a class="bouton creux" href="/proposer/evenement">Proposer un événement</a>
+      <a class="bouton creux" href="/tiers-a-tiers">Les Tiers à Tiers passés</a>
+    </div>
   </section>
+
   <section class="bloc">
-    <h2>Actualités Trois-Tiers</h2>
-    <p>La lettre d'information annonce les rencontres, les appels et les publications du réseau.</p>
-    <div class="rangee"><a class="bouton creux" href="/contact">Recevoir la lettre d'information</a></div>
+    <h2>La lettre d'information</h2>
+    <p>Elle annonce les rencontres, les appels et les publications du réseau.</p>
+    <div class="rangee">{lettre ? <a class="bouton" href={lettre} rel="noopener">S'inscrire à la lettre</a> : <a class="bouton creux" href="/contact">Nous écrire</a>}</div>
   </section>
 </Base>
+
+<style>
+  .evt { display: grid; gap: 8px; align-content: start; }
+  .evt .bouton { justify-self: start; }
+</style>

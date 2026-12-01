@@ -110,7 +110,7 @@ projets:
   - { nature: realisation, titre: Analyse « La place des enfants dans le collectif », texte: "Ce que la présence des enfants change à la vie d'un lieu.", famille: Communauté apprenante }
 
 contact:
-  email: a_completer
+  email: hello@troistiers.space   # adresse générale de l'ancien site
   adresse: a_completer
   reseaux: a_completer      # WhatsApp, LinkedIn, Facebook, Instagram, Substack
   # équipe et organe d'administration : voir equipe.yaml (page /association)
@@ -121,5 +121,8 @@ carte:
   pays: [Belgique, Belgium, België, Belgien, BE]
 
 liens:
+  # Lettre d'information et inscriptions aux événements : restent sur Odoo pour l'instant (décision de PA du 1/12/2026).
+  # Quand troistiers.space passera sur le nouveau site, Odoo devra garder une autre adresse : la changer ici (et ODOO_URL).
+  odoo: "https://www.troistiers.space"
   space2: "https://space2.streamlit.app/"
   changethegame_guilde: "https://changethegame.xyz/guilds/4964c699-4684-43a9-b508-cee21c77e24e"

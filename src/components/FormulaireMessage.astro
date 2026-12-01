@@ -1,0 +1,66 @@
+---
+import { FORMULAIRES, type TypeMessage } from "../lib/formulaires";
+import type { EtatFormulaire } from "../lib/envoi-formulaire";
+
+// Un formulaire de partage (src/lib/formulaires.ts), avec ses erreurs et le message de remerciement.
+interface Props { type: TypeMessage; etat: EtatFormulaire; titre?: boolean }
+const { type, etat, titre = true } = Astro.props;
+const f = FORMULAIRES[type];
+const v = etat.valeurs;
+const err = etat.erreurs;
+const id = (c: string) => `${type}-${c}`;
+---
+{etat.etat === "merci" ? (
+  <div class="panneau merci" role="status">
+    <h3>Message envoyé</h3>
+    <p>{f.merci}</p>
+  </div>
+) : (
+  <form method="post" class="panneau formulaire" novalidate>
+    {titre && <h3>{f.titre}</h3>}
+    {etat.message && <p class="avertissement" role="alert">{etat.message}</p>}
+    <div class="deux">
+      <label for={id("nom")}>Votre nom <span aria-hidden="true">*</span>
+        <input id={id("nom")} name="nom" required maxlength="200" autocomplete="name" value={v.nom ?? ""} aria-invalid={err.nom ? "true" : undefined} />
+        {err.nom && <span class="erreur">{err.nom}</span>}
+      </label>
+      <label for={id("email")}>Votre e-mail <span aria-hidden="true">*</span>
+        <input id={id("email")} name="email" type="email" required maxlength="254" autocomplete="email" value={v.email ?? ""} aria-invalid={err.email ? "true" : undefined} />
+        {err.email && <span class="erreur">{err.email}</span>}
+      </label>
+    </div>
+    {f.champs.map((c) => (
+      <label for={id(c.id)}>{c.libelle}{c.requis && <span aria-hidden="true"> *</span>}
+        {c.genre === "long" ? (
+          <textarea id={id(c.id)} name={c.id} rows="6" maxlength={c.max} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined}>{v[c.id] ?? ""}</textarea>
+        ) : c.genre === "choix" ? (
+          <select id={id(c.id)} name={c.id} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined}>
+            <option value="">Choisir…</option>
+            {c.choix!.map((o) => <option selected={v[c.id] === o}>{o}</option>)}
+          </select>
+        ) : (
+          <input id={id(c.id)} name={c.id} required={c.requis} maxlength={c.max}
+            type={c.genre === "url" ? "url" : c.genre === "date" ? "date" : c.genre === "tel" ? "tel" : "text"}
+            placeholder={c.genre === "url" ? "https://" : undefined} value={v[c.id] ?? ""} aria-invalid={err[c.id] ? "true" : undefined} />
+        )}
+        {c.aide && <span class="aide">{c.aide}</span>}
+        {err[c.id] && <span class="erreur">{err[c.id]}</span>}
+      </label>
+    ))}
+    <label class="piege" aria-hidden="true">Ne pas remplir <input name="site_web" tabindex="-1" autocomplete="off" /></label>
+    <p class="doux petit">Vos coordonnées servent seulement à vous répondre. Elles ne sont ni publiées ni transmises.</p>
+    <div class="rangee"><button type="submit">{f.envoyer}</button></div>
+  </form>
+)}
+
+<style>
+  .formulaire { display: grid; gap: 14px; }
+  .formulaire label { display: grid; gap: 6px; font-weight: 600; }
+  .formulaire input, .formulaire textarea, .formulaire select { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--surface); color: var(--encre); min-height: 44px; width: 100%; box-sizing: border-box; }
+  .formulaire [aria-invalid="true"] { border-color: #b3261e; }
+  .deux { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+  .erreur { color: #b3261e; font-weight: 400; font-size: .92rem; }
+  .aide, .petit { font-weight: 400; font-size: .9rem; color: var(--doux); }
+  .piege { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .merci { border-left: 4px solid var(--accent); }
+</style>

@@ -553,3 +553,17 @@ export const queteDuProjet = (projet: string, acteur: string | null) =>
 /** Changer la nature d'un projet (coordination) : décide de la nature de la quête ChangeTheGame. */
 export const changerNature = (acteur: string, projet: string, nature: string) =>
   rpc<null>("changer_nature", { p_projet: projet, p_nature: nature, p_acteur: acteur });
+
+// Formulaires de partage (migration 20261201100000_messages_site.sql) : dépôt par le serveur, boîte de la coordination.
+export interface MessageSite {
+  id: string; type: "contact" | "evenement" | "tiers_a_tiers" | "ressource"; nom: string; email: string;
+  champs: Record<string, string>; membre: boolean; statut: "nouveau" | "en_cours" | "traite" | "ecarte";
+  note: string | null; cree_le: string; traite_le: string | null; traite_par: string | null;
+}
+export const deposerMessage = (type: string, nom: string, email: string, champs: Record<string, string>, acteur: string | null) =>
+  rpc<string>("deposer_message", { p_type: type, p_nom: nom, p_email: email, p_champs: champs, p_acteur: acteur });
+export const messagesSite = (acteur: string, statut: string | null = null) =>
+  rpc<MessageSite[]>("messages_site_liste", { p_acteur: acteur, p_statut: statut });
+export const traiterMessage = (acteur: string, id: string, statut: string, note: string | null) =>
+  rpc<null>("traiter_message", { p_id: id, p_statut: statut, p_note: note, p_acteur: acteur });
+export const nbMessagesNouveaux = (acteur: string) => rpc<number>("nb_messages_nouveaux", { p_acteur: acteur });

@@ -57,6 +57,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
       id: "coordination", href: "/membre/coordination", libelle: "Coordination",
       prefixes: ["/membre/coordination", "/membre/quetes", "/membre/revue", "/membre/pilotes", "/membre/projets/brouillons"],
       sous: [
+        { href: "/membre/coordination/messages", libelle: "Messages reçus" },
         { href: "/membre/quetes/salle-attente", libelle: "Salle d'attente" },
         { href: "/membre/revue", libelle: "Revue" },
         { href: "/membre/quetes/liaison", libelle: "Quêtes à classer" },

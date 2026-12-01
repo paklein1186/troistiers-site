@@ -1,0 +1,141 @@
+/**
+ * Formulaires de partage (étape 6 de l'audit, décision de PA du 1er décembre 2026) : contact et premier appel, proposer un
+ * événement, proposer un Tiers à Tiers, partager une ressource. Les messages vont dans la base Trois-Tiers
+ * (messages_site) et arrivent dans /membre/coordination/messages. Les champs sont décrits ici, pas dans les pages.
+ */
+export type TypeMessage = "contact" | "evenement" | "tiers_a_tiers" | "ressource";
+export interface Champ {
+  id: string;
+  libelle: string;
+  genre: "texte" | "long" | "url" | "date" | "choix" | "tel";
+  requis?: boolean;
+  max?: number;
+  choix?: string[];
+  aide?: string;
+}
+export interface Formulaire { type: TypeMessage; titre: string; intro: string; envoyer: string; merci: string; champs: Champ[] }
+
+export const FORMULAIRES: Record<TypeMessage, Formulaire> = {
+  contact: {
+    type: "contact",
+    titre: "Nous écrire",
+    intro: "Une idée de tiers-lieu, un lieu à faire grandir, une question de territoire ? Décrivez votre situation : nous vous orientons vers la bonne personne, et vous proposons un premier appel gratuit de 30 minutes si c'est utile.",
+    envoyer: "Envoyer",
+    merci: "Merci, votre message est bien arrivé. L'équipe vous répond par e-mail.",
+    champs: [
+      { id: "sujet", libelle: "Votre demande concerne", genre: "choix", requis: true,
+        choix: ["Un premier appel (projet de tiers-lieu)", "Un accompagnement sur mesure", "Adhésion et réseau", "Partenariat, presse", "Autre"] },
+      { id: "projet", libelle: "Votre projet, lieu ou organisation", genre: "texte", max: 200 },
+      { id: "telephone", libelle: "Téléphone (si vous préférez être rappelé·e)", genre: "tel", max: 40 },
+      { id: "demande", libelle: "Votre message", genre: "long", requis: true, max: 4000 },
+    ],
+  },
+  evenement: {
+    type: "evenement",
+    titre: "Proposer un événement",
+    intro: "Votre lieu organise une rencontre, un atelier, une porte ouverte qui intéresse le réseau ? Proposez-le : l'équipe le relit avant de l'annoncer dans l'agenda.",
+    envoyer: "Proposer l'événement",
+    merci: "Merci ! L'équipe relit votre proposition et vous écrit avant de l'annoncer.",
+    champs: [
+      { id: "titre", libelle: "Titre de l'événement", genre: "texte", requis: true, max: 200 },
+      { id: "date", libelle: "Date", genre: "date", requis: true },
+      { id: "heure", libelle: "Heure", genre: "texte", max: 40, aide: "Par exemple : 14 h - 17 h" },
+      { id: "lieu", libelle: "Lieu (ou « en ligne »)", genre: "texte", requis: true, max: 200 },
+      { id: "description", libelle: "Description", genre: "long", requis: true, max: 3000 },
+      { id: "lien", libelle: "Lien d'information ou d'inscription", genre: "url", max: 500 },
+    ],
+  },
+  tiers_a_tiers: {
+    type: "tiers_a_tiers",
+    titre: "Proposer un Tiers à Tiers",
+    intro: "Un thème, une personne ressource, une envie de creuser ensemble : c'est tout ce qu'il faut pour ouvrir un prochain rendez-vous Tiers à Tiers.",
+    envoyer: "Proposer le thème",
+    merci: "Merci ! L'équipe revient vers vous pour construire la rencontre.",
+    champs: [
+      { id: "theme", libelle: "Le thème", genre: "texte", requis: true, max: 200 },
+      { id: "pourquoi", libelle: "Pourquoi ce sujet, ce qu'il soulève dans vos lieux", genre: "long", requis: true, max: 3000 },
+      { id: "personne_ressource", libelle: "Une personne ressource pour ouvrir la discussion (vous, ou quelqu'un d'autre)", genre: "texte", max: 300 },
+      { id: "periode", libelle: "Période souhaitée", genre: "texte", max: 100 },
+    ],
+  },
+  ressource: {
+    type: "ressource",
+    titre: "Partager une ressource",
+    intro: "Un guide, une étude, un outil, un article utile aux tiers-lieux ? Partagez-le : l'équipe le relit avant de l'ajouter aux ressources du site.",
+    envoyer: "Partager",
+    merci: "Merci ! L'équipe relit la ressource avant de l'ajouter.",
+    champs: [
+      { id: "titre", libelle: "Titre", genre: "texte", requis: true, max: 200 },
+      { id: "lien", libelle: "Lien", genre: "url", requis: true, max: 500 },
+      { id: "genre", libelle: "Type", genre: "choix", choix: ["Guide ou outil", "Étude ou rapport", "Article", "Vidéo ou podcast", "Autre"] },
+      { id: "pourquoi", libelle: "En quoi elle est utile", genre: "long", max: 2000 },
+    ],
+  },
+};
+
+/** Adresse de la page de chaque formulaire. */
+export const ADRESSE: Record<TypeMessage, string> = {
+  contact: "/contact",
+  evenement: "/proposer/evenement",
+  tiers_a_tiers: "/proposer/tiers-a-tiers",
+  ressource: "/proposer/ressource",
+};
+export const typeDeSegment = (s: string): TypeMessage | null =>
+  ({ evenement: "evenement", "tiers-a-tiers": "tiers_a_tiers", ressource: "ressource" } as Record<string, TypeMessage>)[s] ?? null;
+
+export const LIBELLE_TYPE: Record<TypeMessage, string> = {
+  contact: "Contact", evenement: "Événement proposé", tiers_a_tiers: "Tiers à Tiers proposé", ressource: "Ressource partagée",
+};
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const URL_PUBLIQUE = /^https?:\/\/[^\s/$.?#][^\s]*$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface Saisie { nom: string; email: string; champs: Record<string, string> }
+export type Verdict = { ok: true; saisie: Saisie } | { ok: false; erreurs: Record<string, string>; valeurs: Record<string, string> };
+
+/**
+ * Lit et vérifie un envoi. `piege` : champ caché que seuls les robots remplissent (le message est alors ignoré
+ * sans erreur visible : voir `estRobot`).
+ */
+export function verifier(f: Formulaire, donnees: Record<string, string>): Verdict {
+  const valeurs: Record<string, string> = {};
+  const erreurs: Record<string, string> = {};
+  const lire = (id: string, max: number) => (valeurs[id] = (donnees[id] ?? "").replace(/\r\n/g, "\n").trim().slice(0, max));
+  const nom = lire("nom", 200);
+  const email = lire("email", 254);
+  if (!nom) erreurs.nom = "Indiquez votre nom.";
+  if (!EMAIL.test(email)) erreurs.email = "Indiquez une adresse e-mail valide.";
+  const champs: Record<string, string> = {};
+  for (const c of f.champs) {
+    const v = lire(c.id, c.max ?? 500);
+    if (!v) {
+      if (c.requis) erreurs[c.id] = "Ce champ est nécessaire.";
+      continue;
+    }
+    if (c.genre === "url" && !URL_PUBLIQUE.test(v)) erreurs[c.id] = "Indiquez une adresse qui commence par https://";
+    else if (c.genre === "date" && !DATE.test(v)) erreurs[c.id] = "Indiquez une date.";
+    else if (c.genre === "choix" && c.choix && !c.choix.includes(v)) erreurs[c.id] = "Choisissez une proposition.";
+    else champs[c.id] = v;
+  }
+  if (Object.keys(erreurs).length) return { ok: false, erreurs, valeurs };
+  return { ok: true, saisie: { nom, email: email.toLowerCase(), champs } };
+}
+
+export const estRobot = (donnees: Record<string, string>) => Boolean((donnees.site_web ?? "").trim());
+
+// Garde-fou contre les envois en rafale : au plus 5 messages par adresse IP et par quart d'heure (mémoire du serveur).
+const FENETRE = 15 * 60_000;
+const PLAFOND = 5;
+const envois = new Map<string, number[]>();
+export function autoriserEnvoi(ip: string, maintenant = Date.now()): boolean {
+  const recents = (envois.get(ip) ?? []).filter((t) => maintenant - t < FENETRE);
+  if (recents.length >= PLAFOND) {
+    envois.set(ip, recents);
+    return false;
+  }
+  recents.push(maintenant);
+  envois.set(ip, recents);
+  if (envois.size > 5000) for (const [k, v] of envois) if (!v.some((t) => maintenant - t < FENETRE)) envois.delete(k);
+  return true;
+}

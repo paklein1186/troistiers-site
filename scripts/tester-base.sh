@@ -40,5 +40,6 @@ lancer tt_test_salle supabase/tests/salle_attente.sql $(ls supabase/migrations/*
 lancer tt_test_salle_existants supabase/tests/salle_attente_existants.sql \
   $(ls supabase/migrations/*.sql | sort | awk '$0 < "supabase/migrations/20261128210000"') supabase/tests/salle_attente_existants_donnees.sql \
   $(ls supabase/migrations/*.sql | sort | awk '$0 >= "supabase/migrations/20261128210000"')
+lancer tt_test_messages supabase/tests/messages_site.sql $(ls supabase/migrations/*.sql | sort)
 echo "$(grep -c '^OK' <<<"$total") vérifications réussies, $(grep -c -E '^KO|ERROR' <<<"$total") en échec."
 ! grep -q -E '^KO|ERROR' <<<"$total"
