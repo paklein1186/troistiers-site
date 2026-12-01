@@ -132,7 +132,7 @@ Audit et maquette : https://claude.ai/artifact/4RKGz9iUfSZ7Cm9XwLfBfY (ancien si
 /communaute, /agenda, /ressources ; Projets ; Trois-Tiers : /trois-tiers, /association, /contact), barre d'onglets affichée
 par `Base.astro`, « Adhérer » et « Espace membre » à côté du menu ; **plus aucun lien vers Streamlit** dans les pages
 (entretien natif via /lieux/presenter ; seul `/space2/entretien` reste en lien secondaire pour le dépôt de documents).
-Étapes suivantes : 3 espace membre (barre latérale, onglet Coordination), 4 contenus de l'ancien site (360°,
+**Étape 3 faite (branche `membre/barre-laterale`)** : barre latérale commune à toutes les pages `/membre/*` (`src/lib/navigation-membre.ts`, rendue par `Base.astro` ; rangée qui défile sur téléphone) : Accueil (tableau de bord « Ce qui vous attend » + « Vos espaces »), Mon lieu, Projets, Bibliothèque, Outils, Mon adhésion (codes d'adhésion inclus), Coordination (badge équipe ou administrateur : `/membre/coordination`, compteurs salle d'attente, revue, à classer, à publier, brouillons, Pilotes, état de l'interrupteur). Étapes suivantes : 4 contenus de l'ancien site (360°,
 accompagnant·es, archive Tiers à Tiers, équipe), 5 graphisme (photos, palette hybride, logo), 6 lettre, inscriptions,
 formulaires de partage. En attente de PA : exemples de sites, noms des rubriques, droits photos, informations manquantes.
 
