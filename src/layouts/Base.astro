@@ -8,6 +8,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import { aLeBadge } from "../lib/acces";
 import { estBacASable } from "../lib/bac-a-sable";
+import { estEssai } from "../lib/essai";
 import { entree, RUBRIQUES, situer } from "../lib/navigation";
 import { sectionActive, sectionsMembre, sousActif } from "../lib/navigation-membre";
 import { carteDesAcces, niveauAcces } from "../lib/acces";
@@ -206,6 +207,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       footer .enveloppe { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
       footer .reseaux-pied { flex-basis: 100%; }
       .bac-a-sable { position: sticky; top: 0; z-index: 50; background: #8a3b12; color: #fff; text-align: center; padding: 8px 16px; font-size: .95rem; }
+      .bac-a-sable.essai { background: #2f5d50; }
       .bac-a-sable strong { letter-spacing: .04em; text-transform: uppercase; }
     </style>
   </head>
@@ -213,6 +215,11 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     {bac && (
       <div class="bac-a-sable" role="note">
         <strong>Bac à sable</strong> · base d'essai, données inventées ou anonymisées. Rien de ce qui se fait ici n'atteint le site réel.
+      </div>
+    )}
+    {!bac && estEssai() && (
+      <div class="bac-a-sable essai" role="note">
+        <strong>Version d'essai</strong> · pour l'équipe, avant la mise en ligne. Les données sont réelles : merci de ne pas diffuser l'adresse.
       </div>
     )}
     <header class="site">

@@ -5,6 +5,7 @@ import { demarrerSynchroQuetes } from "./lib/publication-ctg";
 import { verifierBacASable } from "./lib/bac-a-sable";
 import { prechaufferSpace2 } from "./lib/space2";
 import { chargerContenu } from "./lib/contenu";
+import { accesEssaiAccorde, reponseEssaiRefuse } from "./lib/essai";
 import { cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
 
 // Bac à sable : refuse une base de production, coupe ce qui toucherait des données réelles (avant tout démarrage).
@@ -22,6 +23,8 @@ prechaufferSpace2(chargerContenu().carte?.pays ?? ["Belgique"]);
 // « /page.md » : la page publique, vue par un visiteur anonyme, convertie en Markdown (convention llms.txt, src/lib/ia.ts).
 // Tant que l'indexation n'est pas ouverte (INDEXATION_OUVERTE), chaque réponse demande aux robots de ne pas indexer.
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  // Version d'essai en ligne : mot de passe partagé sur tout le site (src/lib/essai.ts), sauf /sante.
+  if (ctx.url.pathname !== "/sante" && !accesEssaiAccorde(ctx.request.headers.get("authorization"))) return reponseEssaiRefuse();
   const md = ctx.request.method === "GET" ? cheminDeMd(ctx.url.pathname) : null;
   if (md !== null) {
     if (!estPagePublique(md)) return new Response("Pas de version Markdown pour cette adresse.", { status: 404 });
