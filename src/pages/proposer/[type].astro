@@ -1,0 +1,29 @@
+---
+import Base from "../../layouts/Base.astro";
+import FormulaireMessage from "../../components/FormulaireMessage.astro";
+import { traiterEnvoi } from "../../lib/envoi-formulaire";
+import { FORMULAIRES, typeDeSegment } from "../../lib/formulaires";
+
+// Proposer un événement, un Tiers à Tiers, partager une ressource (étape 6 de l'audit). L'équipe relit avant publication.
+const type = typeDeSegment(Astro.params.type ?? "");
+if (!type) return new Response("Page introuvable", { status: 404 });
+const etat = await traiterEnvoi(Astro, type);
+if (etat instanceof Response) return etat;
+const f = FORMULAIRES[type];
+const RETOURS: Record<string, { href: string; libelle: string }> = {
+  evenement: { href: "/agenda", libelle: "Agenda" },
+  tiers_a_tiers: { href: "/tiers-a-tiers", libelle: "Tiers à Tiers" },
+  ressource: { href: "/ressources", libelle: "Ressources" },
+};
+const retour = RETOURS[type] ?? { href: "/", libelle: "Accueil" };
+---
+<Base titre={f.titre} description={f.intro}>
+  <section class="hero">
+    <p class="surtitre"><a href={retour.href}>{retour.libelle}</a></p>
+    <h1>{f.titre}</h1>
+    <p class="lead">{f.intro}</p>
+  </section>
+  <section class="bloc" style="max-width:760px">
+    <FormulaireMessage type={type} etat={etat} titre={false} />
+  </section>
+</Base>

@@ -3,7 +3,7 @@ import Base from "../../layouts/Base.astro";
 import { acteurConnecte } from "../../lib/acteur";
 import { aLeBadge } from "../../lib/acces";
 import {
-  baseConfiguree, brouillonsAValider, maRevue, nbQuetesAClasser, nbSalleAttente, pilotesVisibles, projetsAPublier, type PiloteVisible,
+  baseConfiguree, brouillonsAValider, maRevue, nbMessagesNouveaux, nbQuetesAClasser, nbSalleAttente, pilotesVisibles, projetsAPublier, type PiloteVisible,
 } from "../../lib/base";
 import { publicationAutoActive } from "../../lib/publication-ctg";
 
@@ -16,7 +16,7 @@ const autorise = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
 const acteur = autorise && baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
 
 const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("Coordination :", e); return defaut; });
-const [enSalle, aClasser, revue, aPublier, brouillons, pilotes] = acteur
+const [enSalle, aClasser, revue, aPublier, brouillons, pilotes, messages] = acteur
   ? await Promise.all([
       zero(nbSalleAttente(acteur), 0),
       zero(nbQuetesAClasser(acteur), 0),
@@ -24,10 +24,12 @@ const [enSalle, aClasser, revue, aPublier, brouillons, pilotes] = acteur
       zero(projetsAPublier(acteur).then((l) => l.length), 0),
       zero(brouillonsAValider(acteur).then((l) => l.length), 0),
       zero(pilotesVisibles(acteur), [] as PiloteVisible[]),
+      zero(nbMessagesNouveaux(acteur), 0),
     ])
-  : [0, 0, 0, 0, 0, [] as PiloteVisible[]];
+  : [0, 0, 0, 0, 0, [] as PiloteVisible[], 0];
 
 const files = [
+  { href: "/membre/coordination/messages", titre: "Messages reçus", n: messages, texte: "Contact, événements et Tiers à Tiers proposés, ressources partagées depuis le site." },
   { href: "/membre/quetes/salle-attente", titre: "Salle d'attente", n: enSalle, texte: "Missions semi-sensibles à publier pour les membres, ou à garder privées." },
   { href: "/membre/revue", titre: "Revue", n: revue, texte: "Propositions de projets, candidatures et changements à trancher." },
   { href: "/membre/quetes/liaison", titre: "Quêtes à classer", n: aClasser, texte: "Quêtes nées sur ChangeTheGame : relier à un projet, accueillir ou écarter." },
