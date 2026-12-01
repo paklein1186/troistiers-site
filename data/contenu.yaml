@@ -16,7 +16,7 @@ profils_accueil:
     titre: Vous portez un projet de lieu
     texte: Une idée, un collectif, parfois déjà un bâtiment. La première étape consiste à savoir si le projet tient, pour qui, et avec quel argent.
     directions:
-      - { titre: Le parcours d'accompagnement, texte: "De l'amorce au lancement, en dix étapes dont on n'active que l'utile.", lien: /instruments#activateurs }
+      - { titre: Le parcours d'accompagnement, texte: "De l'amorce au lancement, en dix étapes dont on n'active que l'utile.", lien: /accompagner/360#etapes }
       - { titre: Rencontrer des pairs, texte: "D'autres porteurs sont passés par là. Les rendez-vous Tiers à Tiers servent à ça.", lien: /tiers-a-tiers }
       - { titre: Financer et sécuriser, texte: "Subsides, coopérateurs, foncière : les pistes pour votre montage.", lien: /instruments#fonds }
     action: { texte: Démarrer mon projet, lien: /accompagner }
@@ -34,7 +34,7 @@ profils_accueil:
     titre: Vous agissez pour un territoire
     texte: "Association, réseau, opérateur de formation, agence de développement : les lieux peuvent devenir vos relais sur le terrain."
     directions:
-      - { titre: Activateurs et animateurs, texte: "Des personnes formées pour mobiliser un territoire autour d'un lieu.", lien: /instruments#activateurs }
+      - { titre: Activateurs et animateurs, texte: "Des personnes formées pour mobiliser un territoire autour d'un lieu.", lien: /accompagner/accompagnants }
       - { titre: Les programmes en cours, texte: "Éducation des adultes, culture et économie sociale, coopérations européennes.", lien: /communaute#programmes }
       - { titre: Études et outils, texte: "Ce que le réseau a déjà documenté.", lien: /ressources }
     action: { texte: Proposer une coopération, lien: /contact }
@@ -43,7 +43,7 @@ profils_accueil:
     titre: Vous représentez une commune, une région, une institution
     texte: "Un bâtiment communal sous-utilisé, une friche, une politique à ancrer localement. Nous accompagnons déjà une vingtaine de lieux lauréats pour la Région wallonne."
     directions:
-      - { titre: Accompagner un lieu sur votre territoire, texte: "Du coup de sonde des acteurs à la structure qui portera le lieu.", lien: /instruments#activateurs }
+      - { titre: Accompagner un lieu sur votre territoire, texte: "Du coup de sonde des acteurs à la structure qui portera le lieu.", lien: /accompagner/360#etapes }
       - { titre: Les lieux comme infrastructure, texte: "Notre vision et ce que nous portons auprès des décideurs.", lien: /trois-tiers }
       - { titre: Études disponibles, texte: "Dont « Tiers-lieux et pouvoirs publics ».", lien: /ressources }
     action: { texte: Parler de votre territoire, lien: /contact }

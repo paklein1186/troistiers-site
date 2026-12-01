@@ -2,65 +2,113 @@
 import Base from "../layouts/Base.astro";
 import AFaire from "../components/AFaire.astro";
 import { chargerContenu } from "../lib/contenu";
-const k = chargerContenu();
----
-<Base titre="Instruments">
-  <section class="hero">
-    <p class="surtitre">Instruments</p>
-    <h1>Ce qu'il faut pour qu'un lieu tienne dans la durée</h1>
-    <p class="lead">Un lieu a besoin de murs sécurisés, d'un capital patient, de personnes qui l'activent et d'outils pour coopérer. Trois-Tiers construit ces quatre familles d'instruments avec ses membres et ses partenaires.</p>
-  </section>
+import { chargerAccompagnement } from "../lib/accompagnement";
 
-  <section class="bloc" id="foncier">
-    <p class="surtitre">Instrument 1</p>
-    <h2>Foncier</h2>
-    <p>Nous créons une foncière coopérative en Belgique, portée à plusieurs organisations. Elle sert à sécuriser les terres et le bâti, à renforcer les lieux et à investir dans la durée.</p>
-    <div class="t3">
-      <div class="cellule"><h3>La donnée</h3><p>Un portfolio des lieux tenu à jour : besoins, obstacles, plans de déploiement.</p></div>
-      <div class="cellule"><h3>Le renforcement</h3><p>Accompagnement et gestion immobilière pour sécuriser le foncier avant d'investir.</p></div>
-      <div class="cellule"><h3>L'investissement</h3><p>Un véhicule commun, co-construit entre organisations.</p></div>
-    </div>
-    <p class="doux">Chaque projet est validé sur trois plans : viabilité économique, ancrage territorial, impact. Montages mobilisés selon les cas : coopérative, Community Land Trust, emphytéose, convention d'occupation, occupation transitoire.</p>
+// Accompagner › Financer et outiller (restructuré le 1er décembre 2026, demande de PA) : trois questions de visiteur.
+// 1. Financer son lieu (compétences de l'étape « Financer » du configurateur AMO, data/accompagnement.yaml) ;
+// 2. Sécuriser le foncier (montages, foncière coopérative en construction) ; 3. Les outils ouverts aux lieux.
+// L'ancien bloc « Activateurs » (parcours en dix étapes) est désormais sur Sur mesure et Le 360° ; les outils internes
+// (configurateur, Pilote) ne sont plus présentés au public.
+const k = chargerContenu();
+const { etapes_projet } = chargerAccompagnement();
+const financer = etapes_projet.liste.find((e) => e.id === "P6")?.competences ?? [];
+const veille = etapes_projet.liste.find((e) => e.id === "P0")?.competences.find((c) => c.nom.startsWith("Veille"));
+---
+<Base titre="Financer et outiller" description="Financer un tiers-lieu, sécuriser son foncier, et les outils ouverts aux lieux du réseau.">
+  <section class="hero">
+    <p class="surtitre">Accompagner</p>
+    <h1>Financer et outiller votre lieu</h1>
+    <p class="lead">Un lieu tient dans la durée quand ses murs sont sécurisés, son financement diversifié et son équipe bien outillée. Voici ce que Trois-Tiers met à votre disposition.</p>
+    <nav class="sommaire" aria-label="Sur cette page">
+      <a href="#fonds"><b>Financer</b><span>Subsides, coopérateurs, banques, mécènes</span></a>
+      <a href="#foncier"><b>Sécuriser le foncier</b><span>Montages et foncière coopérative</span></a>
+      <a href="#numerique"><b>S'outiller</b><span>Carte, observatoire, coopération, bibliothèque</span></a>
+    </nav>
   </section>
 
   <section class="bloc" id="fonds">
-    <p class="surtitre">Instrument 2</p>
-    <h2>Fonds d'investissement</h2>
-    <p>Le capital patient manque plus souvent que les idées. Nous aidons les lieux à construire un plan de financement croisé et nous préparons des véhicules d'investissement adaptés aux tiers-lieux.</p>
-    <ul class="simple">
-      <li>Subsides régionaux et européens : Erasmus+, Interreg, LEADER, New European Bauhaus.</li>
-      <li>Campagnes coopératives : parts de coopérateur·ices et financement participatif.</li>
-      <li>Investisseurs, banques et mécénat : prêts subordonnés, obligations, certificats immobiliers.</li>
-    </ul>
-    <p>Partenaires financiers : <AFaire v={k.contact.partenaires_financiers} /></p>
+    <h2>Financer votre lieu</h2>
+    <p>Le capital patient manque plus souvent que les idées. Un lieu solide croise plusieurs sources : aucune ne suffit seule, et chacune a son calendrier. Nous vous aidons à construire ce plan de financement croisé, puis à le mener.</p>
+    <div class="t2">
+      {financer.map((c) => (
+        <div class="cellule">
+          <h3>{c.nom}</h3>
+          <p>{c.contenu}</p>
+          <p class="doux petit">Ce que vous obtenez : {c.livrable}</p>
+        </div>
+      ))}
+    </div>
+    {veille && <p class="doux">En amont, une <strong>veille des financements</strong> : {veille.contenu.toLowerCase()}.</p>}
+    <div class="rangee">
+      <a class="bouton" href="/contact">Construire votre plan de financement</a>
+      <a class="bouton creux" href="/actualites/opportunites">Les appels à projets ouverts</a>
+    </div>
+    <p class="doux petit">Partenaires financiers : <AFaire v={k.contact.partenaires_financiers} /></p>
   </section>
 
-  <section class="bloc" id="activateurs">
-    <p class="surtitre">Instrument 3</p>
-    <h2>Activateurs et animateurs de territoire</h2>
-    <p>Des membres accompagnateur·ices interviennent aux côtés des porteurs, des communes et des propriétaires. L'accompagnement (assistance à maîtrise d'ouvrage) suit un parcours en dix étapes, dont on n'active que les modules utiles.</p>
-    <ol class="etapes">
-      {k.parcours.map((e, i) => <li><span class="n">Étape {i + 1}</span><b>{e.nom}</b><span>{e.texte}</span></li>)}
-    </ol>
-    <div class="t3">
-      <div class="cellule"><h3>Amorce</h3><p>Coup de sonde, cadrage, premières pistes de financement. Activable tout de suite, sur une petite enveloppe.</p></div>
-      <div class="cellule"><h3>Second temps</h3><p>Programmation, modèle économique, gouvernance, montage juridique. Activé module par module une fois le cap posé.</p></div>
-      <div class="cellule"><h3>Post-financement</h3><p>Aménagement, recrutement, coordination déléguée, suivi d'impact. Financé par la levée de fonds ou les bailleurs.</p></div>
+  <section class="bloc" id="foncier">
+    <h2>Sécuriser le foncier</h2>
+    <p>Avant d'investir dans un bâtiment, il faut savoir à quel titre on l'occupe : le montage foncier détermine ce qu'on peut investir, à quelle vitesse transformer le lieu et à quelles normes répondre.</p>
+    <div class="t2">
+      <div class="cellule">
+        <h3>Choisir le bon montage</h3>
+        <p>Selon le propriétaire, la durée et le projet :</p>
+        <ul class="simple">
+          <li><strong>Convention d'occupation ou occupation transitoire</strong> : pour commencer vite, tester des usages, prouver l'utilité du lieu.</li>
+          <li><strong>Bail emphytéotique</strong> : une occupation longue, qui permet d'investir sans acheter.</li>
+          <li><strong>Coopérative</strong> : les usagers et les citoyens deviennent copropriétaires.</li>
+          <li><strong>Community Land Trust</strong> : le sol sort du marché, durablement.</li>
+        </ul>
+        <a href="/accompagner/360#etapes">Le montage juridique et foncier dans notre accompagnement</a>
+      </div>
+      <div class="cellule">
+        <h3>Une foncière coopérative, en construction</h3>
+        <p>Trois-Tiers prépare avec plusieurs organisations une foncière coopérative belge, pour sécuriser les terres et le bâti des lieux et y investir dans la durée.</p>
+        <ul class="simple">
+          <li><strong>La donnée</strong> : un portfolio des lieux tenu à jour (besoins, obstacles, plans de déploiement).</li>
+          <li><strong>Le renforcement</strong> : accompagnement et gestion immobilière avant d'investir.</li>
+          <li><strong>L'investissement</strong> : un véhicule commun, co-construit entre organisations.</li>
+        </ul>
+        <p class="doux petit">Chaque projet est examiné sur trois plans : viabilité économique, ancrage territorial, impact.</p>
+        <a href="/lieux-a-soutenir">Les lieux qui cherchent un soutien</a>
+      </div>
     </div>
-    <p class="doux">Situations que nous accompagnons : une commune qui déclenche un tiers-lieu dans un bâtiment communal, une friche à réhabiliter, un grand domaine à réorienter, des bâtiments qui se libèrent, un collectif citoyen sans lieu, un lieu existant à consolider.</p>
-    <div class="rangee"><a class="bouton" href="/contact">Demander un premier échange</a></div>
   </section>
 
   <section class="bloc" id="numerique">
-    <p class="surtitre">Instrument 4</p>
-    <h2>Outillage numérique</h2>
+    <h2>Des outils ouverts aux lieux</h2>
+    <p>Des outils numériques communs, pour se faire connaître, se comparer et coopérer.</p>
     <div class="t3">
-      <div class="cellule"><h3>Présenter un lieu</h3><p>Un entretien de quelques minutes qui dresse le profil d'un lieu et alimente la base commune.</p><a href="/lieux/presenter">Présenter mon lieu</a></div>
-      <div class="cellule"><h3>ChangeTheGame</h3><p>La plateforme de coopération territoriale : talents, ressources, documentation, détection de synergies entre acteurs.</p><a href={k.liens.changethegame_guilde} rel="noopener">La guilde Trois-Tiers</a></div>
-      <div class="cellule"><h3>Besoins ↔ ressources</h3><p>Une base qui rapproche ce dont les lieux ont besoin et ce que d'autres peuvent apporter.</p></div>
-      <div class="cellule"><h3>Cartographie et observatoire</h3><p>Une carte des tiers-lieux et une campagne de données pour documenter ce qu'ils produisent sur leur territoire.</p><a href="/carte">Voir la carte</a> · <a href="/observatoire">L'observatoire</a></div>
-      <div class="cellule"><h3>Configurateur d'accompagnement</h3><p>Il compose un parcours et son budget à partir de la situation du porteur. Réservé aux membres accompagnants.</p><a href="/membre">Espace membres</a></div>
-      <div class="cellule"><h3>Pilote 3/3</h3><p>Le tableau de bord partagé des missions et des pistes en cours. Réservé à l'équipe.</p><a href="/membre">Espace membres</a></div>
+      <a class="cellule outil" href="/lieux/presenter"><h3>Présenter votre lieu</h3><p>Un entretien de quelques minutes dresse le profil de votre lieu : il entre sur la carte et dans la base commune.</p><span class="pour">Ouvert à tous</span></a>
+      <a class="cellule outil" href="/carte"><h3>La carte des lieux</h3><p>Les tiers-lieux du réseau, leurs activités et ceux qui cherchent un soutien.</p><span class="pour">Ouvert à tous</span></a>
+      <a class="cellule outil" href="/observatoire"><h3>L'observatoire</h3><p>Ce que les lieux produisent sur leur territoire, en chiffres agrégés par région.</p><span class="pour">Ouvert à tous</span></a>
+      <a class="cellule outil" href={k.liens.changethegame_guilde} rel="noopener"><h3>ChangeTheGame</h3><p>La plateforme de coopération : talents, ressources, quêtes et besoins, pour rapprocher ce qui manque à un lieu et ce que d'autres peuvent apporter.</p><span class="pour">Gratuit, sur inscription</span></a>
+      <a class="cellule outil" href="/membre/bibliotheque"><h3>La bibliothèque</h3><p>Posez vos questions : un assistant cherche dans ce que les lieux et les membres ont partagé, et cite ses sources.</p><span class="pour">Membres</span></a>
+      <a class="cellule outil" href="/actualites/opportunites"><h3>Appels et opportunités</h3><p>Les appels à projets et rendez-vous utiles aux tiers-lieux, repérés et tenus à jour par l'équipe.</p><span class="pour">Membres</span></a>
+    </div>
+    <div class="rangee"><a class="bouton" href="/adherer">Devenir membre</a></div>
+  </section>
+
+  <section class="bloc">
+    <div class="panneau">
+      <h3>Être accompagné</h3>
+      <p>Pour aller plus loin, un accompagnement sur mesure mobilise le réseau d'accompagnant·es, étape par étape : du premier coup de sonde à la levée de fonds et au déploiement.</p>
+      <div class="rangee">
+        <a class="bouton creux" href="/accompagner/sur-mesure">Comment ça se passe</a>
+        <a class="bouton creux" href="/accompagner/360#etapes">Nos compétences, étape par étape</a>
+      </div>
     </div>
   </section>
 </Base>
+
+<style>
+  .sommaire { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
+  .sommaire a { display: grid; gap: 2px; text-decoration: none; color: var(--encre); background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; }
+  .sommaire a:hover { border-color: var(--accent); }
+  .sommaire b { font-family: var(--titre); color: var(--accent); }
+  .sommaire span { font-size: .9rem; color: var(--doux); }
+  @media (max-width: 720px) { .sommaire { grid-template-columns: minmax(0, 1fr); } }
+  .petit { font-size: .92rem; }
+  .outil { text-decoration: none; color: var(--encre); }
+  .pour { justify-self: start; font-size: .78rem; font-weight: 600; color: var(--accent); background: var(--accent-doux); border-radius: 999px; padding: 2px 10px; }
+</style>
