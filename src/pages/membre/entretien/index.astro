@@ -5,12 +5,14 @@ import { niveauAcces } from "../../../lib/acces";
 import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import {
-  chargerEnquetes, chercherLieuxEntretien, ErreurEntretien, mesEntretiens, ouvrirEntretien, ROLES_ENTRETIEN,
-  space2Configure, type EntretienResume, type LieuTrouve,
+  chercherLieuxEntretien, enquetesEntretien, ErreurEntretien, mesEntretiens, ouvrirEntretien, ROLES_ENTRETIEN,
+  space2Configure, type EnqueteEntretien, type EntretienResume, type LieuTrouve,
 } from "../../../lib/space2";
 
-// Entretien de collecte Space2 mené sur le site : choisir son lieu et son rôle, ou reprendre un entretien.
-// Space2 vérifie lui-même l'identité ChangeTheGame de la personne à chaque appel.
+// Entretien de collecte Space2 mené sur le site, avec toute l'interface de l'application (décision de PA du 1/12/2026) :
+// lieu en autocomplétion (repli sans JavaScript : bouton « Chercher »), rôle, puis par où commencer : raconter le lieu,
+// exprimer ses besoins, ou une enquête en cours (« Continuer » si le lieu l'a déjà entamée). Space2 vérifie lui-même
+// l'identité ChangeTheGame de la personne à chaque appel.
 const u = Astro.locals.utilisateur;
 const enquete = (Astro.url.searchParams.get("enquete") ?? "").slice(0, 100) || undefined;
 const ici = `/membre/entretien${enquete ? `?enquete=${encodeURIComponent(enquete)}` : ""}`;
@@ -24,28 +26,30 @@ const jeton = jetons?.acces;
 let message = "";
 let entretiens: EntretienResume[] = [];
 let lieux: LieuTrouve[] = [];
-let titreEnquete: string | null = null;
-const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 100);
+let enquetes: EnqueteEntretien[] = [];
+const q = (Astro.url.searchParams.get("lieu_nom") ?? Astro.url.searchParams.get("q") ?? "").trim().slice(0, 100);
 
 if (Astro.request.method === "POST" && jeton) {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const f = await Astro.request.formData();
-  const choix = String(f.get("lieu") ?? "");
-  const nouveau = String(f.get("nouveau_lieu") ?? "").trim().slice(0, 200);
+  // Le lieu choisi : dans la liste (autocomplétion ou résultats de recherche), ou « nouveau » (créé sous le nom tapé).
+  const choix = f.getAll("lieu").map(String).find((v) => v) ?? "";
+  const nouveau = String(f.get("nouveau_lieu") ?? f.get("lieu_nom") ?? "").trim().slice(0, 200);
   const role = String(f.get("role") ?? "");
-  const mode = enquete ? "campagne" : String(f.get("mode") ?? "histoire");
+  const depart = String(f.get("depart") ?? (enquete ? `campagne:${enquete}` : "histoire"));
+  const [mode, campagne] = depart.startsWith("campagne:") ? ["campagne", depart.slice(9, 109)] : [depart, undefined];
   try {
     const e = await ouvrirEntretien(jeton, {
       ...(choix && choix !== "nouveau" ? { lieu_id: choix } : { nouveau_lieu: nouveau }),
-      role, mode, ...(enquete ? { campagne: enquete } : {}),
+      role, mode, ...(campagne ? { campagne } : {}),
     });
     return Astro.redirect(`/membre/entretien/${encodeURIComponent(e.id)}`, 303);
   } catch (e) {
     console.error("Entretien (ouverture) :", e);
     const s = e instanceof ErreurEntretien ? e.statut : 0;
     message = s === 400 ? "Choisissez votre lieu (ou indiquez son nom) et votre rôle."
-      : s === 404 ? (enquete ? "Cette enquête n'est plus ouverte." : "Ce lieu est introuvable.")
+      : s === 404 ? (campagne ? "Cette enquête n'est plus ouverte." : "Ce lieu est introuvable.")
       : s === 403 ? "Votre participation à ce lieu a été suspendue : écrivez à l'équipe."
       : s === 429 ? "Beaucoup de demandes en même temps : réessayez dans une minute."
       : "L'entretien n'a pas pu démarrer. Réessayez dans un instant.";
@@ -54,9 +58,11 @@ if (Astro.request.method === "POST" && jeton) {
 
 if (jeton && space2Configure()) {
   try {
-    entretiens = await mesEntretiens(jeton);
-    if (q.length >= 2) lieux = await chercherLieuxEntretien(jeton, q);
-    if (enquete) titreEnquete = (await chargerEnquetes()).find((x) => x.code === enquete)?.titre ?? null;
+    [entretiens, enquetes, lieux] = await Promise.all([
+      mesEntretiens(jeton),
+      enquetesEntretien(jeton).catch((e) => { console.error("Entretien (enquêtes) :", e); return []; }),
+      q.length >= 2 ? chercherLieuxEntretien(jeton, q) : Promise.resolve([]),
+    ]);
   } catch (e) {
     console.error("Entretien :", e);
     message ||= e instanceof ErreurEntretien && e.statut === 401
@@ -64,16 +70,19 @@ if (jeton && space2Configure()) {
       : "Space2 ne répond pas pour le moment.";
   }
 }
+const titreEnquete = enquete ? enquetes.find((x) => x.code === enquete)?.titre ?? null : null;
+const departChoisi = enquete ? `campagne:${enquete}` : "histoire";
 const MODES: [string, string, string][] = [
   ["histoire", "Raconter le lieu", "Son histoire, ses activités, ses publics, son bâtiment, sa gouvernance."],
   ["besoins", "Exprimer ses besoins", "Ce qui manque aujourd'hui : ils apparaîtront sur la carte et pourront être mis en avant."],
 ];
+const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" }) : "");
 ---
 <Base titre={titreEnquete ?? "Entretien de votre lieu"}>
-  <p class="surtitre"><a href="/membre#nourrir">Espace membres</a> · {enquete ? "Enquête" : "Entretien"}</p>
+  <p class="surtitre"><a href="/membre?onglet=lieu">Espace membre</a> · {enquete ? "Enquête" : "Entretien"}</p>
   <section class="hero">
     <h1>{titreEnquete ?? "Nourrir la fiche de votre lieu"}</h1>
-    <p class="lead">Une conversation avec l'assistant de Space2 : il vous pose des questions, vous répondez avec vos mots. Ce que vous dites complète la fiche du lieu ; vous pouvez vous arrêter et reprendre quand vous voulez.</p>
+    <p class="lead">Une conversation avec l'assistant de Space2 : il vous pose des questions, vous répondez avec vos mots, en cliquant sur des propositions, à la voix, ou en déposant un document. Ce que vous dites complète la fiche du lieu ; vous pouvez vous arrêter et reprendre quand vous voulez.</p>
   </section>
 
   {message && <p class="avertissement" role="status">{message}</p>}
@@ -95,59 +104,173 @@ const MODES: [string, string, string][] = [
         </section>
       )}
 
-      <section class="bloc panneau">
+      <form method="post" class="bloc panneau ouverture" id="ouverture" action={ici}>
         <h2>{entretiens.length ? "Commencer un nouvel entretien" : "Commencer"}</h2>
-        <form method="get" class="rangee" role="search">
-          {enquete && <input type="hidden" name="enquete" value={enquete} />}
-          <label for="q"><strong>1. Votre lieu</strong></label>
-          <input id="q" name="q" value={q} minlength="2" placeholder="Nom du lieu" required style="flex:1;min-width:200px" />
-          <button type="submit" class="bouton creux">Chercher</button>
-        </form>
 
-        {q.length >= 2 && (
-          <form method="post" class="ouverture">
-            <fieldset>
+        <div class="etape">
+          <label for="lieu_nom"><strong>1. Votre lieu</strong></label>
+          <div class="combo">
+            <input id="lieu_nom" name="lieu_nom" value={q} maxlength="200" autocomplete="off" placeholder="Tapez le nom de votre lieu"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" required />
+            <ul id="suggestions" role="listbox" hidden></ul>
+          </div>
+          <input type="hidden" name="lieu" id="lieu_id" value="" />
+          <p class="doux petit" id="lieu_etat" aria-live="polite">Choisissez-le dans la liste ; s'il n'y est pas, il sera créé avec ce nom.</p>
+          <noscript>
+            <button type="submit" class="bouton creux" formmethod="get" formnovalidate>Chercher</button>
+          </noscript>
+          {q.length >= 2 && (
+            <fieldset class="resultats">
               <legend class="doux">{lieux.length ? "Choisissez votre lieu :" : "Aucun lieu de ce nom pour l'instant."}</legend>
               {lieux.map((l, i) => (
-                <label class="choix"><input type="radio" name="lieu" value={l.id} required checked={i === 0} />
+                <label class="choix"><input type="radio" name="lieu" value={l.id} checked={i === 0} />
                   <span><strong>{l.nom}</strong> <span class="doux">{[l.commune, l.region, l.pays].filter(Boolean).join(", ")}</span></span></label>
               ))}
-              <label class="choix"><input type="radio" name="lieu" value="nouveau" required checked={lieux.length === 0} />
-                <span>Mon lieu n'est pas dans la liste : <input name="nouveau_lieu" value={q} maxlength="200" aria-label="Nom de votre lieu" /></span></label>
+              <label class="choix"><input type="radio" name="lieu" value="nouveau" checked={lieux.length === 0} />
+                <span>Mon lieu n'est pas dans la liste : il sera créé sous le nom « {q} »</span></label>
             </fieldset>
+          )}
+        </div>
 
-            <label for="role"><strong>2. Votre rôle dans ce lieu</strong></label>
-            <select id="role" name="role" required>
-              {Object.entries(ROLES_ENTRETIEN).map(([k, v]) => <option value={k}>{v}</option>)}
-            </select>
+        <div class="etape">
+          <label for="role"><strong>2. Votre rôle dans ce lieu</strong></label>
+          <select id="role" name="role" required>
+            {Object.entries(ROLES_ENTRETIEN).map(([k, v]) => <option value={k}>{v}</option>)}
+          </select>
+        </div>
 
-            {!enquete && (
-              <fieldset>
-                <legend><strong>3. Par où commencer ?</strong></legend>
-                {MODES.map(([k, titre, texte], i) => (
-                  <label class="choix"><input type="radio" name="mode" value={k} checked={i === 0} /><span><strong>{titre}</strong><br /><span class="doux">{texte}</span></span></label>
-                ))}
-              </fieldset>
-            )}
-            <div class="rangee"><button type="submit" id="demarrer">Commencer l'entretien</button><span class="doux" id="attente" hidden>Préparation de l'entretien…</span></div>
-          </form>
-        )}
-      </section>
-      <p class="doux" style="font-size:.85rem"><a href={`/space2/entretien${enquete ? `?enquete=${encodeURIComponent(enquete)}` : ""}`}>Ouvrir plutôt l'application Space2</a> (dépôt de documents, outils avancés).</p>
+        <fieldset class="etape">
+          <legend><strong>3. Par où commencer ?</strong></legend>
+          {MODES.map(([k, titre, texte]) => (
+            <label class="choix"><input type="radio" name="depart" value={k} checked={departChoisi === k} /><span><strong>{titre}</strong><br /><span class="doux">{texte}</span></span></label>
+          ))}
+          {enquetes.map((c) => (
+            <label class="choix" data-enquete={c.code}><input type="radio" name="depart" value={`campagne:${c.code}`} checked={departChoisi === `campagne:${c.code}`} />
+              <span>
+                <strong>Enquête : {c.titre}</strong> <span class="pastille etat-enquete" hidden></span><br />
+                <span class="doux">{[c.contexte, c.date_fin && `jusqu'au ${dateFr(c.date_fin)}`].filter(Boolean).join(" · ")}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div class="rangee"><button type="submit" id="demarrer">Commencer l'entretien</button><span class="doux" id="attente" hidden>Préparation de l'entretien…</span></div>
+      </form>
     </>
   )}
 </Base>
 
 <style>
-  .ouverture { display: grid; gap: 14px; margin-top: 8px; }
-  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
-  .choix { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 10px; border: 1px solid var(--trait); border-radius: 8px; background: var(--fond); cursor: pointer; }
+  .ouverture { display: grid; gap: 18px; }
+  .etape { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+  .petit { font-size: .88rem; }
+  .combo { position: relative; max-width: 560px; }
+  .combo input { width: 100%; min-height: 44px; }
+  #suggestions { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; box-shadow: var(--ombre); max-height: 320px; overflow-y: auto; }
+  #suggestions :global(li) { padding: 9px 12px; border-radius: 8px; cursor: pointer; display: grid; gap: 2px; }
+  #suggestions :global(li[aria-selected="true"]), #suggestions :global(li:hover) { background: var(--accent-doux); }
+  #suggestions :global(.lieu-detail) { font-size: .85rem; color: var(--doux); }
+  #suggestions :global(.nouveau) { color: var(--accent); font-weight: 600; }
+  .choix { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 10px; border: 1px solid var(--trait); border-radius: 10px; background: var(--fond); cursor: pointer; }
+  .choix:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); }
   .choix input[type="radio"] { margin-top: 4px; }
+  .resultats { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
   select { min-height: 44px; max-width: 420px; }
+  .etat-enquete { margin-left: 6px; }
 </style>
 
 <script>
-  document.querySelector("form.ouverture")?.addEventListener("submit", () => {
+  // Autocomplétion du lieu : le navigateur interroge le site (/membre/entretien/rechercher), qui relaie à Space2.
+  const champ = document.getElementById("lieu_nom") as HTMLInputElement | null;
+  const liste = document.getElementById("suggestions") as HTMLUListElement | null;
+  const cache = document.getElementById("lieu_id") as HTMLInputElement | null;
+  const etat = document.getElementById("lieu_etat");
+  const resultats = document.querySelector<HTMLElement>(".resultats");
+  type Lieu = { id: string; nom: string; commune?: string | null; region?: string | null; pays?: string | null };
+  let propositions: (Lieu | null)[] = [];
+  let actif = -1;
+  let minuterie = 0;
+  let demande = 0;
+
+  const fermer = () => { if (!liste || !champ) return; liste.hidden = true; champ.setAttribute("aria-expanded", "false"); actif = -1; };
+  const surligner = (i: number) => {
+    actif = i;
+    liste?.querySelectorAll("li").forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    if (i >= 0) champ?.setAttribute("aria-activedescendant", `sugg-${i}`);
+  };
+  function choisir(l: Lieu | null) {
+    if (!champ || !cache || !etat) return;
+    if (l) { champ.value = l.nom; cache.value = l.id; etat.textContent = `Lieu choisi : ${[l.nom, l.commune, l.region].filter(Boolean).join(", ")}.`; }
+    else { cache.value = "nouveau"; etat.textContent = `Nouveau lieu : « ${champ.value.trim()} » sera créé.`; }
+    resultats?.remove();
+    fermer();
+    void enquetesDuLieu(l?.id ?? null);
+  }
+  function afficher(lieux: Lieu[]) {
+    if (!liste || !champ) return;
+    liste.replaceChildren();
+    propositions = [...lieux, null];
+    propositions.forEach((l, i) => {
+      const li = document.createElement("li");
+      li.id = `sugg-${i}`; li.setAttribute("role", "option");
+      if (l) {
+        const nom = document.createElement("strong"); nom.textContent = l.nom;
+        const det = document.createElement("span"); det.className = "lieu-detail"; det.textContent = [l.commune, l.region, l.pays].filter(Boolean).join(", ");
+        li.append(nom, det);
+      } else {
+        const n = document.createElement("span"); n.className = "nouveau"; n.textContent = `+ Mon lieu n'est pas dans la liste : créer « ${champ.value.trim()} »`;
+        li.append(n);
+      }
+      li.addEventListener("mousedown", (ev) => { ev.preventDefault(); choisir(l); });
+      liste.append(li);
+    });
+    liste.hidden = false; champ.setAttribute("aria-expanded", "true"); surligner(-1);
+  }
+  champ?.addEventListener("input", () => {
+    if (cache) cache.value = "";
+    if (etat) etat.textContent = "Choisissez-le dans la liste ; s'il n'y est pas, il sera créé avec ce nom.";
+    window.clearTimeout(minuterie);
+    const q = champ.value.trim();
+    if (q.length < 2) { fermer(); return; }
+    minuterie = window.setTimeout(async () => {
+      const n = ++demande;
+      try {
+        const r = await fetch(`/membre/entretien/rechercher?q=${encodeURIComponent(q)}`, { headers: { accept: "application/json" } });
+        const j = await r.json();
+        if (n === demande && Array.isArray(j.lieux)) afficher(j.lieux);
+      } catch { /* hors ligne : l'envoi du formulaire créera ou retrouvera le lieu par son nom */ }
+    }, 220);
+  });
+  champ?.addEventListener("keydown", (ev) => {
+    if (!liste || liste.hidden) return;
+    if (ev.key === "ArrowDown") { ev.preventDefault(); surligner(Math.min(actif + 1, propositions.length - 1)); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); surligner(Math.max(actif - 1, 0)); }
+    else if (ev.key === "Enter" && actif >= 0) { ev.preventDefault(); choisir(propositions[actif]); }
+    else if (ev.key === "Escape") fermer();
+  });
+  champ?.addEventListener("blur", () => window.setTimeout(fermer, 150));
+
+  // Enquêtes du lieu choisi : « déjà entamée, x % » comme le « Continuer » de l'application.
+  async function enquetesDuLieu(lieuId: string | null) {
+    document.querySelectorAll<HTMLElement>(".etat-enquete").forEach((b) => { b.hidden = true; });
+    if (!lieuId) return;
+    try {
+      const r = await fetch(`/membre/entretien/rechercher?lieu_id=${encodeURIComponent(lieuId)}`, { headers: { accept: "application/json" } });
+      const j = await r.json();
+      for (const c of j.campagnes ?? []) {
+        if (!c.entamee) continue;
+        const bloc = document.querySelector<HTMLElement>(`[data-enquete="${CSS.escape(c.code)}"]`);
+        const badge = bloc?.querySelector<HTMLElement>(".etat-enquete");
+        if (!badge) continue;
+        badge.textContent = c.progression ? `Déjà entamée : continuer (${c.progression.pourcentage} %)` : "Déjà entamée : continuer";
+        badge.hidden = false;
+      }
+    } catch { /* sans incidence : l'enquête reste proposée */ }
+  }
+
+  document.getElementById("ouverture")?.addEventListener("submit", (ev) => {
+    const f = ev.currentTarget as HTMLFormElement;
+    if (cache && !cache.value && !f.querySelector('input[name="lieu"][type="radio"]:checked')) cache.value = "nouveau";
     (document.getElementById("demarrer") as HTMLButtonElement).disabled = true;
     document.getElementById("attente")?.removeAttribute("hidden");
   });
