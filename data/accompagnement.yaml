@@ -152,6 +152,351 @@ portefeuille:
           - "Petits élevages intégrés en polyculture-élevage."
           - "Formations et ateliers ; suivi après l'installation."
 
+# Compétences par étape de développement (reprises du configurateur AMO : 11 étapes, 55 compétences ; chaque compétence
+# rattachée à une sphère : generaliste, sociosphere, technosphere, biosphere) et typologies de projets et de porteurs.
+# Sans tarifs, sans durées, sans noms de clients.
+etapes_projet:
+  intro: 'Un projet de tiers-lieu passe par des étapes, du premier coup de sonde au déploiement. À chaque étape, des compétences précises,
+    mobilisées seulement si elles servent votre projet : certaines tout de suite, d''autres une fois le cap posé ou le financement trouvé.'
+  source: Configurateur AMO de Trois-Tiers (copie du 19/11/2026), sans tarifs ni durées.
+  liste:
+  - id: P0
+    nom: Prélude
+    verbe: Sonder & cadrer
+    resume: Coup de sonde, intentions, inspiration, premières pistes de financement.
+    competences:
+    - nom: Amorce & cadrage
+      contenu: 'Rencontre de lancement, puis atelier de cadrage : choix d''un scénario, axiomes de travail, périmètre d''expérimentation,
+        circuit de validation'
+      livrable: Axiomes de travail validés
+      sphere: generaliste
+    - nom: Coup de sonde des acteurs
+      contenu: Visite et entretiens à deux, questionnaire, cartographie des acteurs (attentes, pouvoir de décision, besoin d'information),
+        rapport à scénarios
+      livrable: Rapport de sonde à scénarios
+      sphere: sociosphere
+    - nom: Benchmark & inspiration
+      contenu: Lieux comparables en Belgique et en Europe, panorama de modèles, visite apprenante
+      livrable: Fiches d'inspiration
+      sphere: generaliste
+    - nom: Veille financements
+      contenu: Repérage des appels, bailleurs, fonds et mécènes accessibles
+      livrable: Fiches subsides, calendrier des appels
+      sphere: technosphere
+    - nom: Recherche & évaluation de lieux
+      contenu: Critères, repérage, visites, grille de comparaison des biens
+      livrable: Shortlist argumentée
+      sphere: technosphere
+  - id: P1
+    nom: Comprendre
+    verbe: Diagnostiquer
+    resume: Axiomes du lieu, territoire, bâti, contraintes, vivant.
+    competences:
+    - nom: Axiomes & raison d'être
+      contenu: Vision, valeurs, imaginaires, curseur de régénération, non-négociables
+      livrable: Manifeste du lieu
+      sphere: generaliste
+    - nom: Analyse territoriale
+      contenu: Besoins, acteurs, flux, complémentarités et manques du territoire
+      livrable: Cartographie commentée
+      sphere: sociosphere
+    - nom: Diagnostic du bâti
+      contenu: Relevé, état, sécurité incendie, énergie, capacités, estimation des travaux par zone
+      livrable: Note technique chiffrée
+      sphere: technosphere
+    - nom: Urbanisme & patrimoine
+      contenu: Plan de secteur, permis, classement, SAR, schéma d'orientation local
+      livrable: Note de contraintes
+      sphere: technosphere
+    - nom: Diagnostic écologique & biorégional
+      contenu: Biodiversité, sols, eau, ressources et acteurs de la biorégion
+      livrable: Relevé et recommandations
+      sphere: biosphere
+  - id: P2
+    nom: Réunir
+    verbe: Mobiliser
+    resume: Parties prenantes, communauté, groupes, appels à porteurs.
+    competences:
+    - nom: Mobilisation des parties prenantes
+      contenu: Plénière fédératrice, atelier multi-acteurs, noyau porteur
+      livrable: Synthèse, noyau identifié
+      sphere: sociosphere
+    - nom: Blocs d'accompagnement de la communauté
+      contenu: 'Par bloc (un trimestre) : 3 réunions en 4 temps (se former, produire, valider, ancrer), sessions de 4 h sur place, coordination'
+      livrable: Méthode, proposition validée, plan d'action
+      sphere: sociosphere
+    - nom: Groupes & engagement
+      contenu: Groupes thématiques, canevas, niveaux d'engagement, accueil des nouveaux
+      livrable: Carte des groupes, membrane
+      sphere: sociosphere
+    - nom: Appel à porteurs de projets
+      contenu: Appel, sélection et contractualisation d'occupants ou de porteurs
+      livrable: Appel, grille, conventions
+      sphere: sociosphere
+  - id: P3
+    nom: Programmer
+    verbe: Programmer
+    resume: Programmation sourcée, hybridation, zonage, faisabilités.
+    competences:
+    - nom: Programmation & hybridation
+      contenu: Activités, imbrications thématiques, allocation des espaces, phasage
+      livrable: Programme sourcé
+      sphere: generaliste
+    - nom: Zonage & plan d'occupation
+      contenu: Schémas d'occupation, circulation, phasage spatial
+      livrable: Plans schématiques
+      sphere: technosphere
+    - nom: Faisabilité d'une activité clé
+      contenu: 'Cuisine collective, hébergement, campus, habitat, atelier : volumes, normes, équipements, RH'
+      livrable: Étude de faisabilité
+      sphere: technosphere
+    - nom: Volet culturel
+      contenu: Projet culturel, résidences, programmation, publics, lien aux opérateurs culturels et aux reconnaissances
+      livrable: Projet culturel
+      sphere: sociosphere
+    - nom: Volet nourricier
+      contenu: 'Système alimentaire : débouchés (cantines, restauration), transformation, logistique, circuits courts, normes sanitaires'
+      livrable: Schéma alimentaire
+      sphere: biosphere
+    - nom: Volet agricole
+      contenu: Accès à la terre, baux, installation de producteur·ices, couveuse, outils partagés, agroécologie
+      livrable: Plan d'installation agricole
+      sphere: biosphere
+    - nom: Volet santé & soin
+      contenu: Offre de soin et de prévention, partenaires de santé, cadre réglementaire, financements dédiés
+      livrable: Programme santé
+      sphere: sociosphere
+    - nom: Volet éducatif & formation
+      contenu: École, campus, formations, publics apprenants, agréments et partenariats académiques
+      livrable: Programme éducatif
+      sphere: sociosphere
+    - nom: Volet numérique
+      contenu: Fablab, espace public numérique, inclusion numérique, équipements, outils et données du lieu
+      livrable: Programme numérique
+      sphere: technosphere
+  - id: P4
+    nom: Modéliser
+    verbe: Modéliser
+    resume: Modèle économique, plan financier, blocs marchands.
+    competences:
+    - nom: Modèle économique
+      contenu: Business Model Canvas, hybridation marchand / non marchand, scénarios
+      livrable: BMC, note de scénarios
+      sphere: technosphere
+    - nom: Plan financier & viabilité
+      contenu: Compte d'exploitation, plan d'investissement, point mort, scénarios sur 5 ans
+      livrable: Plan financier
+      sphere: technosphere
+    - nom: Blocs marchands
+      contenu: 'Résidentiel, hébergement, campus, habitat groupé : marché, revenus, montage'
+      livrable: Rapport et plans financiers
+      sphere: technosphere
+  - id: P5
+    nom: Structurer
+    verbe: Structurer
+    resume: Véhicule juridique, gouvernance, statuts, staff.
+    competences:
+    - nom: Montage juridique & foncier
+      contenu: ASBL, coopérative, CLT, foncière, emphytéose, convention d'occupation
+      livrable: Schéma de montage
+      sphere: technosphere
+    - nom: Gouvernance partagée
+      contenu: Instances, cercles, rôles, décision par consentement, articulation propriétaire / usagers
+      livrable: Carte de la gouvernance
+      sphere: sociosphere
+    - nom: Statuts, charte & mise en structures
+      contenu: Rédaction accompagnée, coordination notaire et comptable
+      livrable: Statuts, ROI, charte
+      sphere: technosphere
+    - nom: Portage humain & recrutement
+      contenu: Organigramme cible, fiches de poste, plan de recrutement, facilitation in situ
+      livrable: Organigramme, fiches de poste
+      sphere: sociosphere
+    - nom: Formation de facilitateur·ices
+      contenu: Parcours de montée en compétences pour l'équipe et la communauté
+      livrable: Parcours de 3 journées
+      sphere: sociosphere
+  - id: P6
+    nom: Financer
+    verbe: Lever des fonds
+    resume: Stratégie, subsides, coopérateurs, investisseurs.
+    competences:
+    - nom: Stratégie de financement
+      contenu: Plan de financement croisé, kit de levée, cibles, calendrier
+      livrable: Stratégie et kit
+      sphere: technosphere
+    - nom: Dossiers de subsides
+      contenu: Montage de dossiers régionaux ou européens (Interreg, Erasmus+, LEADER…)
+      livrable: 1 à 2 dossiers déposés
+      sphere: technosphere
+    - nom: Campagne coopérative
+      contenu: 'Parts coopérateur·ices ou financement participatif : récit, séances, suivi'
+      livrable: Campagne menée
+      sphere: technosphere
+    - nom: Investisseurs, banques & mécénat
+      contenu: Certificats, obligations, prêts, fonds d'investissement, mécènes
+      livrable: Dossier investisseur
+      sphere: technosphere
+  - id: P7
+    nom: Aménager
+    verbe: Aménager
+    resume: Programme architectural, AMO, éco-rénovation, chantiers.
+    competences:
+    - nom: Programme architectural
+      contenu: Cahier des charges architectural et programmatique pour l'auteur de projet
+      livrable: Cahier des charges
+      sphere: technosphere
+    - nom: AMO architecturale
+      contenu: Dialogue avec l'architecte, scénarios d'aménagement, priorisation, permis
+      livrable: Scénarios, arbitrages
+      sphere: technosphere
+    - nom: Éco-rénovation & systèmes
+      contenu: Bio-sourcé, réemploi, eau, chauffe et énergie, low tech
+      livrable: Recommandations techniques
+      sphere: technosphere
+    - nom: Chantiers participatifs
+      contenu: Conception et encadrement de chantiers avec la communauté
+      livrable: Chantiers menés
+      sphere: technosphere
+  - id: P8
+    nom: Activer
+    verbe: Activer
+    resume: Occupation transitoire, récit, numérique, événements, vivant.
+    competences:
+    - nom: Faisabilité de l'occupation transitoire
+      contenu: Relevé des espaces, sécurité, conventions précaires, cadre d'occupation
+      livrable: Note de faisabilité, modèles de conventions
+      sphere: technosphere
+    - nom: Activation de l'occupation transitoire
+      contenu: Sélection des occupants, installation, règlement d'usage, animation du lancement
+      livrable: Lieu occupé
+      sphere: sociosphere
+    - nom: Identité, récit & communication
+      contenu: Mise en récit, naming, charte graphique, site, plan de communication
+      livrable: Identité et supports
+      sphere: sociosphere
+    - nom: Référencement numérique
+      contenu: 'Outil de coopération territoriale (Space2 et ChangeTheGame) : talents, ressources, documentation, capitalisation, pratiques
+        inspirantes'
+      livrable: Fiche du lieu, base partagée
+      sphere: technosphere
+    - nom: Activation territoriale & événements
+      contenu: Portes ouvertes, festival, marché, programmation test
+      livrable: Événements menés
+      sphere: sociosphere
+    - nom: Design des espaces vivants
+      contenu: Agroécologie, forêt comestible, gestion de l'eau, chantiers biodiversité
+      livrable: Design et premiers chantiers
+      sphere: biosphere
+  - id: P9
+    nom: Déployer
+    verbe: Déployer & transmettre
+    resume: Coordination, incubation, supervision, impact.
+    competences:
+    - nom: Coordination déléguée
+      contenu: Pilotage du déploiement en forfait mensuel (base 12 mois)
+      livrable: Feuille de route tenue
+      sphere: generaliste
+    - nom: Incubation & mentorat
+      contenu: Accompagnement des porteurs de projets installés, cadre d'incubation
+      livrable: Cohorte accompagnée
+      sphere: sociosphere
+    - nom: Supervision de la structure
+      contenu: Suivi trimestriel des instances, de la gestion et de l'équipe (1 an)
+      livrable: Bilans trimestriels
+      sphere: generaliste
+    - nom: Médiation & régulation
+      contenu: Traitement des tensions, médiation, à la demande
+      livrable: Interventions ponctuelles
+      sphere: sociosphere
+    - nom: Impact & capitalisation
+      contenu: Suivi d'impact annuel sur la grille posée dès l'amorce, mise en récit pour les partenaires
+      livrable: Rapport d'impact
+      sphere: generaliste
+    - nom: Mise en réseau tiers-lieux
+      contenu: Visites apprenantes, pairs, formations et communauté Trois-Tiers
+      livrable: Visites et échanges
+      sphere: sociosphere
+  - id: PT
+    nom: Transversal
+    verbe: Accompagner dans la durée
+    resume: Mentorat et coaching du porteur, pilotage et qualité, évaluation.
+    competences:
+    - nom: Mentorat du référent & coaching du porteur
+      contenu: Préparation et débrief de chaque session avec la personne référente, coaching du porteur ou du noyau fondateur (posture,
+        arbitrages, moments clés)
+      livrable: Méthode de pilotage autonome
+      sphere: sociosphere
+    - nom: Passation du référent
+      contenu: Mentorat de reprise en cas de changement de personne référente (6 h)
+      livrable: Reprise outillée
+      sphere: sociosphere
+    - nom: Pilotage & qualité
+      contenu: Comité de pilotage de fin de bloc, supervision de l'animation, coaching collectif des référent·es
+      livrable: Relecture et cap ajusté à chaque bloc
+      sphere: generaliste
+    - nom: Grille d'évaluation & point zéro
+      contenu: Axes et indicateurs co-construits, point zéro au coup de sonde, mise à jour à chaque comité
+      livrable: Grille et tableau de bord
+      sphere: generaliste
+pour_qui:
+  intro: 'Communes, fondations, associations, collectifs citoyens, propriétaires : chaque projet de tiers-lieu part d''une situation
+    différente. L''accompagnement s''adapte à qui porte le projet, au lieu, à sa maturité et à ses vocations.'
+  porteurs:
+    titre: Qui porte le projet
+    liste:
+    - Propriétaire individuel
+    - Collectif citoyen
+    - Coopérative ou ASBL
+    - Institution publique (commune, CPAS, intercommunale…)
+    - Fondation ou acteur philanthropique
+    - Promoteur ou investisseur
+  lieux:
+    titre: Le lieu
+    liste:
+    - Pas encore de lieu (recherche et évaluation de biens)
+    - Terrain ou foncier agricole
+    - Bâti vacant à rénover
+    - Bâti en usage partiel
+    - Bâti rénové, déjà en usage
+    precision: De moins de 500 m² à plus de 5 000 m², d'un bâtiment à un ensemble de plusieurs bâtiments, en milieu rural, périurbain
+      ou urbain.
+  maturite:
+    titre: Où en est le projet
+    liste:
+    - Une idée, une intention
+    - Un collectif déjà formé
+    - Un lieu déjà actif, à consolider ou repositionner
+  vocations:
+    titre: Ses vocations
+    liste:
+    - Culturelle et citoyenne
+    - Nourricière et alimentaire
+    - Agricole, accès à la terre
+    - Habitat
+    - Économique et entrepreneuriale
+    - Sociale et d'inclusion
+    - Tourisme et accueil
+    - Santé et soin
+    - Éducation et formation
+    - Numérique
+  situations:
+    titre: Des situations typiques
+    liste:
+    - Une commune qui fait naître un tiers-lieu dans un bâtiment communal, avec un accompagnement centré sur la communauté et la gouvernance.
+    - Une commune qui réhabilite une friche et crée une coopérative pour la porter.
+    - Une fondation propriétaire d'un grand domaine rural, aux vocations multiples (agricole, nourricière, habitat, accueil, culture).
+    - Une association propriétaire dont des bâtiments se libèrent, à réaffecter à l'habitat, au social, à l'économie ou à l'éducation.
+    - Un collectif citoyen sans lieu, aux moyens limités, qui cherche son bâtiment et structure son projet.
+    - Un propriétaire individuel avec un bâti à rénover et un projet d'habitat ou d'activité.
+    - Un lieu culturel ou social déjà actif, à consolider ou à repositionner.
+  formats:
+    titre: Trois formats d'intervention
+    liste:
+    - L'accompagnement complet (AMO), de la première rencontre au déploiement.
+    - L'accompagnement de la communauté et de la gouvernance, par blocs d'un trimestre (de 6 mois à 2 ans).
+    - 'Une étude ciblée : diagnostic, programmation, modèle économique, montage juridique ou stratégie de financement.'
+
 accompagnants:
 - nom: Adrien Basiliades
   role: Chargé de projet, occupation temporaire et urbanisme transitoire

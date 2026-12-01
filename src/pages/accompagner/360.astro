@@ -3,7 +3,11 @@ import Base from "../../layouts/Base.astro";
 import { chargerAccompagnement } from "../../lib/accompagnement";
 
 // Accompagner › Le 360° : les trois sphères et le portefeuille d'accompagnement (ancienne page « Champs d'intervention »).
-const { spheres, portefeuille } = chargerAccompagnement();
+const { spheres, portefeuille, etapes_projet: etapes, pour_qui: pourQui } = chargerAccompagnement();
+const NOM_SPHERE: Record<string, string> = { generaliste: "Généraliste", sociosphere: "Sociosphère", technosphere: "Technosphère", biosphere: "Biosphère" };
+// Numéro affiché de chaque étape (P0 → 0 … P9 → 9 ; transversal → ∞).
+const numero = (id: string) => (id === "PT" ? "∞" : id.slice(1));
+const total = etapes.liste.reduce((n, e) => n + e.competences.length, 0);
 const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosphere: "var(--porter)", biosphere: "var(--lier)", generaliste: "var(--encre)" };
 ---
 <Base titre="Le 360°" description="Sociosphère, technosphère, biosphère : le portefeuille d'accompagnement des tiers-lieux de Trois-Tiers.">
@@ -24,6 +28,37 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
     </div>
   </section>
 
+  <section class="bloc" id="etapes">
+    <h2>Nos compétences, étape par étape</h2>
+    <p class="doux">{etapes.intro} {total} compétences, chacune rattachée à sa sphère.</p>
+    <div class="filtres-sphere" role="group" aria-label="Filtrer par sphère" hidden>
+      <button type="button" class="puce on" data-sphere="">Toutes</button>
+      {Object.entries(NOM_SPHERE).map(([id, nom]) => <button type="button" class="puce" data-sphere={id} style={`--c:${couleur[id]}`}><i></i>{nom}</button>)}
+    </div>
+    <ol class="frise">
+      {etapes.liste.map((e, i) => (
+        <li class="etape" data-etape={e.id}>
+          <details open={i === 0}>
+            <summary>
+              <span class="num" aria-hidden="true">{numero(e.id)}</span>
+              <span class="tete"><strong>{e.nom}</strong> <span class="verbe">{e.verbe}</span><span class="resume">{e.resume}</span></span>
+              <span class="compte">{e.competences.length}</span>
+            </summary>
+            <ul class="competences">
+              {e.competences.map((c) => (
+                <li data-sphere={c.sphere} style={`--c:${couleur[c.sphere]}`}>
+                  <p class="nom"><i aria-hidden="true"></i>{c.nom} <span class="sph">{NOM_SPHERE[c.sphere]}</span></p>
+                  <p class="doux">{c.contenu}</p>
+                  <p class="livrable">Livrable : {c.livrable}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      ))}
+    </ol>
+  </section>
+
   <section class="bloc">
     <h2>Notre portefeuille d'accompagnement</h2>
     <p class="doux">Les compétences disponibles chez les partenaires principaux de l'offre et dans le réseau. Leur complémentarité permet de répondre aux besoins identifiés dans chaque sphère avec les équipes accompagnées.</p>
@@ -41,6 +76,30 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
         </div>
       </details>
     ))}
+  </section>
+
+  <section class="bloc" id="pour-qui">
+    <h2>Pour qui intervenons-nous ?</h2>
+    <p class="lead">{pourQui.intro}</p>
+    <div class="t2">
+      {[pourQui.porteurs, pourQui.lieux, pourQui.maturite, pourQui.vocations].map((t) => (
+        <div class="cellule">
+          <h3>{t.titre}</h3>
+          <ul class="pastilles">{t.liste.map((x) => <li>{x}</li>)}</ul>
+          {t.precision && <p class="doux">{t.precision}</p>}
+        </div>
+      ))}
+    </div>
+    <div class="t2">
+      <div class="panneau">
+        <h3>{pourQui.situations.titre}</h3>
+        <ul class="simple">{pourQui.situations.liste.map((x) => <li>{x}</li>)}</ul>
+      </div>
+      <div class="panneau">
+        <h3>{pourQui.formats.titre}</h3>
+        <ul class="simple">{pourQui.formats.liste.map((x) => <li>{x}</li>)}</ul>
+      </div>
+    </div>
     <div class="rangee">
       <a class="bouton" href="/accompagner/sur-mesure">Comment se passe un accompagnement</a>
       <a class="bouton creux" href="/accompagner/accompagnants">Les accompagnant·es</a>
@@ -49,6 +108,34 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
 </Base>
 
 <style>
+  /* Frise des étapes */
+  .frise { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .etape details { background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: var(--ombre); }
+  .etape summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 18px; }
+  .etape summary::-webkit-details-marker { display: none; }
+  .etape .num { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-doux); color: var(--accent); font: 700 1.1rem var(--titre); }
+  .etape .tete { display: grid; gap: 2px; }
+  .etape .tete strong { font-family: var(--titre); font-size: 1.1rem; }
+  .etape .verbe { color: var(--accent); font-weight: 600; font-size: .9rem; }
+  .etape .resume { color: var(--doux); font-size: .95rem; }
+  .etape .compte { font-size: .85rem; color: var(--doux); background: var(--discret); border-radius: 999px; padding: 2px 10px; }
+  .etape details[open] summary { border-bottom: 1px solid var(--trait); }
+  .competences { list-style: none; margin: 0; padding: 16px 18px 18px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+  .competences li { display: grid; gap: 4px; align-content: start; padding-left: 12px; border-left: 3px solid var(--c); }
+  .competences .nom { font-weight: 600; }
+  .competences .nom i { display: none; }
+  .competences .sph { font-size: .75rem; font-weight: 600; color: var(--c); white-space: nowrap; margin-left: 4px; }
+  .competences .livrable { font-size: .9rem; }
+  .competences li[hidden] { display: none; }
+  .filtres-sphere { display: flex; flex-wrap: wrap; gap: 8px; }
+  .puce { min-height: 36px; padding: 6px 14px; border-radius: 999px; background: var(--surface); color: var(--encre); border: 1px solid var(--trait); font-weight: 500; font-size: .92rem; }
+  .puce i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .puce.on { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+  .puce:hover { filter: none; box-shadow: none; }
+  /* Pour qui */
+  .pastilles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .pastilles li { background: var(--discret); border: 1px solid var(--trait); border-radius: 999px; padding: 4px 12px; font-size: .93rem; }
+  @media (max-width: 620px) { .etape summary { grid-template-columns: 40px minmax(0, 1fr); } .etape .compte { display: none; } }
   .sphere { --tiers: var(--c) !important; text-decoration: none; color: var(--encre); }
   .sphere h3 { color: var(--c); }
   .volet { border-top: 3px solid var(--c); padding-top: 10px; }
@@ -60,3 +147,26 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
   .volet h4 { margin: 10px 0 6px; }
   .volet .t2 { margin-bottom: 18px; }
 </style>
+
+<script>
+  // Filtre par sphère (sans JavaScript : tout reste affiché).
+  const barre = document.querySelector<HTMLElement>(".filtres-sphere");
+  if (barre) {
+    barre.hidden = false;
+    barre.addEventListener("click", (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-sphere]");
+      if (!b) return;
+      const s = b.dataset.sphere ?? "";
+      barre.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      document.querySelectorAll<HTMLElement>(".competences li").forEach((li) => { li.hidden = !!s && li.dataset.sphere !== s; });
+      document.querySelectorAll<HTMLElement>(".frise .etape").forEach((et) => {
+        const visibles = et.querySelectorAll(".competences li:not([hidden])").length;
+        et.hidden = visibles === 0;
+        const d = et.querySelector("details");
+        if (d && s) d.open = true;
+        const compte = et.querySelector(".compte");
+        if (compte) compte.textContent = String(visibles);
+      });
+    });
+  }
+</script>

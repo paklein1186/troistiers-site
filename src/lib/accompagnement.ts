@@ -12,10 +12,15 @@ export interface Accompagnant { nom: string; role?: string; bio: string; photo?:
 export interface Volet { titre: string; points: string[] }
 export interface Portefeuille { titre: string; sphere: string; texte: string; volets: Volet[] }
 export interface Sphere { id: string; titre: string; texte: string }
+export interface Competence { nom: string; contenu: string; livrable: string; sphere: "generaliste" | "sociosphere" | "technosphere" | "biosphere" }
+export interface EtapeProjet { id: string; nom: string; verbe: string; resume: string; competences: Competence[] }
+export interface Typologie { titre: string; liste: string[]; precision?: string }
 export interface Accompagnement {
   sur_mesure: { pourquoi: string; etapes: string[]; formes: string[]; approche: string; wallonie: string };
   spheres: { intro: string; liste: Sphere[] };
   portefeuille: Portefeuille[];
+  etapes_projet: { intro: string; source: string; liste: EtapeProjet[] };
+  pour_qui: { intro: string; porteurs: Typologie; lieux: Typologie; maturite: Typologie; vocations: Typologie; situations: Typologie; formats: Typologie };
   accompagnants: Accompagnant[];
 }
 
