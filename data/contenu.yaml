@@ -111,8 +111,10 @@ projets:
 
 contact:
   email: hello@troistiers.space   # adresse générale de l'ancien site
-  adresse: a_completer
-  reseaux: a_completer      # WhatsApp, LinkedIn, Facebook, Instagram, Substack
+  adresse: "32 rue Léopold, 5500 Dinant"
+  numero_entreprise: "BE 1005.956.910"   # numéro d'entreprise (BCE) et de TVA
+  whatsapp: "https://chat.whatsapp.com/KCYAO5zLAsy5c0ntrQGpLC"   # communauté WhatsApp (QR code : public/contact/whatsapp-qr.png)
+  reseaux: a_completer      # LinkedIn, Facebook, Instagram, Substack
   # équipe et organe d'administration : voir equipe.yaml (page /association)
   partenaires_financiers: a_completer
 

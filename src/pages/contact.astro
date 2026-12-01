@@ -24,6 +24,7 @@ if (etat instanceof Response) return etat;
       <h3>Par e-mail</h3>
       <p>Adresse : {manque(email) ? <AFaire quoi="adresse e-mail à compléter" /> : <a href={`mailto:${email}`}>{email}</a>}</p>
       <p>Siège : <AFaire v={k.contact.adresse} quoi="adresse postale à compléter" /></p>
+      {!manque(k.contact.numero_entreprise) && <p class="doux">Trois-Tiers asbl · numéro d'entreprise et TVA : {k.contact.numero_entreprise}</p>}
       <p class="doux">Précisez votre situation (projet, lieu, territoire, organisation) pour être orienté vers la bonne personne.</p>
     </div>
     <div class="panneau">
@@ -32,9 +33,17 @@ if (etat instanceof Response) return etat;
       <div class="rangee"><a class="bouton" href="/adherer">Voir les formules et adhérer</a></div>
     </div>
     <div class="panneau">
-      <h3>Nous suivre</h3>
-      <p>Communauté WhatsApp, LinkedIn, Facebook, Instagram et Substack.</p>
-      <p><AFaire v={k.contact.reseaux} quoi="liens à ajouter" /></p>
+      <h3>Rejoindre la communauté WhatsApp</h3>
+      {manque(k.contact.whatsapp) ? <p><AFaire quoi="lien à ajouter" /></p> : (
+        <div class="whatsapp">
+          <img src="/contact/whatsapp-qr.png" width="132" height="132" alt="QR code de la communauté WhatsApp de Trois-Tiers" />
+          <div>
+            <p>Les nouvelles du réseau, les rendez-vous et les échanges entre lieux. Scannez le code avec votre téléphone, ou :</p>
+            <p><a class="bouton creux" href={k.contact.whatsapp} rel="noopener">Rejoindre le groupe</a></p>
+          </div>
+        </div>
+      )}
+      <p class="doux">LinkedIn, Facebook, Instagram et Substack : <AFaire v={k.contact.reseaux} quoi="liens à ajouter" /></p>
     </div>
     <div class="panneau">
       <h3>Présenter votre lieu</h3>
@@ -44,3 +53,9 @@ if (etat instanceof Response) return etat;
   </div>
   </section>
 </Base>
+
+<style>
+  .whatsapp { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; }
+  .whatsapp img { width: 132px; height: 132px; border-radius: 10px; background: #fff; padding: 6px; border: 1px solid var(--trait); }
+  @media (max-width: 480px) { .whatsapp { grid-template-columns: minmax(0, 1fr); } }
+</style>
