@@ -61,6 +61,7 @@ export const RUBRIQUES: Rubrique[] = [
     onglets: [
       { href: "/trois-tiers", libelle: "Mission" },
       { href: "/association", libelle: "Équipe et gouvernance" },
+      { href: "/partenaires", libelle: "Partenaires" },
       { href: "/contact", libelle: "Contact" },
     ],
   },

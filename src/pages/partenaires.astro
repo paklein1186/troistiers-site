@@ -1,0 +1,40 @@
+---
+import Base from "../layouts/Base.astro";
+import { chargerContenu } from "../lib/contenu";
+
+// Trois-Tiers › Partenaires : financements, partenaires territoriaux, réseaux (data/contenu.yaml, liste donnée par PA).
+const p = chargerContenu().partenaires ?? {};
+const groupes = ["financements", "territoriaux", "reseaux"].map((id) => ({ id, ...p[id] })).filter((g) => g.liste?.length);
+---
+<Base titre="Partenaires" description="Les partenaires de Trois-Tiers : ceux qui financent ses actions, ses partenaires territoriaux et les réseaux de tiers-lieux avec lesquels il travaille.">
+  <section class="hero">
+    <p class="surtitre">Trois-Tiers</p>
+    <h1>Nos partenaires</h1>
+    <p class="lead">Trois-Tiers agit avec des institutions, des acteurs de terrain et des réseaux de tiers-lieux, en Belgique et en Europe.</p>
+  </section>
+
+  {groupes.map((g) => (
+    <section class="bloc" id={g.id}>
+      <h2>{g.titre}</h2>
+      <ul class={`partenaires ${g.id}`}>
+        {g.liste!.map((x) => (
+          <li class="cellule">
+            <h3>{x.lien ? <a href={x.lien} rel="noopener">{x.nom}</a> : x.nom}</h3>
+            {x.precision && <p class="doux">{x.precision}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <section class="bloc">
+    <p>Vous souhaitez soutenir les tiers-lieux ou construire un partenariat avec Trois-Tiers ? <a href="/contact">Écrivez-nous</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .partenaires { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .partenaires.financements { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+  .partenaires .cellule { gap: 4px; }
+  .partenaires h3 a { color: inherit; }
+</style>

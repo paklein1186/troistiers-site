@@ -20,6 +20,7 @@ export interface Contenu {
   contact: Record<string, string>;
   liens: Record<string, string>;
   carte?: { pays?: string[] };
+  partenaires?: Record<string, { titre: string; liste: { nom: string; precision?: string; lien?: string }[] }>;
 }
 
 let cache: Contenu | null = null;

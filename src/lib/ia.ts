@@ -47,6 +47,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/actualites/capitalisation": "Les fiches de capitalisation de Trois-Tiers, en libre accès.",
   "/trois-tiers": "La mission, le cap et l'origine de Trois-Tiers.",
   "/association": "L'équipe de Trois-Tiers asbl et comment la rejoindre.",
+  "/partenaires": "Les partenaires de Trois-Tiers : financements (SPW Ruralité, Erasmus+), partenaires territoriaux et réseaux de tiers-lieux.",
   "/contact": "Écrire à Trois-Tiers, demander un premier appel.",
   "/adherer": "Les formules d'adhésion à Trois-Tiers pour les lieux, les personnes et les organisations.",
 };
