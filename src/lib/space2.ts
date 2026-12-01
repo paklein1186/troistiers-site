@@ -449,6 +449,32 @@ export const ROLES_ENTRETIEN: Record<string, string> = {
   usager: "Usager régulier",
   autre: "Autre",
 };
+/** Enquête proposée à l'ouverture d'un entretien (space2#14) ; pour un lieu : déjà entamée et sa progression. */
+export interface EnqueteEntretien {
+  code: string; titre: string; contexte: string; date_fin: string | null; entamee: boolean;
+  progression: { pourcentage: number; repondus: number; total: number } | null;
+}
+/** Enquêtes actives ; si Space2 n'a pas encore la route (avant space2#14), repli sur /campagnes (sans « déjà entamée »). */
+export async function enquetesEntretien(jeton: string, lieuId?: string): Promise<EnqueteEntretien[]> {
+  try {
+    return (await appelEntretien<{ campagnes: EnqueteEntretien[] }>(jeton, `/campagnes${lieuId ? `?lieu_id=${encodeURIComponent(lieuId)}` : ""}`)).campagnes;
+  } catch (e) {
+    if (!(e instanceof ErreurEntretien && e.statut === 404)) throw e;
+    const premiere = (t?: string | null) => (t ?? "").split(/(?<=[.!?])\s|\n/)[0].slice(0, 160);
+    return (await chargerEnquetes()).map((c) => ({ code: c.code, titre: c.titre, contexte: premiere(c.description), date_fin: c.date_fin ?? null, entamee: false, progression: null }));
+  }
+}
+
+/** Source transmise pendant l'entretien : document (base64), lien ou texte collé (space2#14). */
+export type SourceEntretien =
+  | { nature: "document"; fichier_nom: string; fichier_base64: string }
+  | { nature: "lien"; url: string }
+  | { nature: "texte"; texte: string };
+export const transmettreSource = (jeton: string, id: string, source: SourceEntretien) =>
+  appelEntretien<Entretien & { apport: { label: string; resume: string } | null }>(jeton, `/conversations/${encodeURIComponent(id)}/sources`, source);
+export const SOURCE_MAX_OCTETS = 8 * 1024 * 1024;
+export const SOURCE_EXTENSIONS = [".pdf", ".docx", ".txt", ".md"];
+
 export const repondreChoix = (jeton: string, id: string, champ_id: string, valeur: boolean | string | string[] | number) =>
   appelEntretien<Entretien>(jeton, `/conversations/${encodeURIComponent(id)}/choix`, { champ_id, valeur });
 

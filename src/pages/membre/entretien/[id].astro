@@ -5,7 +5,10 @@ import { niveauAcces } from "../../../lib/acces";
 import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import { markdownEnHtml } from "../../../lib/artefacts";
-import { ErreurEntretien, lireEntretien, repondreChoix, repondreEntretien, ROLES_ENTRETIEN, valeurChoix, type Entretien } from "../../../lib/space2";
+import {
+  ErreurEntretien, lireEntretien, repondreChoix, repondreEntretien, ROLES_ENTRETIEN, SOURCE_EXTENSIONS, SOURCE_MAX_OCTETS,
+  transmettreSource, valeurChoix, type Entretien, type SourceEntretien,
+} from "../../../lib/space2";
 
 // Conversation d'entretien : l'historique (relu chez Space2), et la réponse de la personne.
 const u = Astro.locals.utilisateur;
@@ -20,12 +23,57 @@ garderJetons(Astro.cookies, jetons);
 let message = "";
 let brouillon = "";
 let e: Entretien | null = null;
+// Récapitulatif de la dernière source transmise (montré une fois, comme l'application Space2).
+let apport: { label: string; resume: string } | null = null;
+try {
+  const brut = Astro.cookies.get("tt_apport")?.value;
+  if (brut) { apport = JSON.parse(brut); Astro.cookies.delete("tt_apport", { path: ici }); }
+} catch { apport = null; }
+let sourceVide = Astro.url.searchParams.get("source") === "vide";
 
 if (Astro.request.method === "POST") {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const form = await Astro.request.formData();
   const champ = String(form.get("champ_id") ?? "");
+  const nature = String(form.get("nature") ?? "");
+  if (nature) {
+    // Source transmise (document, lien, texte collé) : Space2 l'analyse, en tire l'essentiel et le remet à l'assistant.
+    let source: SourceEntretien | null = null;
+    if (nature === "document") {
+      const fichier = form.get("fichier");
+      const nom = fichier instanceof File ? fichier.name.slice(0, 200) : "";
+      const ext = nom.includes(".") ? `.${nom.split(".").pop()!.toLowerCase()}` : "";
+      if (!(fichier instanceof File) || fichier.size === 0) message = "Choisissez un fichier.";
+      else if (!SOURCE_EXTENSIONS.includes(ext)) message = "Formats acceptés : PDF, Word (docx), texte (txt, md).";
+      else if (fichier.size > SOURCE_MAX_OCTETS) message = "Fichier trop lourd : 8 Mo au plus.";
+      else source = { nature: "document", fichier_nom: nom, fichier_base64: Buffer.from(await fichier.arrayBuffer()).toString("base64") };
+    } else if (nature === "lien") {
+      const url = String(form.get("url") ?? "").trim().slice(0, 2000);
+      if (!/^https?:\/\/\S+$/i.test(url)) message = "Indiquez une adresse qui commence par https://";
+      else source = { nature: "lien", url };
+    } else if (nature === "texte") {
+      const texte = String(form.get("texte_source") ?? "").trim().slice(0, 50_000);
+      if (!texte) message = "Collez un texte.";
+      else source = { nature: "texte", texte };
+    }
+    if (source) {
+      try {
+        const r = await transmettreSource(jetons.acces, id, source);
+        if (!r.apport) return Astro.redirect(`${ici}?source=vide#sources`, 303);
+        Astro.cookies.set("tt_apport", JSON.stringify({ label: r.apport.label.slice(0, 300), resume: r.apport.resume.slice(0, 1500) }),
+          { path: ici, httpOnly: true, sameSite: "lax", secure: Astro.url.protocol === "https:", maxAge: 120 });
+        return Astro.redirect(`${ici}#fin`, 303);
+      } catch (err) {
+        console.error("Entretien (source) :", err);
+        const s = err instanceof ErreurEntretien ? err.statut : 0;
+        const detail = err instanceof ErreurEntretien ? (err.message.match(/\((.*)\)$/)?.[1] ?? "") : "";
+        message = s === 400 ? `Cette source n'a pas pu être lue${detail ? ` : ${detail}` : "."}`
+          : s === 429 ? "Beaucoup de demandes en même temps : réessayez dans une minute."
+          : "La source n'a pas pu être transmise. Réessayez dans un instant.";
+      }
+    }
+  }
   if (champ) {
     // Réponse rapide (cases, boutons, échelle) : Space2 vérifie la question et ses options.
     const type = String(form.get("type") ?? "") as Parameters<typeof valeurChoix>[0];
@@ -45,7 +93,7 @@ if (Astro.request.method === "POST") {
     }
   }
   brouillon = String(form.get("texte") ?? "").trim().slice(0, 4000);
-  if (!champ && brouillon) {
+  if (!champ && !nature && brouillon) {
     try {
       await repondreEntretien(jetons.acces, id, brouillon);
       return Astro.redirect(`${ici}#fin`, 303);
@@ -91,6 +139,12 @@ try {
           : <p class="bulle personne">{t.texte}</p>)}
         <span id="fin"></span>
       </section>
+      {apport && (
+        <div class="panneau apport" role="status">
+          <p><strong>{apport.label}</strong> : voici ce que l'assistant en a retenu.</p>
+          <div class="doux document" set:html={markdownEnHtml(apport.resume)} />
+        </div>
+      )}
 
       {e.choix_rapide && (() => {
         const q = e.choix_rapide;
@@ -128,11 +182,41 @@ try {
         );
       })()}
 
+      <details class="panneau sources" id="sources" open={sourceVide || undefined}>
+        <summary><strong>Transmettre un document, un lien ou un texte</strong> <span class="doux">: l'assistant en tire ce qui sert à la fiche du lieu</span></summary>
+        {sourceVide && <p class="avertissement" role="status">Rien d'exploitable n'a été trouvé dans cette source.</p>}
+        <div class="onglets-source" role="tablist" aria-label="Type de source">
+          <button type="button" role="tab" aria-selected="true" data-onglet="document">Document</button>
+          <button type="button" role="tab" aria-selected="false" data-onglet="lien">Lien</button>
+          <button type="button" role="tab" aria-selected="false" data-onglet="texte">Texte collé</button>
+        </div>
+        <form method="post" enctype="multipart/form-data" class="source" data-source="document">
+          <input type="hidden" name="nature" value="document" />
+          <label for="fichier">Un document qui présente le lieu (projet, rapport, plaquette…) : PDF, Word, texte, 8 Mo au plus.</label>
+          <input id="fichier" name="fichier" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" required />
+          <div class="rangee"><button type="submit">Transmettre le document</button></div>
+        </form>
+        <form method="post" class="source" data-source="lien">
+          <input type="hidden" name="nature" value="lien" />
+          <label for="url">L'adresse d'une page qui parle du lieu (site, article, page Facebook publique…).</label>
+          <input id="url" name="url" type="url" placeholder="https://" required />
+          <div class="rangee"><button type="submit">Transmettre le lien</button></div>
+        </form>
+        <form method="post" class="source" data-source="texte">
+          <input type="hidden" name="nature" value="texte" />
+          <label for="texte_source">Un texte copié d'ailleurs (description, compte rendu…).</label>
+          <textarea id="texte_source" name="texte_source" rows="5" maxlength="50000" required></textarea>
+          <div class="rangee"><button type="submit">Transmettre le texte</button></div>
+        </form>
+        <p class="doux petit">Rien n'est conservé du fichier lui-même : seul ce que l'assistant en retient rejoint la fiche du lieu. Un PDF scanné (une image) ne peut pas être lu. 10 sources par jour au plus.</p>
+      </details>
+
       <form method="post" class="saisie panneau" id="saisie">
         <label for="texte" class="doux">Votre réponse</label>
         <textarea id="texte" name="texte" rows="4" maxlength="4000" required placeholder="Répondez avec vos mots…">{brouillon}</textarea>
         <div class="rangee">
           <button type="submit" id="envoyer">Envoyer</button>
+          <button type="button" class="bouton creux" id="dicter" hidden aria-pressed="false" title="La dictée utilise la reconnaissance vocale de votre navigateur">🎙 Dicter</button>
           <span class="doux" id="attente" hidden>L'assistant note votre réponse et prépare la suite…</span>
           <a class="doux" href="/membre#nourrir" style="margin-left:auto">Arrêter pour l'instant</a>
         </div>
@@ -161,6 +245,18 @@ try {
   .progression > span { display: block; height: 8px; border-radius: 4px; background: var(--relier); }
   .progression { background: linear-gradient(var(--trait), var(--trait)) 0 0 / 100% 8px no-repeat; border-radius: 4px; }
   .progression p { margin: 6px 0 0; font-size: .9rem; }
+  .petit { font-size: .88rem; }
+  .apport { margin-top: 14px; border-left: 4px solid var(--relier); }
+  .sources { margin-top: 20px; display: grid; gap: 12px; }
+  .sources summary { cursor: pointer; }
+  .sources[open] summary { margin-bottom: 8px; }
+  .onglets-source { display: flex; gap: 2px; width: fit-content; padding: 4px; background: var(--discret); border: 1px solid var(--trait); border-radius: 12px; }
+  .onglets-source button { min-height: 36px; padding: 6px 14px; border-radius: 9px; border: 0; background: transparent; color: var(--doux); font-weight: 500; }
+  .onglets-source button[aria-selected="true"] { background: var(--surface); color: var(--encre); box-shadow: var(--ombre); font-weight: 600; }
+  .onglets-source button:hover { filter: none; box-shadow: none; }
+  .source { display: grid; gap: 8px; }
+  .source input[type="url"], .source textarea { width: 100%; }
+  #dicter[aria-pressed="true"] { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
 </style>
 
 <script>
@@ -188,6 +284,72 @@ try {
   t?.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing && t.value.trim()) { ev.preventDefault(); f?.requestSubmit(); }
   });
+  // Sources : un formulaire visible à la fois (sans JavaScript, les trois restent affichés).
+  const onglets = [...document.querySelectorAll<HTMLButtonElement>(".onglets-source [data-onglet]")];
+  const montrer = (nom: string) => {
+    onglets.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.onglet === nom)));
+    document.querySelectorAll<HTMLElement>("form.source").forEach((f) => { f.hidden = f.dataset.source !== nom; });
+  };
+  if (onglets.length) { montrer("document"); onglets.forEach((b) => b.addEventListener("click", () => montrer(b.dataset.onglet!))); }
+  document.querySelectorAll<HTMLFormElement>("form.source").forEach((f) => f.addEventListener("submit", (ev) => {
+    const fichier = f.querySelector<HTMLInputElement>('input[type="file"]')?.files?.[0];
+    if (fichier && fichier.size > 8 * 1024 * 1024) { ev.preventDefault(); alert("Fichier trop lourd : 8 Mo au plus."); return; }
+    setTimeout(() => f.querySelectorAll("button").forEach((b) => (b.disabled = true)));
+    const att = document.getElementById("attente");
+    if (att) { att.textContent = "L'assistant lit la source et en tire l'essentiel…"; att.removeAttribute("hidden"); }
+    try { sessionStorage.setItem("tt_entretien_attente", "1"); } catch { /* sans effet */ }
+  }));
+
+  // Dictée vocale (comme l'application Space2) : reconnaissance du navigateur, en français ; bouton caché sinon.
+  type Reco = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void;
+    onresult: ((ev: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+    onend: (() => void) | null; onerror: (() => void) | null };
+  const Reconnaissance = (window as unknown as { SpeechRecognition?: new () => Reco; webkitSpeechRecognition?: new () => Reco }).SpeechRecognition
+    ?? (window as unknown as { webkitSpeechRecognition?: new () => Reco }).webkitSpeechRecognition;
+  const micro = document.getElementById("dicter") as HTMLButtonElement | null;
+  if (Reconnaissance && micro && t) {
+    micro.hidden = false;
+    let reco: Reco | null = null;
+    let base = "";
+    const arreter = () => { reco?.stop(); reco = null; micro.setAttribute("aria-pressed", "false"); micro.textContent = "🎙 Dicter"; };
+    micro.addEventListener("click", () => {
+      if (reco) { arreter(); return; }
+      reco = new Reconnaissance();
+      reco.lang = document.documentElement.lang === "en" ? "en-US" : "fr-FR";
+      reco.continuous = true; reco.interimResults = true;
+      base = t.value ? `${t.value.trimEnd()} ` : "";
+      reco.onresult = (ev) => {
+        let fin = "", provisoire = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          if (r.isFinal) fin += r[0].transcript; else provisoire += r[0].transcript;
+        }
+        t.value = (base + fin + provisoire).slice(0, 4000);
+      };
+      reco.onend = arreter; reco.onerror = arreter;
+      reco.start();
+      micro.setAttribute("aria-pressed", "true"); micro.textContent = "■ Arrêter la dictée";
+    });
+    f?.addEventListener("submit", arreter);
+  }
+
+  // Signal quand la réponse est prête, si l'onglet n'est pas au premier plan (comme l'application Space2).
+  f?.addEventListener("submit", () => { try { sessionStorage.setItem("tt_entretien_attente", "1"); } catch { /* sans effet */ } });
+  document.getElementById("choix")?.addEventListener("submit", () => { try { sessionStorage.setItem("tt_entretien_attente", "1"); } catch { /* sans effet */ } });
+  let attendait = false;
+  try { attendait = sessionStorage.getItem("tt_entretien_attente") === "1"; sessionStorage.removeItem("tt_entretien_attente"); } catch { /* sans effet */ }
+  if (attendait && document.hidden) {
+    const titre = document.title;
+    document.title = `● Réponse prête · ${titre}`;
+    try {
+      const ctx = new AudioContext();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.frequency.value = 880; g.gain.setValueAtTime(0.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.35);
+    } catch { /* le navigateur peut refuser le son sans geste préalable */ }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = titre; }, { once: true });
+  }
+
   document.getElementById("fin")?.scrollIntoView({ block: "end" });
   t?.focus({ preventScroll: true });
 </script>
