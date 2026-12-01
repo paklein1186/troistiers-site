@@ -1,0 +1,53 @@
+# Archive des rendez-vous Tiers à Tiers (/tiers-a-tiers), reprise de l'ancien site le 1er décembre 2026.
+# Ordre de la page : du plus récent au plus ancien (ordre de l'ancien site, inversé).
+# Chaque rencontre : id (adresse /tiers-a-tiers/<id>), titre, invite (facultatif), resume.
+# article: true = texte complet dans data/tiers-a-tiers/<id>.md (Markdown, modifiable sans code).
+# Liens et codes des enregistrements vidéo : jamais publiés ici (ils restent réservés aux participant·es).
+
+presentation: >-
+  Les rendez-vous Tiers à Tiers sont des moments de partage ouverts à toutes et tous. Une fois par mois, en visio,
+  on y explore ensemble un sujet transversal, un enjeu vécu, une question qui traverse nos lieux, ou nos vies.
+  Chaque rencontre fait l'objet d'un article qui reprend les principaux échanges, idées et pistes évoquées.
+
+rencontres:
+  - id: alimentation-durable
+    titre: "Alimentation durable : pour qui, à quelles conditions ?"
+    resume: "L'accessibilité à l'alimentation durable : des enjeux environnementaux, sociaux, économiques et sanitaires qui gagnent en visibilité dans le débat public. Quel rôle pour les tiers-lieux ?"
+    article: true
+  - id: argent
+    titre: "Et si on parlait cash ?"
+    resume: "Comment l'argent influence-t-il nos décisions ? Ce qu'il rend possible, les tensions qu'il révèle, et comment lui trouver une place juste et soutenable dans nos projets."
+    article: false
+  - id: outils-numeriques
+    titre: "Outils numériques et dynamiques citoyennes"
+    resume: "Communication, coordination, documentation, mise en réseau : le numérique occupe de nombreuses pratiques collectives et soulève des questions qui ne font pas consensus."
+    article: false
+  - id: accueil-inconditionnel
+    titre: "Accueil inconditionnel en tiers-lieux ? Inclusivité et sans-abrisme"
+    resume: "Accueillir sans se substituer aux services sociaux, poser des limites sans trahir nos valeurs d'ouverture, préserver la sécurité d'un lieu quand les réalités de la rue s'y invitent."
+    article: true
+  - id: elan-source-conflit
+    titre: "Élan source et gestion de conflit"
+    invite: "Ilona de Haas"
+    resume: "Reconnaître et soutenir l'élan à l'origine d'un projet, l'articuler avec une gouvernance partagée, et trouver la juste posture quand émergent tensions et désaccords."
+    article: true
+  - id: lieux-endormis
+    titre: "Rallumer la vie dans nos lieux endormis"
+    invite: "Xavier Marichal"
+    resume: "Anciennes gares, domaines historiques, fabriques d'église : comment passer d'un site en friche à un lieu vraiment habité par ses usagers ?"
+    article: true
+  - id: jachere
+    titre: "La philosophie de la jachère"
+    invite: "Charlotte Jaquet (Maison Folie, Mons)"
+    resume: "La mise en jachère comme outil de régénération culturelle et citoyenne : un espace-temps de repos et de respiration, où la terre comme les collectifs peuvent se régénérer."
+    article: true
+  - id: enfants
+    titre: "La place des enfants dans nos collectifs et nos tiers-lieux"
+    invite: "Aurélie Manneback"
+    resume: "Quand des familles s'impliquent, quelle place donner aux enfants ? Compétences plutôt que seuils d'âge, liberté et sécurité, ouverture sur le territoire."
+    article: true
+  - id: mesure-impact
+    titre: "La mesure d'impact des tiers-lieux"
+    invite: "Niels Lallemand"
+    resume: "Parce que ce qui ne se mesure pas compte aussi, l'évaluation des tiers-lieux doit embrasser l'invisible autant que le mesurable."
+    article: true

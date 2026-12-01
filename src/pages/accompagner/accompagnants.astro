@@ -1,0 +1,62 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerAccompagnement, initialesNom, photoAccompagnant } from "../../lib/accompagnement";
+
+// Accompagner › Accompagnant·es : le réseau (ancienne page « Accompagnateur·ice·s »), data/accompagnement.yaml.
+const { accompagnants } = chargerAccompagnement();
+const liste = [...accompagnants].sort((a, b) => a.nom.split(" ").at(-1)!.localeCompare(b.nom.split(" ").at(-1)!, "fr"));
+---
+<Base titre="Les accompagnant·es" description="Le réseau d'accompagnant·es des tiers-lieux de Trois-Tiers.">
+  <section class="hero">
+    <p class="surtitre">Accompagner</p>
+    <h1>Le réseau d'accompagnant·es</h1>
+    <p class="lead">Des porteurs de projets expérimentés et des professionnel·les de la gouvernance, du juridique, du financier, de la construction, de la permaculture… réparti·es sur tout le territoire wallon. Trois-Tiers forme avec eux l'équipe la plus à même de soutenir chaque projet.</p>
+    <p class="doux">{liste.length} accompagnant·es · <a href="/accompagner/360">les sphères qu'ils et elles couvrent</a></p>
+  </section>
+
+  <section class="bloc">
+    <ul class="personnes">
+      {liste.map((a) => {
+        const photo = photoAccompagnant(a);
+        return (
+          <li class="personne">
+            <span class="portrait" aria-hidden="true">
+              <span class="initiales">{initialesNom(a.nom)}</span>
+              {photo && <img src={photo} alt="" loading="lazy" width="96" height="96" />}
+            </span>
+            <div class="fiche">
+              <h3>{a.nom}</h3>
+              {a.role && <p class="role">{a.role}</p>}
+              <details>
+                <summary>Parcours</summary>
+                <p>{a.bio}</p>
+              </details>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  <section class="bloc">
+    <p>Vous accompagnez des collectifs et souhaitez rejoindre le réseau ? <a href="/contact">Écrivez-nous</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .personnes { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .personne { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: start; padding-top: 14px; border-top: 3px solid var(--trait); }
+  .personne:nth-child(3n+1) { border-color: var(--lier); }
+  .personne:nth-child(3n+2) { border-color: var(--relier); }
+  .personne:nth-child(3n) { border-color: var(--porter); }
+  .portrait { position: relative; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--accent-doux); display: grid; place-items: center; }
+  .personne:nth-child(3n+1) .portrait { color: var(--lier); }
+  .personne:nth-child(3n+2) .portrait { color: var(--relier); }
+  .personne:nth-child(3n) .portrait { color: var(--porter); }
+  .initiales { font: 700 1.3rem var(--titre); }
+  .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fiche { display: grid; gap: 4px; min-width: 0; }
+  .role { color: var(--doux); }
+  .fiche summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+  .fiche details p { margin-top: 6px; }
+</style>

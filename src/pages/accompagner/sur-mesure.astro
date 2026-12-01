@@ -1,0 +1,55 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerAccompagnement } from "../../lib/accompagnement";
+
+// Accompagner › Sur mesure : repris de la page « Accompagnement sur mesure » de l'ancien site (data/accompagnement.yaml).
+const { sur_mesure: s } = chargerAccompagnement();
+---
+<Base titre="Accompagnement sur mesure" description="Un accompagnement co-construit avec votre équipe, mené par Trois-Tiers et son réseau d'accompagnant·es.">
+  <section class="hero">
+    <p class="surtitre">Accompagner</p>
+    <h1>Un accompagnement sur mesure</h1>
+    <p class="lead">{s.pourquoi}</p>
+  </section>
+
+  <section class="bloc">
+    <h2>Concrètement, cela se passe comment ?</h2>
+    <ol class="etapes">
+      {s.etapes.map((e, i) => <li><span class="num" aria-hidden="true">{i + 1}</span><span>{e}</span></li>)}
+    </ol>
+    <div class="rangee">
+      <a class="bouton" href="/contact">Prendre un premier contact</a>
+      <a class="bouton creux" href="/accompagner/accompagnants">Le réseau d'accompagnant·es</a>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <div class="t2">
+      <div class="cellule">
+        <h3>Des formes variées</h3>
+        <ul class="simple">{s.formes.map((f) => <li>{f}</li>)}</ul>
+      </div>
+      <div class="cellule">
+        <h3>Co-construit, sur mesure et évolutif</h3>
+        <p>{s.approche}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <div class="cellule">
+      <p class="surtitre">Partenaire de la Wallonie</p>
+      <h3>Les 23 tiers-lieux du Plan de relance</h3>
+      <p>{s.wallonie}</p>
+    </div>
+    <p>Les champs couverts par l'accompagnement : <a href="/accompagner/360">le portefeuille 360°</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 72ch; }
+  .etapes li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-doux); color: var(--accent); font: 700 1rem var(--titre); }
+  .etapes li:nth-child(3n+1) .num { color: var(--lier); }
+  .etapes li:nth-child(3n) .num { color: var(--porter); }
+</style>

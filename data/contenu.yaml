@@ -17,7 +17,7 @@ profils_accueil:
     texte: Une idée, un collectif, parfois déjà un bâtiment. La première étape consiste à savoir si le projet tient, pour qui, et avec quel argent.
     directions:
       - { titre: Le parcours d'accompagnement, texte: "De l'amorce au lancement, en dix étapes dont on n'active que l'utile.", lien: /instruments#activateurs }
-      - { titre: Rencontrer des pairs, texte: "D'autres porteurs sont passés par là. Les rendez-vous Tiers à Tiers servent à ça.", lien: /communaute }
+      - { titre: Rencontrer des pairs, texte: "D'autres porteurs sont passés par là. Les rendez-vous Tiers à Tiers servent à ça.", lien: /tiers-a-tiers }
       - { titre: Financer et sécuriser, texte: "Subsides, coopérateurs, foncière : les pistes pour votre montage.", lien: /instruments#fonds }
     action: { texte: Démarrer mon projet, lien: /accompagner }
   - id: lieu

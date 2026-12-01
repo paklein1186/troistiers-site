@@ -1,0 +1,60 @@
+/**
+ * Contenus repris de l'ancien site (étape 4 de l'audit du 1er décembre 2026) : offre d'accompagnement, portefeuille 360°,
+ * réseau des accompagnant·es (data/accompagnement.yaml) et archive des rendez-vous Tiers à Tiers (data/tiers-a-tiers.yaml
+ * + data/tiers-a-tiers/<id>.md). Modifiables sans toucher au code.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parse } from "yaml";
+import { markdownEnHtml } from "./artefacts";
+
+export interface Accompagnant { nom: string; role?: string; bio: string; photo?: string }
+export interface Volet { titre: string; points: string[] }
+export interface Portefeuille { titre: string; sphere: string; texte: string; volets: Volet[] }
+export interface Sphere { id: string; titre: string; texte: string }
+export interface Accompagnement {
+  sur_mesure: { pourquoi: string; etapes: string[]; formes: string[]; approche: string; wallonie: string };
+  spheres: { intro: string; liste: Sphere[] };
+  portefeuille: Portefeuille[];
+  accompagnants: Accompagnant[];
+}
+
+export interface Rencontre { id: string; titre: string; invite?: string; resume: string; article?: boolean }
+export interface TiersATiers { presentation: string; rencontres: Rencontre[] }
+
+const racine = () => process.cwd();
+
+export function chargerAccompagnement(chemin = resolve(racine(), "data/accompagnement.yaml")): Accompagnement {
+  return parse(readFileSync(chemin, "utf8")) as Accompagnement;
+}
+
+export function chargerTiersATiers(chemin = resolve(racine(), "data/tiers-a-tiers.yaml")): TiersATiers {
+  return parse(readFileSync(chemin, "utf8")) as TiersATiers;
+}
+
+export const ID_RENCONTRE = /^[a-z0-9-]{2,60}$/;
+
+/** Texte complet d'une rencontre, en HTML (HTML brut échappé, liens filtrés), ou null s'il n'y a pas d'article. */
+export function articleRencontre(id: string, dossier = resolve(racine(), "data/tiers-a-tiers")): string | null {
+  if (!ID_RENCONTRE.test(id)) return null;
+  const fichier = resolve(dossier, `${id}.md`);
+  if (!existsSync(fichier)) return null;
+  return markdownEnHtml(readFileSync(fichier, "utf8"));
+}
+
+const sansAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/** « Adrien 'Monkey' Delval » → « AD » : première lettre du premier et du dernier mot. */
+export function initialesNom(nom: string): string {
+  const mots = sansAccents(nom).replace(/['‘’"][^'‘’"]*['‘’"]/g, " ").split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "";
+  const a = mots[0].charAt(0);
+  const b = mots.length > 1 ? mots[mots.length - 1].charAt(0) : "";
+  return (a + b).toUpperCase();
+}
+
+/** Photo d'un·e accompagnant·e (public/accompagnants/<fichier>) si le fichier existe, sinon null. */
+export function photoAccompagnant(a: Accompagnant, racines = [resolve(racine(), "public"), resolve(racine(), "dist/client")]): string | null {
+  if (!a.photo || !/^[\w.-]+\.(jpe?g|png|webp)$/i.test(a.photo)) return null;
+  return racines.some((r) => existsSync(resolve(r, "accompagnants", a.photo!))) ? `/accompagnants/${a.photo}` : null;
+}

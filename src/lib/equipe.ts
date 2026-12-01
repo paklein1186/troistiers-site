@@ -9,7 +9,7 @@ import { manque } from "./contenu";
 
 export interface Personne { prenom: string; nom?: string; role?: string; description?: string; photo?: string }
 export interface Bloc { titre: string; texte?: string; publie?: boolean; personnes: Personne[] }
-export interface Equipe { equipe?: Bloc; organe_administration?: Bloc }
+export interface Equipe { equipe?: Bloc; contributions?: Bloc; organe_administration?: Bloc }
 
 export function chargerEquipe(chemin = resolve(process.cwd(), "equipe.yaml")): Equipe {
   return (parse(readFileSync(chemin, "utf8")) ?? {}) as Equipe;
@@ -17,7 +17,7 @@ export function chargerEquipe(chemin = resolve(process.cwd(), "equipe.yaml")): E
 
 /** Blocs à afficher, dans l'ordre de la page : seulement ceux marqués « publie: true ». */
 export function blocsPublies(e: Equipe): Bloc[] {
-  return [e.equipe, e.organe_administration].filter((b): b is Bloc => !!b && b.publie === true && Array.isArray(b.personnes));
+  return [e.equipe, e.contributions, e.organe_administration].filter((b): b is Bloc => !!b && b.publie === true && Array.isArray(b.personnes));
 }
 
 const sansAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");

@@ -51,7 +51,8 @@ describe("contenu éditorial", () => {
     const liens = k.profils_accueil.flatMap((p) => [...p.directions.map((d) => d.lien), p.action.lien]).filter((l) => l.startsWith("/"));
     for (const l of liens) {
       const page = l.split(/[?#]/)[0].replace(/^\//, "") || "index";
-      expect(existsSync(resolve(process.cwd(), `src/pages/${page}.astro`)), l).toBe(true);
+      const existe = existsSync(resolve(process.cwd(), `src/pages/${page}.astro`)) || existsSync(resolve(process.cwd(), `src/pages/${page}/index.astro`));
+      expect(existe, l).toBe(true);
     }
   });
   it("les projets ont une nature connue", () => {

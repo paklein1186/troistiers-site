@@ -1,0 +1,43 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerTiersATiers } from "../../lib/accompagnement";
+
+// Apprendre › Tiers à Tiers : l'archive des rencontres, reprise de l'ancien site (data/tiers-a-tiers.yaml).
+const { presentation, rencontres } = chargerTiersATiers();
+---
+<Base titre="Tiers à Tiers" description="Les rendez-vous mensuels Tiers à Tiers et leurs articles.">
+  <section class="hero">
+    <p class="surtitre">Apprendre</p>
+    <h1>Les rendez-vous Tiers à Tiers</h1>
+    <p class="lead">{presentation}</p>
+    <div class="rangee">
+      <a class="bouton" href="/agenda">Les prochains rendez-vous</a>
+      <a class="bouton creux" href="/contact">Proposer un thème</a>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Les rencontres passées</h2>
+    <div class="t3">
+      {rencontres.map((r) => (
+        <article class="cellule rencontre">
+          <h3>{r.article ? <a href={`/tiers-a-tiers/${r.id}`}>{r.titre}</a> : r.titre}</h3>
+          {r.invite && <p class="surtitre">Avec {r.invite}</p>}
+          <p>{r.resume}</p>
+          {r.article ? <a class="lire" href={`/tiers-a-tiers/${r.id}`}>Lire l'article</a> : <p class="doux">Article à venir.</p>}
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="bloc">
+    <p>Un thème, une personne ressource, une envie de creuser ensemble : c'est tout ce qu'il faut pour ouvrir un prochain Tiers à Tiers. <a href="/contact">Écrivez à l'équipe</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .rencontre { display: grid; gap: 8px; align-content: start; }
+  .rencontre h3 a { color: inherit; text-decoration: none; }
+  .rencontre h3 a:hover { text-decoration: underline; }
+  .lire { font-weight: 600; }
+</style>
