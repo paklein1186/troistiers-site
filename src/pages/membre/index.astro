@@ -9,6 +9,8 @@ import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
 import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
+import { oppActive } from "../../lib/actualites";
+import { opportunitesVisibles } from "../../lib/base";
 import VignettesProjets from "../../components/VignettesProjets.astro";
 
 const u = Astro.locals.utilisateur;
@@ -66,6 +68,7 @@ let aExaminer = 0;
 let aClasser = 0;
 let enSalle = 0;
 let tachesOuvertes: number | null = null;
+let appels = 0;
 let projets: ProjetVu[] = [];
 let libellesEtapes: Record<string, string> = {};
 let erreurProjets = false;
@@ -81,6 +84,9 @@ if (onglet === "projets") {
     console.error("Base Trois-Tiers (liste) :", e);
     erreurProjets = true;
   }
+}
+if (onglet === "accueil" && oppActive()) {
+  appels = await opportunitesVisibles(acteur).then((o) => (o.acces ? o.liste.length : 0)).catch(() => 0);
 }
 if (acteur && (onglet === "projets" || onglet === "accueil")) {
   [aExaminer, aClasser, enSalle, tachesOuvertes] = await Promise.all([
@@ -154,6 +160,12 @@ const profilMaj = Astro.url.searchParams.get("profil");
               <span>{aClasser > 1 ? "quêtes" : "quête"} ChangeTheGame à classer</span>
             </a>
           )}
+          {appels > 0 && (
+            <a class="cellule tuile" href="/actualites/opportunites">
+              <span class="nombre">{appels}</span>
+              <span>{appels > 1 ? "appels et opportunités ouverts" : "appel ou opportunité ouvert"}</span>
+            </a>
+          )}
           {codes.length > 0 && (
             <a class="cellule tuile" href="/membre?onglet=compte#codes">
               <span class="nombre">{nbLibres}</span>
@@ -161,7 +173,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
             </a>
           )}
         </div>
-        {tachesOuvertes === null && aExaminer + enSalle + aClasser + codes.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+        {tachesOuvertes === null && aExaminer + enSalle + aClasser + codes.length + appels === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
 
       <section class="panneau-onglet" aria-labelledby="titre-acces">

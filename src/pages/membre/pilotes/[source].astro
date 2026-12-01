@@ -11,6 +11,7 @@ import "../../../styles/pilote-artefact.css";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
+import { importerComSiActif } from "../../../lib/actualites";
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import { etatSynchroPilote, synchroniserDepuisFichier } from "../../../lib/synchro-pilote";
@@ -58,6 +59,7 @@ if (envoi) {
         const avecTitre = donnees as { titre?: string };
         avecTitre.titre ??= source === "pilote-33" ? "Pilote 3/3" : `Pilote ${source}`;
         bilan = await importerPiloteMissions(source, avecTitre, acteur);
+        await importerComSiActif(source, avecTitre, acteur);
       } else if (!message) message = "Ce fichier ne ressemble pas à l'export du Pilote (« Exporter tout (JSON) »).";
     }
   } catch (e) {

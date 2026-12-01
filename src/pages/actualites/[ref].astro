@@ -1,0 +1,37 @@
+---
+import Base from "../../layouts/Base.astro";
+import { comActive, dateCourte, lecteur, LIGNES } from "../../lib/actualites";
+import { communicationsVisibles } from "../../lib/base";
+
+// Une nouvelle du réseau, en entier (seulement si la personne a le droit de la voir).
+const u = Astro.locals.utilisateur;
+const ref = Astro.params.ref ?? "";
+if (!comActive() || !/^[\w.:~-]{1,80}$/.test(ref)) return new Response("Page introuvable", { status: 404 });
+let c;
+try {
+  c = (await communicationsVisibles(await lecteur(Astro.cookies, !!u), 100)).find((x) => x.ref === ref);
+} catch (e) {
+  console.error("Actualité :", e);
+}
+if (!c) return u ? new Response("Page introuvable", { status: 404 }) : Astro.redirect(`/connexion?suite=${encodeURIComponent(Astro.url.pathname)}`);
+---
+<Base titre={c.titre} description={c.resume ?? undefined}>
+  <p class="surtitre"><a href="/actualites">Actualités</a> · {dateCourte(c.quand)}{c.ligne && LIGNES[c.ligne] && ` · ${LIGNES[c.ligne]}`}{c.niveau_min > 0 && " · réservé aux membres"}</p>
+  <h1>{c.titre}</h1>
+  {c.visuel_url && <img class="visuel" src={c.visuel_url} alt="" referrerpolicy="no-referrer" />}
+  {c.resume && c.texte && <p class="lead">{c.resume}</p>}
+  {(c.texte || c.resume) && <div class="texte">{c.texte || c.resume}</div>}
+  {c.lieu && <p>Lieu : {c.lieu.url ? <a href={c.lieu.url} rel="noopener">{c.lieu.nom}</a> : c.lieu.nom}</p>}
+  {(c.lien || c.liens.length > 0) && (
+    <div class="rangee">
+      {c.lien && <a class="bouton" href={c.lien} rel="noopener">En savoir plus</a>}
+      {c.liens.map((l) => <a class="bouton creux" href={l.url} rel="noopener">{l.label}</a>)}
+    </div>
+  )}
+  <p><a href="/actualites">← Toutes les nouvelles</a></p>
+</Base>
+
+<style>
+  .visuel { width: 100%; max-width: 760px; border-radius: var(--rayon); }
+  .texte { white-space: pre-line; max-width: 68ch; }
+</style>

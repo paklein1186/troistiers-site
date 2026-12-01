@@ -1,0 +1,59 @@
+---
+import Base from "../../layouts/Base.astro";
+import { AXES, dateCourte, lecteur, oppActive } from "../../lib/actualites";
+import { opportunitesVisibles, type Opportunite } from "../../lib/base";
+
+// Actualités › Appels et opportunités : appels à projets et événements externes encore ouverts, repérés par l'équipe
+// (Pilote, contrat 1.2). Réservés aux adhérent·es ; le public voit seulement combien il y en a.
+const u = Astro.locals.utilisateur;
+let acces = false;
+let ouvertes = 0;
+let liste: Opportunite[] = [];
+let erreur = false;
+if (oppActive()) {
+  try {
+    ({ acces, ouvertes, liste } = await opportunitesVisibles(await lecteur(Astro.cookies, !!u)));
+  } catch (e) {
+    console.error("Opportunités :", e);
+    erreur = true;
+  }
+}
+const TYPES: Record<string, string> = { appel: "Appel à projets", evenement_externe: "Événement" };
+---
+<Base titre="Appels et opportunités" description="Appels à projets et événements utiles aux tiers-lieux, repérés par l'équipe de Trois-Tiers.">
+  <section class="hero">
+    <p class="surtitre">Actualités</p>
+    <h1>Appels et opportunités</h1>
+    <p class="lead">Les appels à projets, financements et rendez-vous extérieurs utiles aux tiers-lieux, repérés et tenus à jour par l'équipe. Un service réservé aux membres.</p>
+  </section>
+
+  <section class="bloc">
+    {!oppActive() ? (
+      <p class="doux">Ce service arrive bientôt.</p>
+    ) : erreur ? (
+      <p class="avertissement" role="alert">Les opportunités n'ont pas pu être chargées. Rechargez la page dans un instant.</p>
+    ) : !acces ? (
+      <div class="panneau">
+        <h3>{ouvertes > 0 ? `${ouvertes} ${ouvertes > 1 ? "opportunités ouvertes" : "opportunité ouverte"} en ce moment` : "Réservé aux membres"}</h3>
+        <p>La liste, avec les liens et les échéances, est ouverte aux adhérent·es de Trois-Tiers.</p>
+        <div class="rangee">
+          <a class="bouton" href="/adherer">Adhérer</a>
+          {!u && <a class="bouton creux" href="/connexion?suite=/actualites/opportunites">Je suis membre : me connecter</a>}
+        </div>
+      </div>
+    ) : liste.length === 0 ? (
+      <p class="doux">Aucune opportunité ouverte en ce moment.</p>
+    ) : (
+      <div class="t3">
+        {liste.map((o) => (
+          <article class="cellule">
+            <p class="surtitre">{TYPES[o.type]}{o.axe && AXES[o.axe] && ` · ${AXES[o.axe]}`}</p>
+            <h3>{o.url ? <a href={o.url} rel="noopener">{o.nom}</a> : o.nom}</h3>
+            {o.court && <p>{o.court}</p>}
+            <p class="doux">{o.echeance ? `Échéance : ${dateCourte(o.echeance)}` : o.echeance_libelle ?? "Sans échéance connue"}{o.plateforme && ` · ${o.plateforme}`}</p>
+          </article>
+        ))}
+      </div>
+    )}
+  </section>
+</Base>

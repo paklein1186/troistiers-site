@@ -1,6 +1,6 @@
-# Contrat de données du Pilote, version 1 (1.0, 1.1)
+# Contrat de données du Pilote, version 1 (1.0, 1.1, 1.2)
 
-**Version en cours : 1.1** (27/11/2026). Le site lit aussi la 1.0 et l'export d'avant le contrat.
+**Version en cours : 1.2** (1/12/2026, communications et opportunités). Le site lit aussi la 1.1, la 1.0 et l'export d'avant le contrat.
 
 Décision D du 27/11/2026 : **l'artefact Pilote est le laboratoire, la base Trois-Tiers est la source de vérité.**
 L'artefact invente la forme et ce qu'on extrait des comptes rendus ; les données vivent dans la base, qui les affiche
@@ -232,3 +232,58 @@ Acceptée par PA le 27-28/11, à envoyer par l'artefact quand il sera prêt (le 
 
 Le site reste maître de ces informations (décision du 28/11) : elles servent à la diffusion, que le gel du 27/11 laisse
 ouverte. Un client sensible (ex. la mission « À Spa ») se signale par `diffusion_proposee: "sensible"`, appliqué tout de suite.
+
+## Version 1.2 : communications, opportunités, fiches (1/12/2026)
+
+Décision de PA du 1/12/2026 (option A) : ce qui sert à la **diffusion** part dans l'export, sous trois clés facultatives.
+Un export 1.1 reste valable ; un export 1.2 sans ces clés aussi. Mêmes règles que le reste du contrat : `id` stable,
+`maj_le`, `provenance`, suppression par `supprime: true`, un objet absent n'est jamais supprimé. Côté base :
+`importer_pilote_com` (migration `20261201120000_pilote_communications.sql`), appelé par le site après l'import principal.
+
+**Principe : l'artefact n'envoie que ce qui peut sortir.** Les champs de travail interne restent dans l'artefact.
+
+### `communications` (depuis `com_posts`)
+
+Seulement les posts au `status` `validated`, `scheduled` ou `published`, à la `diffusion` `public` ou `whatsapp`, et non
+`sensitive`. Un post qui cesse de l'être (repassé en interne, abandonné, devenu sensible) est renvoyé une fois avec son
+nouveau statut ou avec `supprime: true` : le site le retire.
+
+| Champ | Depuis | Sens |
+| --- | --- | --- |
+| `id`, `maj_le`, `provenance` | `id`, `updated_at` | identifiant stable, dernière modification |
+| `titre` | `channels.tierslieux.title`, sinon `title` | titre public |
+| `texte` | `channels.tierslieux.text`, sinon `newsletter`, sinon `linkedin` | texte public |
+| `resume` | `channels.*.summary`, sinon `angle` | une ou deux phrases |
+| `ligne` | `line` | catégorie (lieu, capitalisation, evenement, chantier…) |
+| `statut`, `diffusion`, `publics` | `status`, `diffusion`, `public` | publiable, canal, cibles |
+| `date`, `publie_le` | `date`, plus ancienne date de `published` | date prévue, date de publication |
+| `visuel_url`, `lien`, `liens`, `lieu` | `visual.url` (https), `home_url`, `links`, `place` | visuel, page d'arrivée, liens, lieu |
+
+Jamais envoyés : `checks`, `notes`, `missing`, `leader(s)`, `validated_by`, `channels.*.script`, décisions et retours de
+l'outil de validation.
+
+**Sur le site** : public = diffusion `public` (sauf si le seul public visé est « Membres de Trois-Tiers ») ;
+adhérent·es (N2) = aussi la diffusion `whatsapp` et les posts réservés aux membres. Affiché quand le post est publié,
+ou à partir de sa date prévue.
+
+### `opportunites` (depuis `com_opportunites`)
+
+Seulement les `kind` `appel` et `evenement_externe` (pas les contacts, médias, financeurs, groupes relais, discussions).
+
+| Champ | Depuis |
+| --- | --- |
+| `id`, `maj_le`, `provenance` | `id`, `updated_at` |
+| `nom`, `court`, `url`, `plateforme` | `name`, `court`, `url`, `platform` |
+| `type`, `statut`, `axe` | `kind`, `status`, `axe` |
+| `echeance`, `echeance_libelle` | `fenetre`, `fenetre_label` |
+
+Jamais envoyés : `impact`, `effort_*`, `part_agent`, `score_*`, quadrant, `rapprochement`, `premier_pas`,
+`agent_action`, `suggested_action`, `meta/opp_*`. La matrice reste l'outil de l'équipe, dans l'artefact.
+
+**Sur le site** : les ouvertes (`new`, `explore`, `kept`, échéance non dépassée) pour les adhérent·es ; le public ne
+voit que leur nombre.
+
+### `fiches` (depuis `com_arcs` partagées)
+
+Seulement les fiches au `share_status` `partage` : `id`, `maj_le`, `provenance`, `titre`, `resume`, `lien`
+(`knowledge_url`), `pdf` (`pdf_url`). Publiques sur le site (Actualités › Capitalisation).
