@@ -24,7 +24,7 @@ export function accesEssaiAccorde(authorization: string | null, attendu = motDeP
 }
 
 export const reponseEssaiRefuse = () =>
-  new Response("Version d'essai de troistiers.space : mot de passe demandé (voir le message de l'équipe).", {
+  new Response("Version d'essai du site Trois-Tiers : mot de passe demandé (voir le message de l'équipe).", {
     status: 401,
     headers: { "www-authenticate": 'Basic realm="Trois-Tiers, version d\'essai", charset="UTF-8"', "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" },
   });

@@ -1,7 +1,7 @@
 # Version d'essai en ligne (pour l'équipe)
 
 Décision de PA du 1er décembre 2026 (option A), hébergement choisi le 2/12 : **Infomaniak, Hébergement Web** (Suisse),
-en site Node.js, à l'adresse `essai.troistiers.space`, protégée par un mot de passe partagé.
+en site Node.js, à l'adresse `tierslieux.eu`, protégée par un mot de passe partagé.
 
 - **Données réelles** : connexion par les vrais comptes ChangeTheGame, base Trois-Tiers de production, Space2 réel.
   Chacun·e voit ce que ses badges lui permettent, comme sur le futur site.
@@ -10,7 +10,7 @@ en site Node.js, à l'adresse `essai.troistiers.space`, protégée par un mot de
 ## Mise en place (une fois)
 
 1. **Manager > Hébergement Web 1 > Ajouter un site** : choisir un site **Node.js**, sur le sous-domaine
-   `essai.troistiers.space` (si le domaine n'est pas géré chez Infomaniak : ajouter chez son gestionnaire l'enregistrement
+   `tierslieux.eu` (si le domaine n'est pas géré chez Infomaniak : ajouter chez son gestionnaire l'enregistrement
    DNS qu'Infomaniak indique). Version de Node : **22**. Activer le certificat SSL (Let's Encrypt).
 2. **FTP / SSH > Ajouter un utilisateur** (SSH), puis se connecter en SSH depuis le Mac (Terminal).
 3. Clé de lecture du dépôt (le dépôt est privé) :
@@ -34,8 +34,8 @@ en site Node.js, à l'adresse `essai.troistiers.space`, protégée par un mot de
    ESSAI_MOT_DE_PASSE=<mot de passe donné à l'équipe>
    HOST=0.0.0.0
    MODE_DEMO=false
-   SITE_URL=https://essai.troistiers.space
-   CTG_REDIRECT_URI=https://essai.troistiers.space/auth/callback
+   SITE_URL=https://tierslieux.eu
+   CTG_REDIRECT_URI=https://tierslieux.eu/auth/callback
    CTG_ISSUER=https://anzeimppqytonfxrnqxp.supabase.co/auth/v1
    CTG_GUILD_ID=4964c699-4684-43a9-b508-cee21c77e24e
    SPACE2_API_URL=…            (comme sur le Mac)
@@ -52,7 +52,7 @@ en site Node.js, à l'adresse `essai.troistiers.space`, protégée par un mot de
    - commande d'exécution : `node --env-file=.env dist/server/entry.mjs` ;
    - port : celui que propose le Manager (le site lit la variable `PORT`).
    Puis **Redémarrer**. En cas d'erreur : la console du site dans le Manager.
-8. Ouvrir https://essai.troistiers.space, donner le mot de passe (n'importe quel nom d'utilisateur), puis « Se connecter
+8. Ouvrir https://tierslieux.eu, donner le mot de passe (n'importe quel nom d'utilisateur), puis « Se connecter
    avec ChangeTheGame ». Le site s'enregistre seul auprès de ChangeTheGame pour cette adresse.
 
 ## Mettre à jour
@@ -73,7 +73,7 @@ guilde sur ChangeTheGame.
   base s'affichent ; le dépôt manuel reste possible.
 - **Publication automatique des quêtes** : fermée.
 
-## Le jour de la mise en ligne
+## Le jour de l'ouverture au public
 
 Le même site peut devenir troistiers.space : enlever `ESSAI_MOT_DE_PASSE`, changer `SITE_URL` et `CTG_REDIRECT_URI`,
 `INDEXATION_OUVERTE=true`, et faire pointer le domaine (Odoo garde alors une autre adresse).
