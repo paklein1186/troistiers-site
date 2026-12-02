@@ -1,0 +1,20 @@
+# Photos d'en-tête des pages publiques (choisies le 2/12/2026 dans le Drive de Trois-Tiers, voir docs/visuels.md).
+# Règle : en public, seulement des photos sans visage reconnaissable (ou de loin), tant que l'accord des personnes
+# n'a pas été demandé. Fichiers dans public/visuels/ (1400 px au plus, sans métadonnées).
+# chemin de la page : { fichier, position (cadrage CSS, facultatif), credit (facultatif) }
+"/": { fichier: accueil.jpg, position: "center 60%" }
+"/accompagner": { fichier: accompagner.jpg, position: "center 40%" }
+"/accompagner/sur-mesure": { fichier: sur-mesure.jpg }
+"/accompagner/360": { fichier: 360.jpg }
+"/instruments": { fichier: instruments.jpg }
+"/lieux-a-soutenir": { fichier: lieux-a-soutenir.jpg }
+"/lieux/presenter": { fichier: presenter.jpg }
+"/observatoire": { fichier: observatoire.jpg }
+"/communaute": { fichier: communaute.jpg }
+"/tiers-a-tiers": { fichier: tiers-a-tiers.jpg, position: "center 30%" }
+"/agenda": { fichier: agenda.jpg }
+"/ressources": { fichier: ressources.jpg }
+"/projets": { fichier: projets.jpg }
+"/actualites": { fichier: actualites.jpg }
+"/trois-tiers": { fichier: trois-tiers.jpg }
+"/contact": { fichier: contact.jpg }
