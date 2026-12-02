@@ -24,6 +24,11 @@ const { titre, description } = Astro.props;
 const u = Astro.locals.utilisateur;
 const bac = estBacASable();
 const chemin = Astro.url.pathname;
+// Version anglaise (/en/…) : la page est rendue en français puis traduite par le middleware (src/lib/traduction.ts).
+const anglais = Astro.locals.langue === "en";
+const cheminPropre = chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin;
+const traduisible = estPagePublique(cheminPropre);
+const versionEn = cheminPropre === "/" ? "/en" : `/en${cheminPropre}`;
 // Photo d'en-tête de la page (data/visuels.yaml), posée à côté du bandeau .hero par la feuille de style.
 const visuel = visuelDe(chemin);
 // Navigation en cinq rubriques à onglets (audit du 1er décembre 2026) : src/lib/navigation.ts.
@@ -60,7 +65,9 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {!indexationOuverte() && <meta name="robots" content="noindex" />}
     {estPagePublique(chemin) && <link rel="alternate" type="text/markdown" href={mdDe(chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin)} title="Version Markdown (pour les IA)" />}
-    {estPagePublique(chemin) && <link rel="canonical" href={`${urlSite()}${chemin}`} />}
+    {estPagePublique(chemin) && <link rel="canonical" href={`${urlSite()}${anglais ? versionEn : chemin}`} />}
+    {traduisible && <link rel="alternate" hreflang="fr" href={`${urlSite()}${cheminPropre}`} />}
+    {traduisible && <link rel="alternate" hreflang="en" href={`${urlSite()}${versionEn}`} />}
     {description && <meta name="description" content={description} />}
     <title>{bac ? "[Bac à sable] " : ""}{titre} · Trois-Tiers</title>
     <style is:global>
@@ -104,6 +111,8 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       .barre { display: flex; align-items: center; gap: 16px; padding-block: 10px; }
       .marque { display: flex; white-space: nowrap; flex-shrink: 0; align-items: center; gap: 10px; text-decoration: none; color: var(--encre); font-family: var(--titre); font-weight: 700; font-size: 1.1rem; }
       .symbole { width: 28px; height: 28px; flex: none; }
+      nav.principale a.langue { font-size: .8rem; font-weight: 700; letter-spacing: .04em; color: var(--doux); margin-left: 4px; }
+      .note-langue { background: var(--discret); color: var(--doux); font-size: .88rem; text-align: center; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); }
       nav.principale { display: flex; gap: 2px; flex-wrap: nowrap; margin-left: auto; align-items: center; }
       nav.principale a { text-decoration: none; color: var(--encre); padding: 8px 7px; border-radius: 999px; font-size: .92rem; white-space: nowrap; font-weight: 500; }
       nav.principale a:hover { background: var(--discret); }
@@ -234,6 +243,11 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
         <strong>Version d'essai</strong> · pour l'équipe, avant la mise en ligne. Les données sont réelles : merci de ne pas diffuser l'adresse.
       </div>
     )}
+    {anglais && (
+      <div class="note-langue" role="note" data-no-translate lang="en">
+        English version: news, projects, events and articles are published in French only. <a href={cheminPropre} hreflang="fr">Version française</a>
+      </div>
+    )}
     <header class="site">
       <div class="enveloppe barre">
         <a class="marque" href="/"><svg class="symbole" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="21" height="21" /><rect x="5.5" y="5.5" width="21" height="21" /><rect x="2" y="9" width="21" height="21" /></g><rect x="10" y="18" width="6" height="6" fill="var(--terracotta)" /></svg>Trois-Tiers</a>
@@ -241,6 +255,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
           {RUBRIQUES.map((r) => <a class="rub" href={entree(r)} aria-current={ici?.rubrique.id === r.id ? "page" : undefined}>{r.libelle}</a>)}
           <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
           <a class="membre" href={u ? "/membre" : "/connexion"} aria-current={espaceMembre ? "page" : undefined}>Espace membre</a>
+          {traduisible && (anglais ? <a class="langue" href={cheminPropre} hreflang="fr" lang="fr" data-no-translate title="Version française">FR</a> : <a class="langue" href={versionEn} hreflang="en" lang="en" data-no-translate title="English version">EN</a>)}
         </nav>
         <details class="menu">
           <summary>Menu</summary>
@@ -253,6 +268,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
             ))}
             <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
             <a class="membre" href={u ? "/membre" : "/connexion"}>Espace membre</a>
+            {traduisible && (anglais ? <a class="langue" href={cheminPropre} hreflang="fr" lang="fr" data-no-translate title="Version française">FR</a> : <a class="langue" href={versionEn} hreflang="en" lang="en" data-no-translate title="English version">EN</a>)}
           </nav>
         </details>
       </div>
