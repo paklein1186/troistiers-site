@@ -6,6 +6,7 @@ import { verifierBacASable } from "./lib/bac-a-sable";
 import { prechaufferSpace2 } from "./lib/space2";
 import { chargerContenu } from "./lib/contenu";
 import { accesEssaiAccorde, reponseEssaiRefuse } from "./lib/essai";
+import { dictionnaireAnglais, lienVersAnglais, traduireHtml } from "./lib/traduction";
 import { cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
 
 // Bac à sable : refuse une base de production, coupe ce qui toucherait des données réelles (avant tout démarrage).
@@ -35,6 +36,24 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const entetes: Record<string, string> = { "content-type": "text/markdown; charset=utf-8", "cache-control": "public, max-age=900" };
     if (!indexationOuverte()) entetes["x-robots-tag"] = "noindex";
     return new Response(markdown, { headers: entetes });
+  }
+  // « /en/page » : la page publique en anglais (page française rendue puis traduite, src/lib/traduction.ts).
+  const en = /^\/en(\/.*)?$/.exec(ctx.url.pathname);
+  if (en) {
+    const fr = (en[1] ?? "/").replace(/(.)\/+$/, "$1") || "/";
+    if (!estPagePublique(fr)) return Response.redirect(new URL(fr + ctx.url.search, ctx.url), 302);
+    // Un formulaire envoyé depuis la version anglaise est traité par la page française (307 garde l'envoi).
+    if (ctx.request.method !== "GET" && ctx.request.method !== "HEAD") return Response.redirect(new URL(fr + ctx.url.search, ctx.url), 307);
+    ctx.locals.utilisateur = lireSession(ctx.cookies);
+    ctx.locals.langue = "en";
+    const r = await next(fr + ctx.url.search);
+    if (!(r.headers.get("content-type") ?? "").includes("text/html")) return r;
+    const html = traduireHtml(await r.text(), dictionnaireAnglais(), (href) => lienVersAnglais(href, estPagePublique));
+    const entetes = new Headers(r.headers);
+    entetes.delete("content-length");
+    entetes.set("content-language", "en");
+    if (!indexationOuverte()) entetes.set("x-robots-tag", "noindex");
+    return new Response(html, { status: r.status, headers: entetes });
   }
   ctx.locals.utilisateur = lireSession(ctx.cookies);
   const r = await next();

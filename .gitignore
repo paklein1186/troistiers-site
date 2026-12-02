@@ -10,3 +10,4 @@ dist/
 .donnees/
 .donnees-bac-a-sable/
 .ctg-client-bac-a-sable.json
+i18n/a-traduire.yaml
