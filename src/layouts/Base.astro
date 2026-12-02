@@ -15,6 +15,7 @@ import { carteDesAcces, niveauAcces } from "../lib/acces";
 import { chargerCommunaute } from "../lib/config";
 import { baseConfiguree } from "../lib/base";
 import { lienLettre } from "../lib/odoo";
+import { visuelDe } from "../lib/visuels";
 import { chargerContenu, manque } from "../lib/contenu";
 import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 
@@ -23,6 +24,8 @@ const { titre, description } = Astro.props;
 const u = Astro.locals.utilisateur;
 const bac = estBacASable();
 const chemin = Astro.url.pathname;
+// Photo d'en-tête de la page (data/visuels.yaml), posée à côté du bandeau .hero par la feuille de style.
+const visuel = visuelDe(chemin);
 // Navigation en cinq rubriques à onglets (audit du 1er décembre 2026) : src/lib/navigation.ts.
 const ici = situer(chemin);
 const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`) ? "page" : undefined);
@@ -54,6 +57,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {!indexationOuverte() && <meta name="robots" content="noindex" />}
     {estPagePublique(chemin) && <link rel="alternate" type="text/markdown" href={mdDe(chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin)} title="Version Markdown (pour les IA)" />}
     {estPagePublique(chemin) && <link rel="canonical" href={`${urlSite()}${chemin}`} />}
@@ -99,9 +103,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       header.site { position: sticky; top: 0; z-index: 9; background: color-mix(in srgb, var(--fond) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--trait); }
       .barre { display: flex; align-items: center; gap: 16px; padding-block: 10px; }
       .marque { display: flex; white-space: nowrap; flex-shrink: 0; align-items: center; gap: 10px; text-decoration: none; color: var(--encre); font-family: var(--titre); font-weight: 700; font-size: 1.1rem; }
-      .tiers { display: grid; grid-template-columns: repeat(3, 9px); gap: 2px; height: 22px; }
-      .tiers i { border-radius: 3px; }
-      .tiers i:nth-child(1) { background: var(--lier); } .tiers i:nth-child(2) { background: var(--relier); } .tiers i:nth-child(3) { background: var(--porter); }
+      .symbole { width: 28px; height: 28px; flex: none; }
       nav.principale { display: flex; gap: 2px; flex-wrap: nowrap; margin-left: auto; align-items: center; }
       nav.principale a { text-decoration: none; color: var(--encre); padding: 8px 7px; border-radius: 999px; font-size: .92rem; white-space: nowrap; font-weight: 500; }
       nav.principale a:hover { background: var(--discret); }
@@ -158,6 +160,16 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       .bloc { display: grid; gap: 18px; margin-top: 44px; }
       /* En-tête de page : bandeau au dégradé doux et petite étiquette, comme l'accueil de ChangeTheGame */
       .hero { display: grid; gap: 16px; padding: clamp(24px, 5vw, 52px); background: var(--degrade); border-radius: calc(var(--rayon) + 8px); }
+      /* Photo d'en-tête (data/visuels.yaml) : à droite du bandeau sur grand écran, au-dessus sur téléphone. Décorative. */
+      main[data-visuel] > .hero { position: relative; }
+      main[data-visuel] > .hero::after { content: ""; background: var(--discret) var(--visuel) var(--visuel-position, center) / cover no-repeat; border-radius: calc(var(--rayon) + 2px); }
+      @media (min-width: 860px) {
+        main[data-visuel] > .hero { padding-right: calc(38% + clamp(24px, 4vw, 44px)); min-height: 320px; align-content: center; }
+        main[data-visuel] > .hero::after { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 38%; }
+      }
+      @media (max-width: 859px) {
+        main[data-visuel] > .hero::after { order: -1; height: clamp(170px, 42vw, 280px); margin: calc(-1 * clamp(24px, 5vw, 52px) + 10px) calc(-1 * clamp(24px, 5vw, 52px) + 10px) 4px; }
+      }
       .surtitre { font-family: var(--corps); font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
       .hero > .surtitre:first-child { justify-self: start; text-transform: none; letter-spacing: 0; font-size: .84rem; color: var(--accent); background: var(--accent-doux); border-radius: 999px; padding: 4px 12px; }
       .hero > .surtitre:first-child a { color: inherit; }
@@ -224,7 +236,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     )}
     <header class="site">
       <div class="enveloppe barre">
-        <a class="marque" href="/"><span class="tiers" aria-hidden="true"><i></i><i></i><i></i></span>Trois-Tiers</a>
+        <a class="marque" href="/"><svg class="symbole" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="21" height="21" /><rect x="5.5" y="5.5" width="21" height="21" /><rect x="2" y="9" width="21" height="21" /></g><rect x="10" y="18" width="6" height="6" fill="var(--terracotta)" /></svg>Trois-Tiers</a>
         <nav class="principale large" aria-label="Navigation principale">
           {RUBRIQUES.map((r) => <a class="rub" href={entree(r)} aria-current={ici?.rubrique.id === r.id ? "page" : undefined}>{r.libelle}</a>)}
           <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
@@ -281,7 +293,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
         }
       </script>
     ) : (
-      <main class="enveloppe"><slot /></main>
+      <main class="enveloppe" data-visuel={visuel ? "" : undefined} style={visuel ? `--visuel: url("${visuel.url}"); --visuel-position: ${visuel.position ?? "center"}` : undefined}><slot /></main>
     )}
     <footer>
       <div class="enveloppe">
