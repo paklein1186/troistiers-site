@@ -15,7 +15,11 @@ export const GET: APIRoute = async ({ url, cookies, redirect }) => {
     if (!utilisateur.email) return redirect("/connexion?erreur=email");
     ouvrirSession(cookies, utilisateur);
     garderJetons(cookies, jetons);
-    return redirect(cheminInterne(attendu.suite));
+    // Accueil ChangeTheGame (première connexion depuis ce site) : la personne a pu choisir une suite,
+    // ex. payer la formule d'adhésion qu'elle vient de choisir (« ctg_suite=/adherer?formule=… »).
+    // Chemin interne seulement ; sinon, la page d'où elle était partie.
+    const suiteCtg = url.searchParams.get("ctg_suite");
+    return redirect(suiteCtg ? cheminInterne(suiteCtg, cheminInterne(attendu.suite)) : cheminInterne(attendu.suite));
   } catch (e) {
     console.error("Connexion CTG :", e);
     return redirect("/connexion?erreur=ctg");
