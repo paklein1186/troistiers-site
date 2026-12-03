@@ -9,7 +9,7 @@ import { chargerEnquetes, type Enquete } from "../../lib/space2";
 import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
 import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appartenances";
-import { origineSite, urlRejoindre } from "../../lib/rejoindre";
+import { origineSite, urlPortailCotisation, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
 import { opportunitesVisibles } from "../../lib/base";
 import VignettesProjets from "../../components/VignettesProjets.astro";
@@ -124,6 +124,8 @@ const lienAdhesion = "/adherer";
 // La page « Rejoindre » de ChangeTheGame gère tout (sièges, jetons, référents) ; retour sur « Mon adhésion ».
 const pageRejoindre = urlRejoindre(origineSite(Astro.url), u.lien_rejoindre, "/membre?onglet=compte");
 const siege = u.adhesion?.siege;
+// Message de la session CTG du 3/12 : tout se gère sur « Rejoindre » ; carte, renouvellement et factures sur le portail Stripe.
+const portailCotisation = urlPortailCotisation();
 const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
 ---
 <Base titre="Espace membre">
@@ -320,6 +322,15 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               {siege.paye_par.entite ? <a href={lienEntite(siege.paye_par.entite, fiches).href} rel="noopener">{siege.paye_par.nom}</a> : siege.paye_par.nom}.
             </p>
           )}
+        </div>
+      )}
+      {(pageRejoindre || portailCotisation) && (
+        <div class="panneau">
+          <h2 style="font-size:1.05rem;margin:0">Gérer mon adhésion</h2>
+          <ul class="simple">
+            {pageRejoindre && <li><a href={pageRejoindre} rel="noopener">Gérer mon adhésion sur ChangeTheGame</a><span class="doux"> · adhésion en cours, badges d'appartenance (lieu, organisation), sièges et jetons d'accès, demandes à décider si vous êtes référent·e</span></li>}
+            {portailCotisation && <li><a href={portailCotisation} rel="noopener">Carte bancaire, renouvellement et factures</a><span class="doux"> · le portail de paiement (Stripe) de la guilde</span></li>}
+          </ul>
         </div>
       )}
       {u.appartenances && (

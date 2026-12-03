@@ -11,7 +11,7 @@ import { origineSite, urlRejoindre } from "../lib/rejoindre";
 // jamais écrit dans le site ; le site ne fait plus payer lui-même.
 const k = chargerContenu();
 const u = Astro.locals.utilisateur;
-const rejoindre = urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre);
+const rejoindre = urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre, undefined, undefined, Astro.locals.langue);
 const prix = await prixAdhesion();
 const messages: Record<string, string> = {
   annulee: "Paiement abandonné : rien n'a été prélevé. Vous pouvez reprendre quand vous voulez.",

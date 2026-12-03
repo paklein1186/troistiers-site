@@ -5,7 +5,7 @@ import { parametresAdhesion } from "../src/lib/base";
 import { chargerCommunaute } from "../src/lib/config";
 import { adhesionDuProfil, versUtilisateur, type ProfilCtg } from "../src/lib/ctg";
 import { enPrix, formuleAdhesion, prixAdhesion, viderCachePrix } from "../src/lib/prix-ctg";
-import { adresseCtgSure, urlRejoindre } from "../src/lib/rejoindre";
+import { adresseCtgSure, urlPortailCotisation, urlRejoindre } from "../src/lib/rejoindre";
 
 const c = chargerCommunaute();
 const GUILDE = "4964c699-4684-43a9-b508-cee21c77e24e";
@@ -84,8 +84,8 @@ describe("profil étendu de ChangeTheGame (#52)", () => {
   it("lien d'un badge : fiche du lieu sur le site si le nom correspond, sinon ChangeTheGame", () => {
     const [lieu, orga] = adhesionDuProfil(complet).appartenances!;
     expect(lienEntite(lieu, new Map([["la ferme du bois", "ferme-du-bois"]]))).toEqual({ href: "/lieux/ferme-du-bois", surSite: true });
-    expect(lienEntite(lieu, new Map())).toEqual({ href: "https://changethegame.xyz/guilds/g-1", surSite: false });
-    expect(lienEntite(orga, new Map([["atelier dupont", "x"]])).href).toBe("https://changethegame.xyz/companies/c-2");
+    expect(lienEntite(lieu, new Map())).toEqual({ href: "https://changethegame.xyz/guilds/g-1?lang=fr", surSite: false });
+    expect(lienEntite(orga, new Map([["atelier dupont", "x"]])).href).toBe("https://changethegame.xyz/companies/c-2?lang=fr");
   });
   it("recopie dans la base : un champ inconnu n'est pas touché", () => {
     const u = adhesionDuProfil(complet);
@@ -119,6 +119,14 @@ describe("page « Rejoindre » de ChangeTheGame", () => {
     expect(new URL(urlRejoindre("https://x.space", "https://pirate.example/r")!).pathname).toBe(`/rejoindre/${GUILDE}`);
     process.env.CTG_GUILD_ID = "pas-une-guilde";
     expect(urlRejoindre("https://x.space")).toBeNull();
+  });
+  it("langue de la page (?lang=) sur chaque lien vers ChangeTheGame ; portail de cotisation", () => {
+    process.env.CTG_GUILD_ID = GUILDE;
+    expect(new URL(urlRejoindre("https://x.space")!).searchParams.get("lang")).toBe("fr");
+    expect(new URL(urlRejoindre("https://x.space", null, undefined, undefined, "en")!).searchParams.get("lang")).toBe("en");
+    expect(urlPortailCotisation("en")).toBe(`https://changethegame.xyz/guilds/${GUILDE}?cotisation=gerer&lang=en`);
+    process.env.CTG_GUILD_ID = "pas-une-guilde";
+    expect(urlPortailCotisation()).toBeNull();
   });
   it("jeton d'un siège : passé à la page « Rejoindre » (?siege=)", () => {
     process.env.CTG_GUILD_ID = GUILDE;

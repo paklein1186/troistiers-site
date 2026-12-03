@@ -9,7 +9,7 @@ import { origineSite, urlRejoindre } from "../lib/rejoindre";
 // puis revient sur le site (/adherer/retour, qui relit le profil).
 const u = Astro.locals.utilisateur;
 const propre = (s: string) => s.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 40);
-const versRejoindre = (jeton: string) => (propre(jeton).length >= 4 ? urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre, undefined, propre(jeton)) : null);
+const versRejoindre = (jeton: string) => (propre(jeton).length >= 4 ? urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre, undefined, propre(jeton), Astro.locals.langue) : null);
 
 const prerempli = propre(Astro.url.searchParams.get("c") ?? "");
 let saisi = prerempli;
