@@ -208,6 +208,11 @@ export interface DemandeCotisation {
   extra_persons?: number;
   small_places?: number;
   large_places?: number;
+  /**
+   * Renouvellement automatique : envoyé seulement si la personne a coché la case (décision de PA, jamais coché d'avance).
+   * Sans lui, ChangeTheGame fait un paiement unique et arrête l'abonnement Stripe dès le paiement confirmé.
+   */
+  auto_renew?: true;
 }
 
 /** Erreur de paiement, avec un code court que la page /adherer sait expliquer. */
