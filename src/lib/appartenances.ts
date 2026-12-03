@@ -12,7 +12,7 @@ export const libelleNature = (e: Entite) => (e.nature ? NATURES[e.nature] ?? e.n
 /** Le libellé d'un badge d'appartenance : la catégorie réglée par la guilde si CTG la donne, sinon la nature de la fiche. */
 export const libelleAppartenance = (a: Appartenance) => a.categorie?.nom ?? libelleNature(a);
 
-const cle = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const cle = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
  * Les lieux qui ont une fiche sur le site (Space2), par nom. ChangeTheGame ne donne pas l'identifiant Space2 d'un lieu :

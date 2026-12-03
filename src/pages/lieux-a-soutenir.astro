@@ -1,24 +1,40 @@
 ---
 import Base from "../layouts/Base.astro";
-import { chargerLieux, idLieu, lieuxASoutenir } from "../lib/space2";
+import { chargerLieux, idLieu, lieuxASoutenir, type Lieu } from "../lib/space2";
+import { lieuxAdherents, type LieuAdherent } from "../lib/lieux-adherents";
+import { cle } from "../lib/appartenances";
+import { ficheCtg } from "../lib/rejoindre";
 
+// Handbook du 3/12 (option A de PA) : seulement les lieux adhérents, lus chez ChangeTheGame (badge d'appartenance d'un
+// lieu porté par un membre en règle). Fiche et besoins tirés de Space2 quand le nom correspond ; sinon, la guilde du
+// lieu sur ChangeTheGame. Tant que CTG ne donne pas la liste (null = inconnu), la page garde l'ancienne sélection Space2.
 let erreur = "";
-let lieux: Awaited<ReturnType<typeof chargerLieux>>["lieux"] = [];
+let lieux: Lieu[] = [];
 let exemple = false;
+let sansFiche: LieuAdherent[] = [];
+const adherents = await lieuxAdherents();
 try {
   const r = await chargerLieux();
-  lieux = lieuxASoutenir(r.lieux);
   exemple = r.exemple;
+  if (adherents) {
+    const noms = new Set(adherents.map((a) => cle(a.nom)));
+    lieux = r.exemple ? [] : r.lieux.filter((l) => l.tiers_lieu && noms.has(cle(l.tiers_lieu)));
+    const trouves = new Set(lieux.map((l) => cle(l.tiers_lieu ?? "")));
+    sansFiche = adherents.filter((a) => !trouves.has(cle(a.nom)));
+  } else lieux = lieuxASoutenir(r.lieux);
 } catch (e) {
   console.error("Lieux à soutenir :", e);
-  erreur = "Les lieux ne sont pas disponibles pour le moment.";
+  if (adherents) sansFiche = adherents;
+  else erreur = "Les lieux ne sont pas disponibles pour le moment.";
 }
 ---
-<Base titre="Portfolio · lieux à soutenir">
+<Base titre="Lieux à soutenir">
   <section class="hero">
-    <p class="surtitre">Portfolio</p>
+    <p class="surtitre">Lieux</p>
     <h1>Des lieux, et ce dont ils ont besoin</h1>
-    <p class="lead">Une sélection de lieux du réseau, chacun avec sa synthèse et les besoins qu'il met en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent de Space2 : quand un lieu met son profil à jour, sa fiche change ici.</p>
+    <p class="lead">{adherents
+      ? "Les lieux adhérents de Trois-Tiers et les besoins qu'ils mettent en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent de Space2 : quand un lieu met son profil à jour, sa fiche change ici."
+      : "Des lieux du réseau, chacun avec sa synthèse et les besoins qu'il met en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent de Space2 : quand un lieu met son profil à jour, sa fiche change ici."}</p>
   </section>
   {exemple && <p class="avertissement">Données d'exemple : l'API de Space2 n'est pas encore configurée.</p>}
   {erreur && <p class="avertissement">{erreur}</p>}
@@ -35,6 +51,20 @@ try {
       </article>
     ))}
   </div>
+  {sansFiche.length > 0 && (
+    <div class="grille" style="margin-top:16px">
+      {sansFiche.map((l) => (
+        <article class="carte">
+          <h2 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id)} rel="noopener">{l.nom}</a></h2>
+          {l.territoire && <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{l.territoire}</p>}
+          <p style="margin:0;font-size:14px;color:var(--doux)">Fiche Space2 à venir : ses besoins sont sur ChangeTheGame.</p>
+        </article>
+      ))}
+    </div>
+  )}
+  {adherents && lieux.length === 0 && sansFiche.length === 0 && !erreur && (
+    <p class="doux">Aucun lieu adhérent pour l'instant. <a href="/adherer">Adhérer avec votre lieu</a></p>
+  )}
   <section class="bloc">
     <div class="rangee">
       <a class="bouton" href="/carte">Voir tous les lieux sur la carte</a>
