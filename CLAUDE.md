@@ -84,6 +84,15 @@ organisation → fiche CTG), « Les sièges de [entité] » (total, occupés, li
 `services`, prix inconnus « à préciser », pas de paiement). Base : `appartenances`, `personnes.payeur`, `recopier_adhesion`
 (migration `20261203140000_adhesion_simplifiee.sql`).
 
+**Audit du 3/12, suite (PR empilées, à fusionner dans l'ordre)** : #88 case de renouvellement ; #89 carte Accompagnant ; #86 → #90 (point 2)
+→ #91 (point 3) → #92 (point 4, base : Adhérent seul statut payant, Citoyen/Sympathisant/Lieu/Allié/Partenaire archivés et convertis,
+Accompagnant = carte contextuelle, N3 = contributeurs et Financeur ; **migration à n'appliquer qu'avec l'accord de PA**, retour en
+arrière dans `supabase/rollbacks/`) → #93 (point 5, Mon adhésion) → #94 (point 6 : `/membre/demander/carte-accompagnant` et
+`/effectif`, demandes dans la boîte de la coordination, migration `20261203170000_demandes_badges.sql` ; observateur : une question
+d'essai par mois, niveau `resume` de `bibliotheque` ; fiches de capitalisation à moitié floutées, espace `capitalisation`) → #95
+(point 7, vocabulaire). **Pas fait : « Lieux à soutenir » limité aux lieux adhérents** (il faut une lecture CTG des appartenances
+« Lieux » de la guilde, et une décision de PA sur ce qui devient public).
+
 ## Dépôts et état
 
 | Dépôt | Rôle | État |

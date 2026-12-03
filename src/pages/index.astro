@@ -30,7 +30,7 @@ if (comActive()) {
   <section class="bloc" id="profils">
     <h2>Qui êtes-vous ?</h2>
     <p class="doux">Choisissez votre situation, la page s'adapte.</p>
-    <nav class="profils" aria-label="Votre profil">
+    <nav class="profils" aria-label="Votre situation">
       {k.profils_accueil.map((p) => (
         <a href={`/?profil=${p.id}#profils`} aria-current={p.id === choisi.id ? "true" : undefined}>{p.libelle}</a>
       ))}

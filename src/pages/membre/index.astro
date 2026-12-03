@@ -109,9 +109,9 @@ const adhesion = Astro.url.searchParams.get("adhesion");
 const messagesAdhesion: Record<string, string> = {
   code: "Bienvenue ! Votre jeton d'accès est activé : votre adhésion est active, avec le badge « Adhérent » et ses accès.",
   siege_tiers: "Bienvenue ! Votre adhésion est active. Ce siège vous est offert : indiquez sur ChangeTheGame quel lieu ou quelle organisation vous représentez, pour porter son badge.",
-  bienvenue: "Bienvenue ! Votre adhésion est enregistrée sur ChangeTheGame. Vos badges apparaissent ci-dessous ; sinon, « Actualiser mon profil » dans Mon adhésion.",
+  bienvenue: "Bienvenue ! Votre adhésion est enregistrée sur ChangeTheGame. Vos badges apparaissent ci-dessous ; sinon, « Relire mes badges » dans Mon adhésion.",
   active: "Merci ! Votre adhésion est active : le badge « Adhérent » et ses accès sont à vous.",
-  attente: "Merci ! Le paiement est en cours de validation chez Stripe : votre badge « Adhérent » apparaîtra dans quelques minutes (bouton « Actualiser mon profil » plus bas).",
+  attente: "Merci ! Le paiement est en cours de validation chez Stripe : votre badge « Adhérent » apparaîtra dans quelques minutes (bouton « Relire mes badges » dans Mon adhésion).",
   erreur: "Le paiement a bien été reçu par Stripe, mais l'activation n'a pas pu être confirmée tout de suite. Elle se fera automatiquement ; sinon, écrivez à l'équipe.",
 };
 const profilMaj = Astro.url.searchParams.get("profil");
@@ -128,8 +128,8 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 ---
 <Base titre="Espace membre">
   {adhesion && messagesAdhesion[adhesion] && <p class="avertissement" role="status">{messagesAdhesion[adhesion]}</p>}
-  {profilMaj === "actualise" && <p class="avertissement" role="status">Profil relu chez ChangeTheGame.</p>}
-  {profilMaj === "erreur" && <p class="avertissement" role="status">Le profil n'a pas pu être relu chez ChangeTheGame. Réessayez plus tard.</p>}
+  {profilMaj === "actualise" && <p class="avertissement" role="status">Badges relus chez ChangeTheGame.</p>}
+  {profilMaj === "erreur" && <p class="avertissement" role="status">Vos badges n'ont pas pu être relus chez ChangeTheGame. Réessayez plus tard.</p>}
   {onglet === "accueil" && (
     <>
     <h1>Bonjour{u.nom ? `, ${u.nom}` : ""}</h1>
@@ -398,7 +398,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
     </section>
       )}
       <div class="rangee">
-        {!u.email.startsWith("demo+") && <form method="post" action="/membre/actualiser"><button type="submit">Actualiser mon profil</button></form>}
+        {!u.email.startsWith("demo+") && <form method="post" action="/membre/actualiser"><button type="submit">Relire mes badges</button></form>}
         <form method="post" action="/deconnexion"><button type="submit" class="bouton creux">Se déconnecter</button></form>
       </div>
     </section>
@@ -417,7 +417,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 </style>
 
 <script>
-  // « Copier le lien » d'un code d'adhésion.
+  // « Copier le lien » d'un jeton d'accès.
   document.querySelectorAll<HTMLButtonElement>("button.copier").forEach((b) => {
     b.addEventListener("click", async () => {
       try {
