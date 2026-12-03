@@ -28,6 +28,9 @@ badges:
   adherent:       { libelle: Adhérent,       attribue_par: cotisation, duree: 12 mois }
   actif:          { libelle: Actif,          attribue_par: mission,    expire_avec: mission, portees: [projet, territoire] }
   effectif:       { libelle: Effectif,       attribue_par: gouvernance }
+  # Badge de ChangeTheGame (formule Accompagnant, CTG du 3/12) : ne donne pas forcément « adherent » chez CTG,
+  # mais compte comme adhérent ici.
+  accompagnant:   { libelle: Accompagnant,   attribue_par: cotisation, compte_comme: [adherent] }
   equipe:         { libelle: Équipe,         attribue_par: coordination }
   administrateur: { libelle: Administrateur, attribue_par: ag }
 
@@ -173,25 +176,25 @@ espaces:
     groupe: outil
     lien: /outils/configurateur-amo
     description: "Compose un parcours d'accompagnement et son budget à partir de la situation du porteur."
-    acces: { badges: { equipe: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, accompagnant: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
   outil_referentiel:
     libelle: Portefeuille d'accompagnement — référentiel AMO
     groupe: outil
     lien: /outils/referentiel-amo
     description: "Le référentiel des prestations d'accompagnement."
-    acces: { badges: { equipe: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, accompagnant: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
   outil_charte_accompagnants:
     libelle: Charte et guide du réseau d'accompagnants
     groupe: outil
     lien: /outils/charte-accompagnants
     description: "Les règles de fonctionnement du réseau d'accompagnants."
-    acces: { badges: { equipe: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, accompagnant: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
   outil_coordination_missions:
     libelle: Cadre de coordination des missions
     groupe: outil
     # Lien à fournir par PA : https://claude.ai/artifact/P3NbXUrnYHznAQ3jQZAbsa ouvre une page étrangère (« Slides »).
     description: "Comment les missions se coordonnent entre l'équipe et les accompagnants."
-    acces: { badges: { equipe: complet, actif: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, actif: complet, accompagnant: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
   outil_pilote:
     libelle: Pilote 3/3
     groupe: outil

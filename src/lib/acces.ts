@@ -5,6 +5,8 @@ export interface BadgePorte {
   id: string;
   portee?: { type: "projet" | "territoire"; id: string };
   expire_le?: string; // date ISO ; absent = sans fin
+  /** Badge déduit d'un autre (compte_comme de communaute.yaml) : celui qui le donne. */
+  via?: string;
 }
 
 /** Ce que le site sait d'une personne connectée (reçu de ChangeTheGame à la connexion). */

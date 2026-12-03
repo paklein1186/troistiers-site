@@ -323,6 +323,11 @@ export function versUtilisateur(p: ProfilCtg, c: Communaute): Utilisateur {
         : undefined;
     ajouter({ id: b.code, expire_le: b.expires_at ?? undefined, portee });
   }
+  // Badges qui en valent d'autres (communaute.yaml, compte_comme) : une formule Accompagnant donne le badge
+  // accompagnant, qui compte comme adherent. Le badge déduit garde la fin et la portée de celui qui le donne.
+  for (const b of [...badges]) {
+    for (const x of c.badges[b.id]?.compte_comme ?? []) if (!b.portee) ajouter({ id: x, expire_le: b.expire_le, via: b.id });
+  }
   // Autres formules actives (cumulables) : leurs profils, pour que la base Trois-Tiers recopie tous les badges de statut.
   const autres = [...new Set((p.plans ?? []).filter((x) => x.active).map((x) => formules[x.plan_code] ?? null)
     .filter((x): x is string => Boolean(x) && x !== profil && Boolean(c.profils[x!])))];

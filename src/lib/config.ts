@@ -37,6 +37,8 @@ export interface Badge {
   duree?: string;
   expire_avec?: string;
   portees?: string[];
+  /** Badges que celui-ci vaut aussi pour les accès (ex. accompagnant compte comme adherent). */
+  compte_comme?: string[];
 }
 
 /** Quantités qu'une formule CTG peut demander (noms des champs de guild-euro-checkout). */
@@ -96,6 +98,9 @@ export function valider(c: Communaute): void {
   const erreurs: string[] = [];
   for (const [id, p] of Object.entries(c.profils)) {
     for (const b of p.badges) if (!c.badges[b]) erreurs.push(`profil ${id} : badge inconnu « ${b} »`);
+  }
+  for (const [id, b] of Object.entries(c.badges)) {
+    for (const x of b.compte_comme ?? []) if (!c.badges[x] || x === id) erreurs.push(`badge ${id} : compte_comme inconnu « ${x} »`);
   }
   for (const [id, v] of Object.entries(c.pilote?.fonctions ?? {})) {
     if (!/^[a-z0-9-]{3,60}$/.test(id)) erreurs.push(`pilote.fonctions : identifiant invalide « ${id} »`);

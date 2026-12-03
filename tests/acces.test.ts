@@ -66,6 +66,26 @@ describe("traduction du profil ChangeTheGame", () => {
     expect(niveauAcces(c, u, "commun")).toBe("complet");
   });
 
+  it("badge accompagnant sans cotisation adhérent : compte comme adhérent (communaute.yaml, compte_comme)", () => {
+    const u = versUtilisateur({ ...base, guild_member: true, badges: [{ code: "accompagnant", expires_at: "2099-01-01T00:00:00Z", scope: null }] }, c);
+    expect(u.profil).toBe("observateur");
+    expect(u.badges).toContainEqual({ id: "accompagnant", expire_le: "2099-01-01T00:00:00Z", portee: undefined });
+    expect(u.badges).toContainEqual({ id: "adherent", expire_le: "2099-01-01T00:00:00Z", via: "accompagnant" });
+    expect(niveauAcces(c, u, "commun")).toBe("complet");
+    expect(niveauAcces(c, u, "outil_charte_accompagnants")).toBe("complet");
+  });
+
+  it("accompagnant et cotisation : un seul badge adhérent, celui de la cotisation", () => {
+    const u = versUtilisateur({ ...base, membership: { active: true, plan_code: "accompagnant_freelance", current_period_end: "2099-06-01T00:00:00Z" },
+      badges: [{ code: "accompagnant", expires_at: null, scope: null }] }, c);
+    expect(u.badges.filter((b) => b.id === "adherent")).toEqual([{ id: "adherent", expire_le: "2099-06-01T00:00:00Z" }]);
+  });
+
+  it("badge accompagnant expiré : plus d'accès d'adhérent", () => {
+    const u = versUtilisateur({ ...base, guild_member: true, badges: [{ code: "accompagnant", expires_at: "2000-01-01T00:00:00Z", scope: null }] }, c);
+    expect(niveauAcces(c, u, "commun")).toBe("aucun");
+  });
+
   it("badge actif sur une quête : ouvre ce seul projet", () => {
     const u = versUtilisateur({ ...base, membership: { active: true, plan_code: "accompagnant_freelance", current_period_end: null },
       badges: [{ code: "actif", expires_at: "2099-01-01T00:00:00Z", scope: { type: "quest", id: "q1" } }] }, c);
