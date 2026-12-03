@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { ctgConfiguree, jetonsValides, lireProfil, utiliserCode, type ResultatCode } from "../lib/ctg";
-import { origineSite, urlRejoindre } from "../lib/rejoindre";
+import { onboardingCtgActif, origineSite, urlRejoindre } from "../lib/rejoindre";
 import { garderJetons, lireJetons } from "../lib/jetons";
 import { ouvrirSession } from "../lib/session";
 
@@ -11,6 +11,16 @@ import { ouvrirSession } from "../lib/session";
 // lieu on représente et porter son badge (pas celui du payeur).
 const u = Astro.locals.utilisateur;
 const prerempli = (Astro.url.searchParams.get("c") ?? "").slice(0, 20);
+// Page « Rejoindre » de ChangeTheGame ouverte (ONBOARDING_CTG) : c'est elle qui active le siège (?siege=<jeton>), connecte
+// ou crée le compte, et demande qui l'on représente pour un siège offert ; retour sur le site ensuite.
+const versRejoindre = (jeton: string) => {
+  const propre = jeton.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  return onboardingCtgActif() && propre.length >= 4 ? urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre, undefined, propre) : null;
+};
+if (Astro.request.method === "GET" && prerempli) {
+  const cible = versRejoindre(prerempli);
+  if (cible) return Astro.redirect(cible);
+}
 let resultat: ResultatCode | null = null;
 let saisi = prerempli;
 
@@ -19,6 +29,8 @@ if (Astro.request.method === "POST") {
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const form = await Astro.request.formData();
   saisi = String(form.get("code") ?? "").slice(0, 40);
+  const cible = versRejoindre(saisi);
+  if (cible) return Astro.redirect(cible, 303);
   const suite = `/code?c=${saisi.replace(/[^A-Za-z0-9-]/g, "")}`;
   if (!u) return Astro.redirect(`/auth/ctg?suite=${encodeURIComponent(suite)}`);
   const jetons = await jetonsValides(lireJetons(Astro.cookies));

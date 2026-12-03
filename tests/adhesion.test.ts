@@ -115,6 +115,12 @@ describe("page « Rejoindre » de ChangeTheGame (interrupteur ONBOARDING_CTG)", 
     process.env.CTG_GUILD_ID = "pas-une-guilde";
     expect(urlRejoindre("https://x.space")).toBeNull();
   });
+  it("jeton d'un siège : passé à la page « Rejoindre » (?siege=)", () => {
+    process.env.CTG_GUILD_ID = GUILDE;
+    const u = new URL(urlRejoindre("https://new.troistiers.space", null, undefined, "ABCD-EFGH-JKMN")!);
+    expect(u.searchParams.get("siege")).toBe("ABCD-EFGH-JKMN");
+    expect(new URL(urlRejoindre("https://x.space", null, undefined, "<x>")!).searchParams.has("siege")).toBe(false);
+  });
   it("seules les adresses de ChangeTheGame sont suivies", () => {
     expect(adresseCtgSure("https://changethegame.xyz/rejoindre/x")).toBe("https://changethegame.xyz/rejoindre/x");
     expect(adresseCtgSure("https://pirate.example/")).toBeNull();
@@ -125,12 +131,12 @@ describe("page « Rejoindre » de ChangeTheGame (interrupteur ONBOARDING_CTG)", 
 describe("paiement direct depuis /adherer", () => {
   const form = (champs: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(champs)) f.set(k, v); return f; };
   it("sièges offerts, renouvellement seulement si coché, code solidaire", () => {
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adherent", seats_tiers: "2" }), c))
-      .toEqual({ profil: "adherent", demande: { plan_code: "adherent", seats_tiers: 2 } });
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adherent", seats_tiers: "0", auto_renew: "oui", solidarity_code: " solid-26 " }), c))
-      .toEqual({ profil: "adherent", demande: { plan_code: "adherent", seats_tiers: 0, auto_renew: true, solidarity_code: "SOLID-26" } });
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adherent", seats_tiers: "-1" }), c)).toMatchObject({ erreur: "quantites" });
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adherent", solidarity_code: "<script>" }), c)).toMatchObject({ erreur: "solidaire_invalide" });
+    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", seats_tiers: "2" }), c))
+      .toEqual({ profil: "adherent", demande: { plan_code: "adhesion", seats_tiers: 2 } });
+    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", seats_tiers: "0", auto_renew: "oui", solidarity_code: " solid-26 " }), c))
+      .toEqual({ profil: "adherent", demande: { plan_code: "adhesion", seats_tiers: 0, auto_renew: true, solidarity_code: "SOLID-26" } });
+    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", seats_tiers: "-1" }), c)).toMatchObject({ erreur: "quantites" });
+    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", solidarity_code: "<script>" }), c)).toMatchObject({ erreur: "solidaire_invalide" });
     expect(lireDemandeAdhesion(form({ profil: "citoyen", plan_code: "citoyen" }), c)).toMatchObject({ erreur: "formule" });
   });
 
@@ -148,8 +154,8 @@ describe("paiement direct depuis /adherer", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("aperçu du montant (preview) sans rien réserver", async () => {
     reponse = { status: 200, body: { amount_cents: 30000, renewal_cents: 30000, currency: "eur" } };
-    expect(await apercuCotisation("J", { plan_code: "adherent", seats_tiers: 2 })).toEqual({ montant: 30000, renouvellement: 30000, devise: "EUR" });
-    expect(appels[0]).toEqual({ guild_id: GUILDE, plan_code: "adherent", seats_tiers: 2, preview: true });
+    expect(await apercuCotisation("J", { plan_code: "adhesion", seats_tiers: 2 })).toEqual({ montant: 30000, renouvellement: 30000, devise: "EUR" });
+    expect(appels[0]).toEqual({ guild_id: GUILDE, plan_code: "adhesion", seats_tiers: 2, preview: true });
   });
   it("erreurs portées par un code", async () => {
     for (const [code, attendu] of [["solidarity_invalid", "solidaire_invalide"], ["solidarity_exhausted", "solidaire_epuise"], ["already_member", "deja_adherent"], ["own_seat_needed", "propre_siege"]]) {

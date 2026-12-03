@@ -34,8 +34,12 @@ porte exactement le même nom (accents, majuscules et ponctuation mis à part), 
 `liens.rejoindre` (ou `<CTG>/rejoindre/<guilde>` sans profil), avec `?retour=<page du site>`. Accepté seulement en https,
 sur le site de la guilde, un site ajouté par ses admins, ou un de leurs sous-domaines. Retours utilisés : `/adherer/retour?onboarding=1`
 (relit le profil puis `/membre?adhesion=bienvenue`) et `/membre?onglet=compte`. Interrupteur `ONBOARDING_CTG` : allumé, le
-bouton de `/adherer` y mène ; éteint, `/adherer` paie depuis le site (section 3). Un jeton d'accès activé sur `/code` pour
-un siège « tiers » (sans appartenance validée) renvoie aussi vers cette page, pour dire quel lieu on représente.
+bouton de `/adherer` y mène ; éteint, `/adherer` paie depuis le site (section 3).
+
+Jetons d'accès : la page « Rejoindre » les active elle-même avec `?siege=<jeton>` (connexion ou compte, puis « qui je
+représente » pour un siège offert). Interrupteur allumé, `/code?c=<jeton>` et le formulaire de `/code` y renvoient ;
+éteint, `/code` active le jeton par `guild-membership-redeem` et, pour un siège « tiers » sans appartenance validée,
+renvoie vers « Rejoindre » pour dire quel lieu on représente.
 
 ## 3. Paiement direct (`guild-euro-checkout`)
 
@@ -47,8 +51,17 @@ nom d'une entité se fait sur la page « Rejoindre »), et en plus :
 - `preview: true` pour « Voir le montant » (`/adherer/apercu`) : `{ amount_cents, renewal_cents, currency }`, rien de réservé.
 
 Erreurs lues dans le champ `code` : `solidarity_invalid`, `solidarity_exhausted`, `already_member`, `invalid_quantity`,
-`own_seat_needed`, `referent_exists`, `has_seats`. **Le code de la formule par siège réglée sur ChangeTheGame doit être
-`adherent`** (celui de `communaute.yaml`, `correspondances_ctg.choix`) ; `adhesion` est aussi reconnu comme profil.
+`own_seat_needed`, `referent_exists`, `has_seats`. **Le code de la formule par siège réglée sur ChangeTheGame (formule
+« Adhésion », 100 € par personne et par an) doit être `adhesion`**, celui de `communaute.yaml` (`correspondances_ctg.choix`) ;
+`adherent` est aussi reconnu comme profil.
+
+## 5. En suspens côté ChangeTheGame (session du 3/12)
+
+- Comment chaque guilde définit ses badges d'appartenance (catégories par nature, nom, couleur) : si `appartenances` gagne
+  une catégorie, le site l'affichera à la place de la nature.
+- Recommandation de CTG, déjà suivie par le site : un badge d'appartenance ne donne aucun niveau d'accès.
+- Ordre de fusion des PR CTG 43 → 52 ; Lovable applique la migration `20261211090000_member_seat_profile.sql` avant la
+  fonction `guild-member-profile` (sinon les trois champs restent `null`, sans effet sur le site).
 
 ## 4. Côté site
 

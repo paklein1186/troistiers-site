@@ -29,11 +29,13 @@ const guilde = (): string | null => {
  * ChangeTheGame n'accepte qu'un retour en https sur le site de la guilde, un site ajouté par ses admins ou un de leurs
  * sous-domaines : en http (site en local), le retour est omis plutôt qu'envoyé pour rien. null si la guilde manque.
  */
-export function urlRejoindre(origine: string, base?: string | null, retour = "/adherer/retour?onboarding=1"): string | null {
+export function urlRejoindre(origine: string, base?: string | null, retour = "/adherer/retour?onboarding=1", siege?: string): string | null {
   const g = guilde();
   const depart = adresseCtgSure(base) ?? (g ? `${appCtg()}/rejoindre/${g}` : null);
   if (!depart) return null;
   const u = new URL(depart);
+  // ?siege=<jeton> : la page « Rejoindre » active le siège et demande, pour un siège offert, qui l'on représente.
+  if (siege && /^[A-Z0-9-]{4,40}$/.test(siege)) u.searchParams.set("siege", siege);
   if (origine.startsWith("https://")) u.searchParams.set("retour", `${origine}${retour}`);
   return u.toString();
 }
