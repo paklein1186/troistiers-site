@@ -13,8 +13,6 @@ export interface Utilisateur {
   nom?: string;
   profil: string;
   badges: BadgePorte[];
-  /** Profils des autres formules actives sur ChangeTheGame (formules cumulables), le profil principal étant la plus haute. */
-  profils_ctg?: string[];
   /** Comment la personne adhère (adhesion_par de CTG) ; absent = inconnu (jamais « pas adhérent »). */
   adhesion?: Adhesion;
   /** Badges d'appartenance (adhésion simplifiée du 3/12), dans la guilde Trois-Tiers ; absent = inconnu. */

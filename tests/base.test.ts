@@ -23,15 +23,15 @@ describe("base Trois-Tiers : recopie du badge de statut", () => {
     expect(parametresSynchro(ID, { email: "o@ex.org", profil: "observateur", badges: [] }).p_fin).toBeNull();
   });
 
-  it("formules cumulées et rôles actif / effectif sans portée transmis à la base (décision 2B du 28/11)", () => {
-    const p = parametresSynchro(ID, { email: "a@ex.org", profil: "accompagnant_freelance", profils_ctg: ["citoyen"], badges: [
+  it("plus de formules cumulées ; rôles actif / effectif sans portée transmis à la base (décision 2B du 28/11)", () => {
+    const p = parametresSynchro(ID, { email: "a@ex.org", profil: "adherent", badges: [
       { id: "adherent", expire_le: "2027-12-01T00:00:00Z" },
       { id: "actif", expire_le: "2026-12-20T00:00:00Z" },
       { id: "actif", expire_le: "2027-01-01T00:00:00Z", portee: { type: "projet", id: "q1" } },
       { id: "effectif" },
       { id: "equipe" },
     ] });
-    expect(p.p_profils).toEqual(["citoyen"]);
+    expect(p.p_profils).toEqual([]);
     expect(p.p_roles).toEqual([{ code: "actif", fin: "2026-12-20T00:00:00Z" }, { code: "effectif", fin: null }]);
   });
 

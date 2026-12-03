@@ -54,3 +54,11 @@ describe("traduction des pages publiques", () => {
     expect(lienVersAnglais("/en/carte", publique)).toBe("/en/carte");
   });
 });
+
+import { readFileSync as lireFichier } from "node:fs";
+import { parse as lireYaml } from "yaml";
+describe("dictionnaire anglais", () => {
+  it("se lit sans erreur (une clé en double ferait tomber toute la version anglaise)", () => {
+    expect(() => lireYaml(lireFichier("i18n/en.yaml", "utf8"))).not.toThrow();
+  });
+});

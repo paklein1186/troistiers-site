@@ -71,12 +71,11 @@ Côté site (branche `adhesion/simplifiee`, PR #86), **sur le contrat de changet
 `guild-member-profile` renvoie `adhesion_par`, `appartenances`, `referent_de`, `liens.rejoindre` ; ces champs valent `null`
 tant que la base de CTG n'est pas à jour : **inconnu, jamais « pas adhérent »** (le badge Adhérent se lit dans
 `membership`). Le site ne gère ni sièges, ni badges, ni référents : il affiche et envoie vers `liens.rejoindre?retour=`
-(https, site de la guilde ou sous-domaine). `/adherer` : une seule carte ; `ONBOARDING_CTG=true` → bouton vers
-« Rejoindre » (retour `/adherer/retour?onboarding=1`) ; sinon paiement direct de la formule `adhesion` (formule « Adhésion »
-par siège sur CTG, même code) avec `seats_tiers`, `auto_renew` (case jamais cochée d'avance), `solidarity_code`, « Voir le montant »
-(`preview`) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un jeton d'accès :
-interrupteur allumé → « Rejoindre » `?siege=<jeton>` (CTG active et demande qui l'on représente) ; éteint → activation
-par le site, siège « tiers » sans appartenance → « Rejoindre ». `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
+(https, site de la guilde ou sous-domaine). **Audit du 3/12 (une PR par point)** : `/adherer` = une seule carte, prix lu chez
+CTG (`src/lib/prix-ctg.ts`, formules actives lues avec `CTG_CLE_PUBLIQUE`, jamais écrit dans le site), bouton vers « Rejoindre »
+(retour `/adherer/retour?onboarding=1`) ; le site ne fait plus payer l'adhésion lui-même (plus de `payer`, `apercu`, `choix`,
+`cotisation`, formules cumulables) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un
+jeton d'accès, toujours renvoyé vers « Rejoindre » `?siege=<jeton>`. `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
 qui paie), badges d'appartenance cliquables (lieu → fiche Space2 du site si le nom correspond, sinon guilde CTG ;
 organisation → fiche CTG), « Les sièges de [entité] » (total, occupés, libres). `/services` (`data/contenu.yaml`
 `services`, prix inconnus « à préciser », pas de paiement). Base : `appartenances`, `personnes.payeur`, `recopier_adhesion`

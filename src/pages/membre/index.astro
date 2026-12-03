@@ -2,14 +2,12 @@
 import Base from "../../layouts/Base.astro";
 import { chargerCommunaute } from "../../lib/config";
 import { badgesValides, carteDesAcces } from "../../lib/acces";
-import { formulesDuProfil } from "../../lib/config";
 import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
 import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
-import { lienAdherer } from "../../lib/rejoindre";
 import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appartenances";
 import { origineSite, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
@@ -36,11 +34,10 @@ if (jetons) {
     console.error("Codes d'adhésion :", e);
   }
 }
+// Un siège ouvre l'adhésion ; un ancien jeton garde le nom de son ancien profil.
 const pourQui = (planCode: string) => {
   const profil = c.correspondances_ctg?.formules?.[planCode];
-  const libelle = profil ? c.profils[profil]?.libelle ?? profil : planCode;
-  const choix = c.correspondances_ctg?.choix?.[planCode]?.libelle;
-  return profil && choix && formulesDuProfil(c, profil).length > 1 ? `${libelle} · ${choix}` : libelle;
+  return profil && profil !== "adherent" ? c.profils[profil]?.libelle ?? "Adhésion" : "Adhésion";
 };
 const lien = (code: string) => `${Astro.url.origin}/code?c=${code}`;
 // Statut (adhésion simplifiée du 3/12) : observateur, adhérent·e, effectif ; l'ancien profil de cotisation ne s'affiche plus.
@@ -126,7 +123,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
 const appartenances = u.appartenances ?? [];
 const fiches = await fichesDesLieux(u);
 const sieges = u.referent ?? [];
-const lienAdhesion = lienAdherer(Astro.url);
+const lienAdhesion = "/adherer";
 // La page « Rejoindre » de ChangeTheGame gère tout (sièges, jetons, référents) ; retour sur « Mon adhésion ».
 const pageRejoindre = urlRejoindre(origineSite(Astro.url), u.lien_rejoindre, "/membre?onglet=compte");
 const siege = u.adhesion?.siege;

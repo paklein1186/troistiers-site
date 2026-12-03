@@ -1242,3 +1242,11 @@ Code solidaire (facultatif): Solidarity code (optional)
 Autoriser le renouvellement automatique: Allow automatic renewal
 "Sans cette case, votre adhésion s'arrête au bout d'un an, et ChangeTheGame vous prévient un mois, une semaine et un jour avant.": "Without this box, your membership ends after one year, and ChangeTheGame reminds you a month, a week and a day before."
 Voir le montant: See the amount
+
+# Adhérer = ChangeTheGame (audit du 3/12, point 2)
+"Le montant s'affiche sur ChangeTheGame, avant de payer.": "The amount is shown on ChangeTheGame, before you pay."
+"La même pour tous, par personne et par an. Vous pouvez aussi payer pour plusieurs personnes au nom de votre organisation.": "The same for everyone, per person and per year. You can also pay for several people on behalf of your organisation."
+Adhérer sur ChangeTheGame: Join on ChangeTheGame
+Payer des sièges sur ChangeTheGame: Pay for seats on ChangeTheGame
+"Sur ChangeTheGame, vous vous connectez (ou vous créez un compte), vous choisissez de payer pour vous seul·e ou au nom d'une entité, combien de sièges, et si l'adhésion se renouvelle d'elle-même. Le paiement passe par Stripe, sur le compte de Trois-Tiers. Vous revenez ensuite ici.": "On ChangeTheGame, you sign in (or create an account), choose whether to pay for yourself or on behalf of an organisation, how many seats, and whether your membership renews automatically. Payment goes through Stripe, to Trois-Tiers' account. You then come back here."
+"Adhérer à Trois-Tiers : une seule adhésion par personne et par an, ou des sièges payés par votre organisation.": "Join Trois-Tiers: one membership per person per year, or seats paid for by your organisation."
