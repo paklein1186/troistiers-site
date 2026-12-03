@@ -26,7 +26,18 @@ const guilde = (): string | null => {
  * ChangeTheGame n'accepte qu'un retour en https sur le site de la guilde, un site ajouté par ses admins ou un de leurs
  * sous-domaines : en http (site en local), le retour est omis plutôt qu'envoyé pour rien. null si la guilde manque.
  */
-export function urlRejoindre(origine: string, base?: string | null, retour = "/adherer/retour?onboarding=1", siege?: string): string | null {
+export type Langue = "fr" | "en";
+
+/**
+ * ChangeTheGame lit ?lang=fr|en (message de la session CTG du 3/12) : chaque lien vers CTG porte la langue de la page du
+ * site. Elle ne passe pas par la connexion OAuth : sur sa page de connexion, CTG prend celle du navigateur.
+ */
+const avecLangue = (u: URL, langue: Langue = "fr"): string => {
+  u.searchParams.set("lang", langue === "en" ? "en" : "fr");
+  return u.toString();
+};
+
+export function urlRejoindre(origine: string, base?: string | null, retour = "/adherer/retour?onboarding=1", siege?: string, langue: Langue = "fr"): string | null {
   const g = guilde();
   const depart = adresseCtgSure(base) ?? (g ? `${appCtg()}/rejoindre/${g}` : null);
   if (!depart) return null;
@@ -34,7 +45,19 @@ export function urlRejoindre(origine: string, base?: string | null, retour = "/a
   // ?siege=<jeton> : la page « Rejoindre » active le siège et demande, pour un siège offert, qui l'on représente.
   if (siege && /^[A-Z0-9-]{4,40}$/.test(siege)) u.searchParams.set("siege", siege);
   if (origine.startsWith("https://")) u.searchParams.set("retour", `${origine}${retour}`);
-  return u.toString();
+  return avecLangue(u, langue);
+}
+
+/**
+ * Carte bancaire, arrêt du renouvellement et factures : le portail Stripe de la guilde, ouvert par ChangeTheGame
+ * (/guilds/<guilde>?cotisation=gerer). null si la guilde manque.
+ */
+export function urlPortailCotisation(langue: Langue = "fr"): string | null {
+  const g = guilde();
+  if (!g) return null;
+  const u = new URL(`${appCtg()}/guilds/${g}`);
+  u.searchParams.set("cotisation", "gerer");
+  return avecLangue(u, langue);
 }
 
 /** Une adresse de ChangeTheGame venue de sa réponse : gardée seulement si elle est bien sur ChangeTheGame. */
@@ -49,5 +72,5 @@ export function adresseCtgSure(adresse: unknown): string | null {
 }
 
 /** La fiche d'une entité sur ChangeTheGame : /guilds/<id> (lieu, guilde) ou /companies/<id> (organisation). */
-export const ficheCtg = (ctg: "GUILD" | "COMPANY", id: string): string =>
-  `${appCtg()}/${ctg === "GUILD" ? "guilds" : "companies"}/${encodeURIComponent(id)}`;
+export const ficheCtg = (ctg: "GUILD" | "COMPANY", id: string, langue: Langue = "fr"): string =>
+  avecLangue(new URL(`${appCtg()}/${ctg === "GUILD" ? "guilds" : "companies"}/${encodeURIComponent(id)}`), langue);

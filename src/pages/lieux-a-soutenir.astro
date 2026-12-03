@@ -55,7 +55,7 @@ try {
     <div class="grille" style="margin-top:16px">
       {sansFiche.map((l) => (
         <article class="carte">
-          <h2 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id)} rel="noopener">{l.nom}</a></h2>
+          <h2 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id, Astro.locals.langue)} rel="noopener">{l.nom}</a></h2>
           {l.territoire && <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{l.territoire}</p>}
           <p style="margin:0;font-size:14px;color:var(--doux)">Fiche Space2 à venir : ses besoins sont sur ChangeTheGame.</p>
         </article>
