@@ -22,7 +22,7 @@ import { chargerCommunaute, type Communaute } from "./config";
 import { recopierAccesQuetes, recopierAdhesion, recopierPersonne, type AccesQuete } from "./base";
 
 // Une variable vide dans .env (ex. « CTG_FUNCTIONS_URL= ») compte comme absente.
-const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
+export const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
 
 export const ctgConfiguree = () => Boolean(env("CTG_ISSUER") && env("CTG_GUILD_ID"));
 
@@ -291,70 +291,11 @@ export async function lireProfil(jeton: string): Promise<Utilisateur> {
   return utilisateur;
 }
 
-export interface DemandeCotisation {
-  plan_code: string;
-  extra_persons?: number;
-  small_places?: number;
-  large_places?: number;
-  /** Sièges offerts à d'autres personnes, en plus du sien (adhésion par sièges, changethegame#52). */
-  seats_tiers?: number;
-  /** Renouvellement automatique : seulement si la personne a coché la case, jamais par défaut. */
-  auto_renew?: true;
-  /** Code solidaire saisi par la personne. */
-  solidarity_code?: string;
-}
-
 /** Erreur de paiement, avec un code court que la page /adherer sait expliquer. */
 export class ErreurPaiement extends Error {
   constructor(public code: string, message: string) {
     super(message);
   }
-}
-
-// Codes d'erreur de guild-euro-checkout (champ « code », changethegame#52) → messages de la page « Adhérer ».
-const CODES_PAIEMENT: Record<string, string> = {
-  solidarity_invalid: "solidaire_invalide", solidarity_exhausted: "solidaire_epuise", already_member: "deja_adherent",
-  invalid_quantity: "quantites", own_seat_needed: "propre_siege", referent_exists: "referent", has_seats: "referent",
-};
-
-function codeErreur(statut: number, message: string, code?: unknown): string {
-  if (statut === 401) return "reconnexion";
-  if (typeof code === "string" && CODES_PAIEMENT[code]) return CODES_PAIEMENT[code];
-  if (/apply to this guild first/i.test(message)) return "candidature";
-  if (/not been approved/i.test(message)) return "candidature_en_attente";
-  if (/does not accept membership payments|not configured/i.test(message)) return "paiement_ferme";
-  if (/plan not found/i.test(message)) return "formule";
-  if (/Quantities/i.test(message)) return "quantites";
-  return "paiement";
-}
-
-/**
- * Démarre une cotisation chez CTG (fonction guild-euro-checkout) et renvoie l'adresse de la page
- * de paiement Stripe. Le montant est toujours recalculé par CTG à partir de la formule.
- */
-export async function demarrerCotisation(jeton: string, d: DemandeCotisation, retour: string): Promise<string> {
-  const { statut, donnees } = await appeler("guild-euro-checkout", jeton, {
-    guild_id: env("CTG_GUILD_ID"),
-    ...d,
-    return_url: retour,
-  });
-  if (statut === 200 && typeof donnees?.url === "string") return donnees.url;
-  const message = String(donnees?.error ?? `HTTP ${statut}`);
-  throw new ErreurPaiement(codeErreur(statut, message, donnees?.code), message);
-}
-
-/** Le montant d'une cotisation sans rien réserver (guild-euro-checkout, preview: true). */
-export async function apercuCotisation(jeton: string, d: DemandeCotisation): Promise<{ montant: number; renouvellement: number | null; devise: string }> {
-  const { statut, donnees } = await appeler("guild-euro-checkout", jeton, { guild_id: env("CTG_GUILD_ID"), ...d, preview: true });
-  if (statut === 200 && typeof donnees?.amount_cents === "number") {
-    return {
-      montant: donnees.amount_cents,
-      renouvellement: typeof donnees.renewal_cents === "number" ? donnees.renewal_cents : null,
-      devise: typeof donnees.currency === "string" ? donnees.currency.toUpperCase() : "EUR",
-    };
-  }
-  const message = String(donnees?.error ?? `HTTP ${statut}`);
-  throw new ErreurPaiement(codeErreur(statut, message, donnees?.code), message);
 }
 
 /**
@@ -372,28 +313,8 @@ export async function confirmerCotisation(jeton: string, sessionStripe: string):
 }
 
 // ---------------------------------------------------------------------------
-// Codes d'adhésion : un GAL ou une organisation paie des places, chacun active la sienne.
+// Jetons d'accès des sièges (ex-codes d'adhésion) : seulement lus ; ils s'activent sur ChangeTheGame (« Rejoindre »).
 // ---------------------------------------------------------------------------
-
-export type ResultatCode = "active" | "invalide" | "utilise" | "expire" | "deja_adherent" | "propre_code" | "reconnexion" | "erreur";
-
-/** Ce que renvoie l'activation d'un jeton d'accès (la destination du siège se lit ensuite dans le profil, adhesion_par). */
-export interface ActivationJeton { etat: ResultatCode }
-
-/** Utilise un code d'adhésion pour la personne connectée (fonction guild-membership-redeem). */
-export async function utiliserCode(jeton: string, code: string): Promise<ActivationJeton> {
-  const { statut, donnees } = await appeler("guild-membership-redeem", jeton, { code });
-  if (statut === 200 && donnees?.ok) return { etat: "active" };
-  if (statut === 401) return { etat: "reconnexion" };
-  const raisons: Record<string, ResultatCode> = {
-    invalid: "invalide",
-    used: "utilise",
-    expired: "expire",
-    already_member: "deja_adherent",
-    own_code: "propre_code",
-  };
-  return { etat: raisons[String(donnees?.reason)] ?? "erreur" };
-}
 
 export interface CodeAchete {
   code: string;
@@ -442,10 +363,7 @@ export function versUtilisateur(p: ProfilCtg, c: Communaute): Utilisateur {
         : undefined;
     ajouter({ id: b.code, expire_le: b.expires_at ?? undefined, portee });
   }
-  // Autres formules actives (cumulables) : leurs profils, pour que la base Trois-Tiers recopie tous les badges de statut.
-  const autres = [...new Set((p.plans ?? []).filter((x) => x.active).map((x) => formules[x.plan_code] ?? null)
-    .filter((x): x is string => Boolean(x) && x !== profil && Boolean(c.profils[x!])))];
-  return { email: p.email, nom: p.name ?? undefined, profil, badges, ...(autres.length ? { profils_ctg: autres } : {}), ...adhesionDuProfil(p) };
+  return { email: p.email, nom: p.name ?? undefined, profil, badges, ...adhesionDuProfil(p) };
 }
 
 // ---------------------------------------------------------------------------

@@ -43,39 +43,26 @@ porte exactement le même nom (accents, majuscules et ponctuation mis à part), 
 
 `liens.rejoindre` (ou `<CTG>/rejoindre/<guilde>` sans profil), avec `?retour=<page du site>`. Accepté seulement en https,
 sur le site de la guilde, un site ajouté par ses admins, ou un de leurs sous-domaines. Retours utilisés : `/adherer/retour?onboarding=1`
-(relit le profil puis `/membre?adhesion=bienvenue`) et `/membre?onglet=compte`. Interrupteur `ONBOARDING_CTG` : allumé, le
-bouton de `/adherer` y mène ; éteint, `/adherer` paie depuis le site (section 3).
+(relit le profil puis `/membre?adhesion=bienvenue`) et `/membre?onglet=compte`. Le bouton de `/adherer` y mène
+toujours (point 2 de l'audit du 3/12 : le site ne fait plus payer lui-même).
 
 Jetons d'accès : la page « Rejoindre » les active elle-même avec `?siege=<jeton>` (connexion ou compte, puis « qui je
-représente » pour un siège offert). Interrupteur allumé, `/code?c=<jeton>` et le formulaire de `/code` y renvoient ;
-éteint, `/code` active le jeton par `guild-membership-redeem` et, pour un siège « tiers » sans appartenance validée,
-renvoie vers « Rejoindre » pour dire quel lieu on représente.
+représente » pour un siège offert). `/code?c=<jeton>` et le formulaire de `/code` y renvoient ; le site n'appelle plus
+`guild-membership-redeem`.
 
-## 3. Paiement direct (`guild-euro-checkout`)
+## 3. Prix de l'adhésion
 
-Le site envoie `{ guild_id, plan_code, seats_tiers, return_url }` (sa propre adhésion plus les sièges offerts ; payer au
-nom d'une entité se fait sur la page « Rejoindre »), et en plus :
+Jamais écrit dans le site. `/adherer` lit les formules actives de la guilde (`guild_membership_plans`, lisibles par tous
+chez CTG) avec la clé publique Supabase de CTG (`CTG_CLE_PUBLIQUE`, pas secrète) : la formule par siège (`per_seat`),
+sinon le code `adhesion` ou `adherent` ; montant `base_amount_cents`, période `billing_interval`. Gardé 30 minutes. Sans
+clé ou si CTG ne répond pas : « Le montant s'affiche sur ChangeTheGame, avant de payer ».
 
-- `auto_renew: true` seulement si la personne a coché « Autoriser le renouvellement automatique » (jamais coché d'avance) ;
-- `solidarity_code` si elle en saisit un ;
-- `preview: true` pour « Voir le montant » (`/adherer/apercu`) : `{ amount_cents, renewal_cents, currency }`, rien de réservé.
-
-Erreurs lues dans le champ `code` : `solidarity_invalid`, `solidarity_exhausted`, `already_member`, `invalid_quantity`,
-`own_seat_needed`, `referent_exists`, `has_seats`. **Le code de la formule par siège réglée sur ChangeTheGame (formule
-« Adhésion », 100 € par personne et par an) doit être `adhesion`**, celui de `communaute.yaml` (`correspondances_ctg.choix`) ;
-`adherent` est aussi reconnu comme profil.
-
-## 5. En suspens côté ChangeTheGame (session du 3/12)
-
-- Comment chaque guilde définit ses badges d'appartenance (catégories par nature, nom, couleur) : si `appartenances` gagne
-  une catégorie, le site l'affichera à la place de la nature.
-- Recommandation de CTG, déjà suivie par le site : un badge d'appartenance ne donne aucun niveau d'accès.
-- Ordre de fusion des PR CTG 43 → 52 ; Lovable applique la migration `20261211090000_member_seat_profile.sql` avant la
-  fonction `guild-member-profile` (sinon les trois champs restent `null`, sans effet sur le site).
+Renouvellement (sur CTG) : `guild-euro-checkout` ne renouvelle que si la demande porte `auto_renew: true` ; sinon paiement
+unique, et CTG prévient un mois, une semaine et un jour avant la fin.
 
 ## 4. Côté site
 
-`src/lib/ctg.ts` (`adhesionDuProfil`, `apercuCotisation`), `src/lib/rejoindre.ts`, `src/lib/appartenances.ts`,
-`src/lib/demande-adhesion.ts`, `src/lib/base.ts` (`recopierAdhesion`). Base : migration
+`src/lib/ctg.ts` (`adhesionDuProfil`), `src/lib/rejoindre.ts`, `src/lib/prix-ctg.ts`, `src/lib/appartenances.ts`,
+`src/lib/base.ts` (`recopierAdhesion`). Base : migration
 `20261203140000_adhesion_simplifiee.sql` (table `appartenances`, `personnes.payeur`, `recopier_adhesion`, profil
 `adherent` → badge « Adhérent ») ; tests `supabase/tests/adhesion_simplifiee.sql`, `tests/adhesion.test.ts`.

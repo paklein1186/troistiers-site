@@ -163,9 +163,9 @@ partenaires:
 
 
 # Adhésion simplifiée (décision de PA du 3/12/2026, handbook https://claude.ai/artifact/4MWn7P7p18FJviZvAUkeu8).
-# Page /adherer (une seule carte) et ses questions fréquentes. Le montant est fixé et encaissé par ChangeTheGame.
+# Page /adherer (une seule carte) et ses questions fréquentes. Le montant est fixé et encaissé par ChangeTheGame, et lu chez lui (jamais écrit ici).
 adhesion:
-  texte: "100 € par personne et par an ; vous pouvez payer pour plusieurs personnes au nom de votre organisation."
+  texte: "La même pour tous, par personne et par an. Vous pouvez aussi payer pour plusieurs personnes au nom de votre organisation."
   precision: "Cotisation exonérée de TVA. Tarif solidaire : demandez un code à la coordination, il se saisit au paiement."
   statuts:
     - { nom: Observateur, texte: "Rejoindre la guilde Trois-Tiers sur ChangeTheGame, gratuitement : la vitrine, la carte, une première rencontre Tiers à Tiers, une question par mois à la bibliothèque." }

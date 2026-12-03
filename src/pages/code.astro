@@ -1,84 +1,47 @@
 ---
 import Base from "../layouts/Base.astro";
-import { ctgConfiguree, jetonsValides, lireProfil, utiliserCode, type ResultatCode } from "../lib/ctg";
-import { onboardingCtgActif, origineSite, urlRejoindre } from "../lib/rejoindre";
-import { garderJetons, lireJetons } from "../lib/jetons";
-import { ouvrirSession } from "../lib/session";
+import { origineSite, urlRejoindre } from "../lib/rejoindre";
 
-// Page d'arrivée d'un jeton d'accès (adhésion simplifiée du 3/12 ; ex-« code d'adhésion », mêmes codes) : une entité
-// a payé un siège et en a transmis le jeton (ou le lien /code?c=XXXX-XXXX-XXXX). On l'active avec son propre compte.
-// Siège offert à un tiers (un GAL pour un lieu) : on renvoie vers la page « Rejoindre » de ChangeTheGame, pour dire quel
-// lieu on représente et porter son badge (pas celui du payeur).
+// Page d'arrivée d'un jeton d'accès (adhésion simplifiée du 3/12 ; ex-« code d'adhésion », mêmes jetons). Une entité a
+// payé un siège et en a transmis le jeton, ou le lien /code?c=XXXX-XXXX-XXXX. Le site n'active plus rien lui-même
+// (point 2 de l'audit du 3/12) : il envoie vers la page « Rejoindre » de ChangeTheGame avec ?siege=<jeton>. CTG connecte
+// ou crée le compte, active le siège, demande pour un siège offert quel lieu ou quelle organisation on représente,
+// puis revient sur le site (/adherer/retour, qui relit le profil).
 const u = Astro.locals.utilisateur;
-const prerempli = (Astro.url.searchParams.get("c") ?? "").slice(0, 20);
-// Page « Rejoindre » de ChangeTheGame ouverte (ONBOARDING_CTG) : c'est elle qui active le siège (?siege=<jeton>), connecte
-// ou crée le compte, et demande qui l'on représente pour un siège offert ; retour sur le site ensuite.
-const versRejoindre = (jeton: string) => {
-  const propre = jeton.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  return onboardingCtgActif() && propre.length >= 4 ? urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre, undefined, propre) : null;
-};
+const propre = (s: string) => s.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 40);
+const versRejoindre = (jeton: string) => (propre(jeton).length >= 4 ? urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre, undefined, propre(jeton)) : null);
+
+const prerempli = propre(Astro.url.searchParams.get("c") ?? "");
+let saisi = prerempli;
+let invalide = false;
 if (Astro.request.method === "GET" && prerempli) {
   const cible = versRejoindre(prerempli);
   if (cible) return Astro.redirect(cible);
 }
-let resultat: ResultatCode | null = null;
-let saisi = prerempli;
-
 if (Astro.request.method === "POST") {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const form = await Astro.request.formData();
-  saisi = String(form.get("code") ?? "").slice(0, 40);
+  saisi = propre(String(form.get("code") ?? ""));
   const cible = versRejoindre(saisi);
   if (cible) return Astro.redirect(cible, 303);
-  const suite = `/code?c=${saisi.replace(/[^A-Za-z0-9-]/g, "")}`;
-  if (!u) return Astro.redirect(`/auth/ctg?suite=${encodeURIComponent(suite)}`);
-  const jetons = await jetonsValides(lireJetons(Astro.cookies));
-  if (!jetons) return Astro.redirect(`/auth/ctg?suite=${encodeURIComponent(suite)}`);
-  garderJetons(Astro.cookies, jetons);
-  try {
-    const activation = await utiliserCode(jetons.acces, saisi);
-    resultat = activation.etat;
-    if (resultat === "reconnexion") return Astro.redirect(`/auth/ctg?suite=${encodeURIComponent(suite)}`);
-    if (resultat === "active") {
-      const profil = await lireProfil(jetons.acces);
-      ouvrirSession(Astro.cookies, profil);
-      // Siège offert à un tiers (adhesion_par.siege.destination) : la personne dit sur ChangeTheGame quel lieu ou quelle
-      // organisation elle représente (page « Rejoindre »), puis revient sur le site.
-      if (profil.adhesion?.siege?.destination === "tiers" && !profil.appartenances?.some((a) => a.statut === "validee")) {
-        const etape = urlRejoindre(origineSite(Astro.url), profil.lien_rejoindre);
-        return Astro.redirect(etape ?? "/membre?adhesion=siege_tiers");
-      }
-      return Astro.redirect("/membre?adhesion=code");
-    }
-  } catch (e) {
-    console.error("Code d'adhésion :", e);
-    resultat = "erreur";
-  }
+  invalide = true;
 }
-
-const messages: Partial<Record<ResultatCode, string>> = {
-  invalide: "Ce jeton n'existe pas. Vérifiez-le (12 caractères, par exemple ABCD-EFGH-JKMN) ou demandez-le à nouveau à qui vous l'a transmis.",
-  utilise: "Ce jeton a déjà été utilisé. Chaque jeton ne sert qu'une fois : demandez-en un autre au référent qui vous l'a transmis.",
-  expire: "Ce jeton n'est plus valable : le siège qu'il ouvrait est arrivé à échéance.",
-  deja_adherent: "Vous avez déjà votre propre adhésion en cours : gardez ce jeton pour quelqu'un d'autre.",
-  propre_code: "C'est un jeton d'un siège que vous avez payé : transmettez-le à la personne concernée.",
-  erreur: "Le jeton n'a pas pu être utilisé. Réessayez ; si le problème persiste, écrivez à l'équipe.",
-};
+const ouvert = urlRejoindre(origineSite(Astro.url)) !== null;
 ---
 <Base titre="J'ai un jeton d'accès">
   <h1>J'ai un jeton d'accès</h1>
-  <p class="chapo">Une entité (votre organisation, un GAL, un lieu…) a payé un siège pour vous et vous a transmis un jeton d'accès. Activez-le ici : vous devenez adhérent·e avec votre propre compte, sans rien payer.</p>
-  {resultat && messages[resultat] && <p class="avertissement" role="status">{messages[resultat]}</p>}
+  <p class="chapo">Une entité (votre organisation, un GAL, un lieu…) a payé un siège pour vous et vous a transmis un jeton d'accès. Il s'active sur ChangeTheGame, avec votre propre compte : vous devenez adhérent·e sans rien payer.</p>
+  {invalide && <p class="avertissement" role="status">Ce jeton ne ressemble pas à un jeton d'accès. Vérifiez-le (par exemple ABCD-EFGH-JKMN) ou demandez-le à nouveau au référent qui vous l'a transmis.</p>}
 
-  {ctgConfiguree() ? (
+  {ouvert ? (
     <form method="post" class="carte" style="max-width:520px;display:flex;flex-direction:column;gap:12px;margin-top:16px">
       <label for="code" style="font-weight:600">Jeton d'accès</label>
       <input id="code" name="code" value={saisi} required autocomplete="off" autocapitalize="characters" spellcheck="false"
         placeholder="ABCD-EFGH-JKMN" style="font:inherit;font-size:20px;letter-spacing:.08em;padding:8px 10px;text-transform:uppercase" />
-      <button type="submit">Activer mon adhésion</button>
-      {!u && <span style="font-size:13px;color:var(--doux)">On vous demandera de vous connecter avec ChangeTheGame (ou de créer un compte) : le jeton reste rempli.</span>}
-      <span style="font-size:13px;color:var(--doux)">Si le siège vous est offert par une autre structure (un GAL pour votre lieu, par exemple), on vous demandera ensuite quel lieu ou quelle organisation vous représentez : c'est son badge que vous porterez.</span>
+      <button type="submit">Activer sur ChangeTheGame</button>
+      <span style="font-size:13px;color:var(--doux)">Vous vous connectez à ChangeTheGame (ou vous créez un compte), le siège s'active, puis vous revenez ici.</span>
+      <span style="font-size:13px;color:var(--doux)">Si le siège vous est offert par une autre structure (un GAL pour votre lieu, par exemple), ChangeTheGame vous demande quel lieu ou quelle organisation vous représentez : c'est son badge d'appartenance que vous porterez.</span>
     </form>
   ) : (
     <p class="avertissement">L'activation des jetons n'est pas encore ouverte. Écrivez à l'équipe.</p>

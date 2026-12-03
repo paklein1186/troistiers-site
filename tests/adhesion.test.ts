@@ -3,9 +3,9 @@ import { carteDesAcces } from "../src/lib/acces";
 import { libelleAppartenance, lienEntite } from "../src/lib/appartenances";
 import { parametresAdhesion } from "../src/lib/base";
 import { chargerCommunaute } from "../src/lib/config";
-import { adhesionDuProfil, apercuCotisation, demarrerCotisation, utiliserCode, versUtilisateur, type ProfilCtg } from "../src/lib/ctg";
-import { lireDemandeAdhesion } from "../src/lib/demande-adhesion";
-import { adresseCtgSure, lienAdherer, onboardingCtgActif, urlRejoindre } from "../src/lib/rejoindre";
+import { adhesionDuProfil, versUtilisateur, type ProfilCtg } from "../src/lib/ctg";
+import { enPrix, formuleAdhesion, prixAdhesion, viderCachePrix } from "../src/lib/prix-ctg";
+import { adresseCtgSure, urlRejoindre } from "../src/lib/rejoindre";
 
 const c = chargerCommunaute();
 const GUILDE = "4964c699-4684-43a9-b508-cee21c77e24e";
@@ -98,22 +98,15 @@ describe("profil étendu de ChangeTheGame (#52)", () => {
   });
 });
 
-describe("page « Rejoindre » de ChangeTheGame (interrupteur ONBOARDING_CTG)", () => {
+describe("page « Rejoindre » de ChangeTheGame", () => {
   const avant = { ...process.env };
   afterEach(() => { process.env = { ...avant }; });
   const site = new URL("https://new.troistiers.space/adherer");
 
-  it("éteint par défaut : on reste sur /adherer", () => {
-    delete process.env.ONBOARDING_CTG;
-    process.env.CTG_GUILD_ID = GUILDE;
-    expect(onboardingCtgActif()).toBe(false);
-    expect(lienAdherer(site)).toBe("/adherer");
-  });
-  it("allumé : la page « Rejoindre », retour sur /adherer/retour", () => {
-    process.env.ONBOARDING_CTG = "true";
+  it("par défaut : <CTG>/rejoindre/<guilde>, retour sur /adherer/retour", () => {
     process.env.CTG_GUILD_ID = GUILDE;
     delete process.env.SITE_URL;
-    const u = new URL(lienAdherer(site));
+    const u = new URL(urlRejoindre("https://new.troistiers.space")!);
     expect(`${u.origin}${u.pathname}`).toBe(`https://changethegame.xyz/rejoindre/${GUILDE}`);
     expect(u.searchParams.get("retour")).toBe("https://new.troistiers.space/adherer/retour?onboarding=1");
   });
@@ -140,43 +133,39 @@ describe("page « Rejoindre » de ChangeTheGame (interrupteur ONBOARDING_CTG)", 
   });
 });
 
-describe("paiement direct depuis /adherer", () => {
-  const form = (champs: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(champs)) f.set(k, v); return f; };
-  it("sièges offerts, renouvellement seulement si coché, code solidaire", () => {
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", seats_tiers: "2" }), c))
-      .toEqual({ profil: "adherent", demande: { plan_code: "adhesion", seats_tiers: 2 } });
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", seats_tiers: "0", auto_renew: "oui", solidarity_code: " solid-26 " }), c))
-      .toEqual({ profil: "adherent", demande: { plan_code: "adhesion", seats_tiers: 0, auto_renew: true, solidarity_code: "SOLID-26" } });
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", seats_tiers: "-1" }), c)).toMatchObject({ erreur: "quantites" });
-    expect(lireDemandeAdhesion(form({ profil: "adherent", plan_code: "adhesion", solidarity_code: "<script>" }), c)).toMatchObject({ erreur: "solidaire_invalide" });
-    expect(lireDemandeAdhesion(form({ profil: "citoyen", plan_code: "citoyen" }), c)).toMatchObject({ erreur: "formule" });
-  });
+describe("prix de l'adhésion, lu chez ChangeTheGame", () => {
+  const avant = { ...process.env };
+  afterEach(() => { process.env = { ...avant }; vi.unstubAllGlobals(); viderCachePrix(); });
+  const f = (x: Partial<Parameters<typeof enPrix>[0]>) => ({ code: "x", currency: "eur", billing_interval: "year", base_amount_cents: 10000, per_seat: false, ...x });
 
-  let reponse: { status: number; body: unknown };
-  const appels: unknown[] = [];
-  beforeEach(() => {
+  it("formule par siège d'abord, sinon « adhesion » ou « adherent »", () => {
+    expect(formuleAdhesion([f({ code: "citoyen" }), f({ code: "adhesion" }), f({ code: "z", per_seat: true })])?.code).toBe("z");
+    expect(formuleAdhesion([f({ code: "citoyen" }), f({ code: "adherent" })])?.code).toBe("adherent");
+    expect(formuleAdhesion([f({ code: "citoyen" })])).toBeNull();
+  });
+  it("montant mis en forme ; montant nul ou absent : rien", () => {
+    expect(enPrix(f({ base_amount_cents: 10000 }))?.texte).toMatch(/^100\s€ par personne et par an$/);
+    expect(enPrix(f({ base_amount_cents: 1250, billing_interval: "month" }))?.texte).toMatch(/^12,50\s€ par personne et par mois$/);
+    expect(enPrix(f({ base_amount_cents: 0 }))).toBeNull();
+  });
+  it("lu avec la clé publique de CTG ; sans clé, rien n'est demandé", async () => {
     process.env.CTG_ISSUER = "https://ctg.example/auth/v1";
     process.env.CTG_GUILD_ID = GUILDE;
-    appels.length = 0;
-    vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
-      appels.push(JSON.parse(String(init.body ?? "{}")));
-      return new Response(JSON.stringify(reponse.body), { status: reponse.status });
-    });
+    delete process.env.CTG_CLE_PUBLIQUE;
+    const appels: { url: string; init: RequestInit }[] = [];
+    const faux = (async (url: string, init: RequestInit) => { appels.push({ url, init }); return new Response(JSON.stringify([f({ code: "adhesion", per_seat: true })]), { status: 200 }); }) as unknown as typeof fetch;
+    expect(await prixAdhesion(faux)).toBeNull();
+    expect(appels).toHaveLength(0);
+    process.env.CTG_CLE_PUBLIQUE = "cle-publique";
+    expect((await prixAdhesion(faux))?.montant).toBe(100);
+    expect(appels[0].url).toContain(`https://ctg.example/rest/v1/guild_membership_plans?guild_id=eq.${GUILDE}&active=eq.true`);
+    expect((appels[0].init.headers as Record<string, string>).apikey).toBe("cle-publique");
   });
-  afterEach(() => vi.unstubAllGlobals());
-  it("aperçu du montant (preview) sans rien réserver", async () => {
-    reponse = { status: 200, body: { amount_cents: 30000, renewal_cents: 30000, currency: "eur" } };
-    expect(await apercuCotisation("J", { plan_code: "adhesion", seats_tiers: 2 })).toEqual({ montant: 30000, renouvellement: 30000, devise: "EUR" });
-    expect(appels[0]).toEqual({ guild_id: GUILDE, plan_code: "adhesion", seats_tiers: 2, preview: true });
-  });
-  it("erreurs portées par un code", async () => {
-    for (const [code, attendu] of [["solidarity_invalid", "solidaire_invalide"], ["solidarity_exhausted", "solidaire_epuise"], ["already_member", "deja_adherent"], ["own_seat_needed", "propre_siege"]]) {
-      reponse = { status: 400, body: { error: "x", code } };
-      await expect(demarrerCotisation("J", { plan_code: "adherent" }, "https://x/retour")).rejects.toMatchObject({ code: attendu });
-    }
-  });
-  it("jeton d'accès : ancien code compatible", async () => {
-    reponse = { status: 200, body: { ok: true, plan_code: "lieu_moins_20" } };
-    expect(await utiliserCode("J", "ABCD-EFGH-JKMN")).toEqual({ etat: "active" });
+  it("CTG injoignable : null, la page renvoie au montant affiché sur ChangeTheGame", async () => {
+    process.env.CTG_ISSUER = "https://ctg.example/auth/v1";
+    process.env.CTG_GUILD_ID = GUILDE;
+    process.env.CTG_CLE_PUBLIQUE = "cle-publique";
+    const panne = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
+    expect(await prixAdhesion(panne)).toBeNull();
   });
 });

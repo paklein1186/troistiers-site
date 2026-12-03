@@ -1,16 +1,13 @@
 /**
  * Adhésion simplifiée (décision de PA du 3/12/2026, docs/adhesion/contrat-ctg.md) : une seule adhésion, 100 € par
  * personne et par an ; une entité peut payer des sièges pour plusieurs personnes. L'onboarding vit dans ChangeTheGame
- * (« Je veux rejoindre Trois-Tiers »). Interrupteur ONBOARDING_CTG, éteint par défaut : éteint, la page /adherer garde
- * le paiement depuis le site (formule « adherent » et nombre de sièges, guild-euro-checkout).
+ * (« Je veux rejoindre Trois-Tiers », en production depuis le 3/12) : le site ne fait plus payer lui-même, il y envoie
+ * avec ?retour= (point 2 de l'audit du 3/12).
  */
 const env = (k: string): string | undefined => {
   const v = process.env[k] ?? (import.meta.env?.[k] as string | undefined);
   return v === undefined || v === "" ? undefined : String(v);
 };
-
-/** L'onboarding de ChangeTheGame est-il ouvert ? (ONBOARDING_CTG=true) */
-export const onboardingCtgActif = (): boolean => env("ONBOARDING_CTG") === "true";
 
 /** Adresse de ChangeTheGame (CTG_APP_URL pour un brouillon Lovable ; sinon la production). */
 export const appCtg = (): string => (env("CTG_APP_URL") ?? "https://changethegame.xyz").replace(/\/+$/, "");
@@ -38,11 +35,6 @@ export function urlRejoindre(origine: string, base?: string | null, retour = "/a
   if (siege && /^[A-Z0-9-]{4,40}$/.test(siege)) u.searchParams.set("siege", siege);
   if (origine.startsWith("https://")) u.searchParams.set("retour", `${origine}${retour}`);
   return u.toString();
-}
-
-/** Où mène un bouton « Adhérer » : l'onboarding de ChangeTheGame s'il est ouvert, sinon /adherer. */
-export function lienAdherer(url: URL): string {
-  return (onboardingCtgActif() && urlRejoindre(origineSite(url))) || "/adherer";
 }
 
 /** Une adresse de ChangeTheGame venue de sa réponse : gardée seulement si elle est bien sur ChangeTheGame. */
