@@ -100,6 +100,11 @@ espaces:
     groupe: public
     source: space2
     acces: { tous: agrege, badges: { actif: filtre, equipe: complet } }
+  capitalisation:
+    libelle: Fiches de capitalisation
+    groupe: public
+    # Handbook du 3/12 : tout public, mais à moitié floutées (« resume ») ; le texte entier et les liens pour les adhérents.
+    acces: { tous: resume, badges: { adherent: complet, equipe: complet, actif: complet } }
   commun:
     libelle: Commun
     groupe: membre
@@ -118,7 +123,8 @@ espaces:
     libelle: Bibliothèque (questions à l'assistant Space2)
     groupe: membre
     source: space2
-    acces: { badges: { adherent: complet, equipe: complet, actif: complet } }
+    # Observateur : « resume » = question d'essai (Handbook du 3/12), nombre dans assistants.observateur.
+    acces: { badges: { adherent: complet, equipe: complet, actif: complet }, profils: { observateur: resume } }
   groupes_travail:
     libelle: Groupes de travail
     groupe: membre
@@ -195,7 +201,7 @@ espaces:
     acces: { badges: { administrateur: complet, financeur: aucun } }   # un financeur n'y entre jamais, même administrateur
 
 assistants:
-  public:   { questions_par_mois: 5 }          # exemple, à fixer
+  observateur: { questions_par_mois: 1 }        # question d'essai (Handbook du 3/12, confirmé par PA)
   adherent:
     inclus_par_mois: 50                         # questions à la bibliothèque Space2 par personne et par mois (décision du 19/11)
     poids: { rapide: 1, equilibre: 1, approfondi: 3 }   # une question « profonde » (Opus) en vaut 3 (décision du 20/11)
