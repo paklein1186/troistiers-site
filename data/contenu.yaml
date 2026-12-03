@@ -126,6 +126,44 @@ contact:
 carte:
   pays: [Belgique, Belgium, België, Belgien, BE]
 
+# Page Lieux › Faire réseau (/faire-reseau) : ce que les lieux peuvent mettre en commun. État : « En cours », « En
+# préparation » ou « À construire » ; ne rien annoncer comme acquis qui ne l'est pas. Les chiffres d'impact viennent de
+# l'observatoire Space2 (agrégats seulement).
+faire_reseau:
+  intro: "Un tiers-lieu seul porte beaucoup : un bâtiment, une équipe, une programmation, des financements à renouveler. Ensemble, les lieux peuvent partager ce qui coûte cher à chacun et peser davantage sur leur territoire. Voici les chantiers de mutualisation que Trois-Tiers ouvre avec les lieux du réseau."
+  mutualisations:
+    - id: employeurs
+      titre: Partager des emplois
+      texte: "Un groupement d'employeurs permet à plusieurs lieux et structures membres de se partager des postes qu'aucun ne pourrait porter seul, avec un vrai contrat pour la personne embauchée."
+      exemples: [Coordination ou gestion d'un lieu, Comptabilité et administration, Animation et médiation, Entretien et petites réparations]
+      etat: À construire
+    - id: activation
+      titre: Activer son territoire
+      texte: "Relier les lieux d'un même territoire entre eux et avec ceux qui le font vivre : communes, GAL, associations, entreprises. Repérer ce qui existe, ce qui manque, et qui peut agir."
+      exemples: [Rencontres entre lieux d'un même bassin de vie, Scan de territoire avec une commune ou un GAL, Besoins des lieux publiés sur la carte et sur ChangeTheGame]
+      etat: En préparation
+      lien: /services
+      lien_texte: Le scan de territoire
+    - id: portes-ouvertes
+      titre: Ouvrir ses portes ensemble
+      texte: "Une journée où les lieux du réseau ouvrent leurs portes en même temps, sous une même bannière : une communication commune, un parcours de visite, et une occasion de faire connaître les tiers-lieux au grand public."
+      exemples: [Une date commune dans l'année, Un programme et une carte des lieux ouverts, Des visites entre lieux pour les équipes]
+      etat: À construire
+    - id: financements
+      titre: Chercher des financements ensemble
+      texte: "Repérer les appels à projets, y répondre à plusieurs quand c'est plus fort, et construire des plans de financement croisés. À plus long terme, une foncière coopérative pour sécuriser les bâtiments."
+      exemples: [Veille des appels à projets et des opportunités, Réponses communes à des appels, Plan de financement croisé, Foncière coopérative en construction]
+      etat: En cours
+      lien: /actualites/opportunites
+      lien_texte: Les appels ouverts
+    - id: ressources
+      titre: Partager des ressources et des savoirs
+      texte: "Ce qu'un lieu a appris ou possède peut servir aux autres : outils, modèles de documents, matériel, retours d'expérience. La bibliothèque et les rencontres Tiers à Tiers en sont la base."
+      exemples: ["Modèles de statuts, de conventions et de budgets", Prêt de matériel entre lieux, Rencontres Tiers à Tiers et visites apprenantes]
+      etat: En cours
+      lien: /ressources
+      lien_texte: Les ressources
+
 liens:
   # Lettre d'information et inscriptions aux événements : restent sur Odoo pour l'instant (décision de PA du 1/12/2026).
   # Quand troistiers.space passera sur le nouveau site, Odoo devra garder une autre adresse : la changer ici (et ODOO_URL).
