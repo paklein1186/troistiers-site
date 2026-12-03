@@ -100,6 +100,14 @@ describe("appels à ChangeTheGame pour la cotisation", () => {
     });
   });
 
+  it("n'envoie le renouvellement automatique que s'il est demandé", async () => {
+    reponses = [{ status: 200, body: { url: "https://checkout.stripe.com/c/pay/cs_test_2" } }, { status: 200, body: { url: "https://checkout.stripe.com/c/pay/cs_test_3" } }];
+    await demarrerCotisation("J", { plan_code: "citoyen" }, "http://x/r");
+    expect(JSON.parse(String(appels[0].init.body))).not.toHaveProperty("auto_renew");
+    await demarrerCotisation("J", { plan_code: "citoyen", auto_renew: true }, "http://x/r");
+    expect(JSON.parse(String(appels[1].init.body)).auto_renew).toBe(true);
+  });
+
   it("traduit les refus de CTG en messages compréhensibles", async () => {
     const cas: [number, string, string][] = [
       [403, "You need to apply to this guild first.", "candidature"],
