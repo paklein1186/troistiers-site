@@ -4,11 +4,11 @@
 \pset format unaligned
 \pset tuples_only on
 
--- Personnes : i1 initiatrice (citoyenne, N2), c1 candidat (allié, N3), a1 autre membre (N2), o1 observateur (N1),
+-- Personnes : i1 initiatrice (citoyenne, N2), c1 candidat (adhérent et actif, N3), a1 autre membre (N2), o1 observateur (N1),
 -- f1 coordination (N5).
 SET ROLE service_role;
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'a1@ex.org', 'Autre', 'citoyen', NULL);
-SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'c1@ex.org', 'Candidat', 'partenaire_allie', NULL);
+SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'c1@ex.org', 'Candidat', 'adherent', NULL, ARRAY[]::text[], '[{"code":"actif"}]');
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000f1', 'f1@ex.org', 'Coordinatrice', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b1', 'i1@ex.org', 'Initiatrice', 'citoyen', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000d1', 'o1@ex.org', 'Observateur', 'observateur', NULL);
@@ -44,7 +44,7 @@ INSERT INTO ctx SELECT 'p', pg_temp.en('authenticated', '00000000-0000-0000-0000
 SELECT pg_temp.ok('initiatrice badgée automatiquement', (SELECT string_agg(badge_code, ',') FROM badge_attributions
   WHERE portee_id = (SELECT v::uuid FROM ctx WHERE k = 'p') AND statut = 'actif'), 'initiateur');
 SELECT pg_temp.ok('tâche « fixer la sensibilité » créée', (SELECT count(*)::text FROM taches WHERE titre LIKE 'Fixer%' AND statut = 'a_faire'), '1');
-SELECT pg_temp.ok('nouveau projet sensible par défaut, invisible à un allié', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000c1',
+SELECT pg_temp.ok('nouveau projet sensible par défaut, invisible à un actif', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000c1',
   format('SELECT public.mon_apercu(%L)::text', (SELECT v FROM ctx WHERE k = 'p'))), '∅');
 SELECT pg_temp.ok('un observateur ne crée pas de projet', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000d1',
   $q$SELECT public.creer_projet('idee', 'x', NULL, NULL)::text$q$), 'refusé');
@@ -118,7 +118,10 @@ SELECT pg_temp.ok('un membre d''équipe n''accorde pas de badge', pg_temp.en('au
 -- Proposition d'agent : rien d'accordé tant que la revue n'a pas décidé.
 INSERT INTO ctx SELECT 'prop', pg_temp.en('service_role', NULL,
   format($q$SELECT public.proposer_badge_agent('badges', '00000000-0000-0000-0000-0000000000d1', 'membre_equipe', 'projet', %L, 'Apparaît dans 12 échanges')::text$q$, (SELECT v FROM ctx WHERE k = 'p')));
-SELECT pg_temp.ok('badge proposé par l''agent : pas encore accordé', (SELECT public.niveau_projet('00000000-0000-0000-0000-0000000000d1', v::uuid)::text FROM ctx WHERE k = 'p'), '2');
+-- d1 est Financeur (N3 depuis le Handbook du 3/12) : on vérifie l'absence d'attribution plutôt que son niveau.
+SELECT pg_temp.ok('badge proposé par l''agent : pas encore accordé', (SELECT count(*)::text FROM badge_attributions a, ctx
+  WHERE ctx.k = 'p' AND a.personne_id = '00000000-0000-0000-0000-0000000000d1' AND a.badge_code = 'membre_equipe'
+    AND a.portee_id = ctx.v::uuid AND a.statut = 'actif'), '0');
 SELECT pg_temp.ok('un navigateur ne peut pas jouer l''agent', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000b1',
   format($q$SELECT public.proposer_badge_agent('x', '00000000-0000-0000-0000-0000000000b1', 'coordination', 'reseau', NULL, 'x')::text$q$)), 'refusé');
 SELECT pg_temp.ok('la coordination refuse la proposition', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000f1',
@@ -175,7 +178,7 @@ SELECT pg_temp.ok('projet clos, membre (N2) : le livrable final, pas la conventi
 SET ROLE service_role;
 UPDATE acces_anciens SET jusqu_au = now() - interval '1 day';
 RESET ROLE;
-SELECT pg_temp.ok('trois mois plus tard : ancien référent redevenu allié (N3)', (SELECT public.niveau_projet('00000000-0000-0000-0000-0000000000c1', v::uuid)::text FROM ctx WHERE k = 'p'), '3');
+SELECT pg_temp.ok('trois mois plus tard : ancien référent redevenu actif (N3)', (SELECT public.niveau_projet('00000000-0000-0000-0000-0000000000c1', v::uuid)::text FROM ctx WHERE k = 'p'), '3');
 
 -- 9. Validateur externe : rien ne descend sous N4 avant son accord.
 INSERT INTO ctx SELECT 'p2', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000b1', $q$SELECT public.creer_projet('mission', 'Mission Grune', NULL, NULL)::text$q$);
