@@ -281,6 +281,26 @@ Fiche : https://claude.ai/artifact/QeYwiZKRp7Btcaacvabwr6 ; décisions de PA du 
 coordination (bloc « Nature du projet » sur la fiche). Les missions importées du Pilote ont toutes la nature « mission » ;
 la nature décide de la quête CTG et la synchronisation ne la modifie pas.
 
+## Badges du Handbook (3/12) : migration à appliquer seulement avec l'accord de PA
+
+Migration `supabase/migrations/20261203160000_badges_handbook.sql`, retour en arrière
+`supabase/rollbacks/20261203160000_badges_handbook.sql`, tests `supabase/tests/badges_handbook.sql`.
+
+- **Adhérent** devient le seul badge de statut payant (N2, tenu par ChangeTheGame). Tous les profils payants, anciens
+  compris, donnent Adhérent.
+- **Citoyen soutenant, Membre sympathisant, Membre lieu, Allié, Partenaire territorial** disparaissent. Leurs
+  attributions sont copiées dans `badge_attributions_archive` avant d'être retirées, et chaque porteur reçoit Adhérent
+  (même échéance).
+- **Accompagnant** devient une carte d'accès : elle compte sur un projet ou un groupe (le groupe AMO, par exemple),
+  plus dans tout le réseau. Les attributions réseau sont archivées et converties en Adhérent. La carte se redonne
+  ensuite à la main, sur le groupe AMO.
+- **N3 = contributeurs d'un projet (Actif, rôles sur le projet) et Financeur** (badge de fonction accordé par la
+  coordination). Effectif descend en N2. **Conséquence : alliés et partenaires territoriaux ne voient plus les budgets**
+  (le Handbook remplace la décision 1A du 28/11 et l'accès des alliés aux budgets du 23/11).
+
+Appliquer : SQL Editor de Supabase, coller la migration. Revenir en arrière : coller le script de retour (il refuse de
+tourner s'il ne trouve pas les copies).
+
 ## Lots suivants
 
 - Lot 3 : le Pilote branché (lecture et écriture via MCP, données migrées hors de l'artefact).

@@ -7,7 +7,7 @@ SET ROLE service_role;
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'coord@ex.org', 'Coordination', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000e1', 'obs@ex.org', 'Observatrice', 'observateur', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b2', 'adh@ex.org', 'Adhérente', 'citoyen', NULL);
-SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'allie@ex.org', 'Allié', 'partenaire_allie', NULL);
+SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'actif@ex.org', 'Actif', 'adherent', NULL, ARRAY[]::text[], '[{"code":"actif"}]');
 INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
 RESET ROLE;
 INSERT INTO projets (id, nature, titre, sensibilite, etape, resume_public, resume_valide, ctg_publication_validee_le) VALUES
@@ -69,7 +69,7 @@ SELECT pg_temp.ok('quête N2 : une adhérente (N2) la voit', pg_temp.en('authent
   $q$SELECT public.quete_du_projet('11111111-0000-0000-0000-000000000002') ->> 'quete'$q$), 'aaaaaaaa-0000-0000-0000-000000000002');
 SELECT pg_temp.ok('quête N3 : une adhérente ne la voit pas', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000b2',
   $q$SELECT public.quete_du_projet('11111111-0000-0000-0000-000000000003')::text$q$), '∅');
-SELECT pg_temp.ok('quête N3 : un allié (N3) la voit', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000c1',
+SELECT pg_temp.ok('quête N3 : un actif (N3) la voit', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000c1',
   $q$SELECT public.quete_du_projet('11111111-0000-0000-0000-000000000003') ->> 'niveau_minimum'$q$), 'N3');
 
 -- 4. Accès individuels accordés sur ChangeTheGame → badges du projet relié.
