@@ -37,6 +37,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/carte": "La carte et la liste des tiers-lieux du réseau en Belgique.",
   "/lieux-a-soutenir": "Les tiers-lieux qui cherchent un soutien, et ce dont ils ont besoin.",
   "/observatoire": "L'observatoire des tiers-lieux : chiffres agrégés par région.",
+  "/faire-reseau": "L'impact des tiers-lieux en Belgique en quelques chiffres, et les mutualisations entre lieux : emplois partagés, activation territoriale, journées portes ouvertes, financements communs.",
   "/lieux/presenter": "Présenter son tiers-lieu pour entrer dans le réseau et sur la carte.",
   "/communaute": "La communauté apprenante des tiers-lieux : formats, programmes en cours.",
   "/tiers-a-tiers": "Les rendez-vous mensuels Tiers à Tiers et leurs articles de synthèse.",

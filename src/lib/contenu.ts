@@ -23,6 +23,8 @@ export interface Contenu {
   partenaires?: Record<string, { titre: string; liste: { nom: string; precision?: string; lien?: string }[] }>;
   /** Adhésion simplifiée (3/12) : la carte unique de /adherer, les statuts, les sièges et les questions fréquentes. */
   adhesion?: { texte: string; precision?: string; statuts: { nom: string; texte: string }[]; sieges?: string; faq: { q: string; r: string }[] };
+  /** Page « Faire réseau » (/faire-reseau) : les mutualisations entre lieux. */
+  faire_reseau?: { intro: string; mutualisations: { id: string; titre: string; texte: string; exemples?: string[]; etat: string; lien?: string; lien_texte?: string }[] };
   /** Offre de services (/services), séparée de l'adhésion ; prix « a_completer » = à préciser. */
   services?: { titre: string; pour: string; prix: string; lien?: string }[];
 }
