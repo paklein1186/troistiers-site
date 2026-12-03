@@ -1,14 +1,14 @@
 ---
 import Base from "../layouts/Base.astro";
 import { ctgConfiguree, jetonsValides, lireProfil, utiliserCode, type ResultatCode } from "../lib/ctg";
-import { onboardingCtgActif, origineSite, urlRejoindre } from "../lib/rejoindre";
+import { origineSite, urlRejoindre } from "../lib/rejoindre";
 import { garderJetons, lireJetons } from "../lib/jetons";
 import { ouvrirSession } from "../lib/session";
 
 // Page d'arrivée d'un jeton d'accès (adhésion simplifiée du 3/12 ; ex-« code d'adhésion », mêmes codes) : une entité
 // a payé un siège et en a transmis le jeton (ou le lien /code?c=XXXX-XXXX-XXXX). On l'active avec son propre compte.
-// Siège offert à un tiers (un GAL pour un lieu) : on renvoie vers l'étape « qui je représente » de ChangeTheGame, pour
-// porter le badge de son propre lieu (l'adresse vient de la réponse de CTG ; sinon son onboarding).
+// Siège offert à un tiers (un GAL pour un lieu) : on renvoie vers la page « Rejoindre » de ChangeTheGame, pour dire quel
+// lieu on représente et porter son badge (pas celui du payeur).
 const u = Astro.locals.utilisateur;
 const prerempli = (Astro.url.searchParams.get("c") ?? "").slice(0, 20);
 let resultat: ResultatCode | null = null;
@@ -29,11 +29,13 @@ if (Astro.request.method === "POST") {
     resultat = activation.etat;
     if (resultat === "reconnexion") return Astro.redirect(`/auth/ctg?suite=${encodeURIComponent(suite)}`);
     if (resultat === "active") {
-      ouvrirSession(Astro.cookies, await lireProfil(jetons.acces));
-      if (activation.destination === "tiers") {
-        const etape = activation.etape_url ?? (onboardingCtgActif() ? urlRejoindre(origineSite(Astro.url)) : null);
-        if (etape) return Astro.redirect(etape);
-        return Astro.redirect("/membre?adhesion=siege_tiers");
+      const profil = await lireProfil(jetons.acces);
+      ouvrirSession(Astro.cookies, profil);
+      // Siège offert à un tiers (adhesion_par.siege.destination) : la personne dit sur ChangeTheGame quel lieu ou quelle
+      // organisation elle représente (page « Rejoindre »), puis revient sur le site.
+      if (profil.adhesion?.siege?.destination === "tiers" && !profil.appartenances?.some((a) => a.statut === "validee")) {
+        const etape = urlRejoindre(origineSite(Astro.url), profil.lien_rejoindre);
+        return Astro.redirect(etape ?? "/membre?adhesion=siege_tiers");
       }
       return Astro.redirect("/membre?adhesion=code");
     }

@@ -10,7 +10,8 @@ import { chargerEnquetes, type Enquete } from "../../lib/space2";
 import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
 import { lienAdherer } from "../../lib/rejoindre";
-import { lienEntite, lieuxAvecFiche, TYPES_ENTITE } from "../../lib/appartenances";
+import { fichesDesLieux, libelleNature, lienEntite } from "../../lib/appartenances";
+import { origineSite, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
 import { opportunitesVisibles } from "../../lib/base";
 import VignettesProjets from "../../components/VignettesProjets.astro";
@@ -121,10 +122,15 @@ const messagesAdhesion: Record<string, string> = {
 };
 const profilMaj = Astro.url.searchParams.get("profil");
 // Adhésion simplifiée (3/12) : badges d'appartenance (lus chez ChangeTheGame) et sièges des entités dont on est référent·e.
+// Données de ChangeTheGame (changethegame#52) : absentes = inconnues, rien n'est affiché à leur place.
 const appartenances = u.appartenances ?? [];
-const fiches = await lieuxAvecFiche(u);
+const fiches = await fichesDesLieux(u);
 const sieges = u.referent ?? [];
 const lienAdhesion = lienAdherer(Astro.url);
+// La page « Rejoindre » de ChangeTheGame gère tout (sièges, jetons, référents) ; retour sur « Mon adhésion ».
+const pageRejoindre = urlRejoindre(origineSite(Astro.url), u.lien_rejoindre, "/membre?onglet=compte");
+const siege = u.adhesion?.siege;
+const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
 ---
 <Base titre="Espace membre">
   {adhesion && messagesAdhesion[adhesion] && <p class="avertissement" role="status">{messagesAdhesion[adhesion]}</p>}
@@ -141,8 +147,8 @@ const lienAdhesion = lienAdherer(Astro.url);
     </p>
     {appartenances.length > 0 && (
       <p class="appartenances" aria-label="Badges d'appartenance">
-        {appartenances.map((a) => a.statut === "confirme"
-          ? <a class="pastille appartenance" href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}<span class="doux"> · {TYPES_ENTITE[a.type] ?? a.type}</span></a>
+        {appartenances.map((a) => a.statut === "validee"
+          ? <a class="pastille appartenance" href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}<span class="doux"> · {libelleNature(a)}</span></a>
           : <span class="pastille attente">{a.nom} · en attente de confirmation</span>)}
       </p>
     )}
@@ -303,7 +309,22 @@ const lienAdhesion = lienAdherer(Astro.url);
       <h1 id="titre-compte">Mon adhésion</h1>
       <p>Statut : <strong>{statut}</strong> · {u.email}</p>
       <p class="doux">Votre adhésion et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
-      {(appartenances.length > 0 || u.payeur) && (
+      {u.adhesion && (
+        <div class="panneau">
+          <h2 style="font-size:1.05rem;margin:0">Votre adhésion</h2>
+          <p>
+            {u.adhesion.via === "siege" ? "Siège" : "Adhésion personnelle"}{u.adhesion.fin && <>, jusqu'au {dateFr(u.adhesion.fin)}</>}
+            {" · "}{u.adhesion.se_renouvelle ? "renouvellement automatique" : "sans renouvellement automatique"}
+          </p>
+          {siege && (
+            <p class="doux">
+              {siege.destination === "tiers" ? "Ce siège vous est offert par " : "Votre siège est payé par "}
+              {siege.paye_par.entite ? <a href={lienEntite(siege.paye_par.entite, fiches).href} rel="noopener">{siege.paye_par.nom}</a> : siege.paye_par.nom}.
+            </p>
+          )}
+        </div>
+      )}
+      {u.appartenances && (
         <div class="panneau">
           <h2 style="font-size:1.05rem;margin:0">Vos badges d'appartenance</h2>
           {appartenances.length > 0 ? (
@@ -311,14 +332,12 @@ const lienAdhesion = lienAdherer(Astro.url);
               {appartenances.map((a) => (
                 <li>
                   <a href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}</a>
-                  <span class="doux"> · {TYPES_ENTITE[a.type] ?? a.type}{a.statut === "en_attente" ? " · en attente de confirmation par son référent" : ""}</span>
+                  <span class="doux"> · {libelleNature(a)}{a.territoire ? ` · ${a.territoire.nom}` : ""}{a.referent ? " · vous en êtes référent·e" : ""}{a.statut === "en_attente" ? " · en attente de confirmation" : ""}</span>
                 </li>
               ))}
             </ul>
           ) : <p class="doux">Aucun pour l'instant.</p>}
-          {u.payeur && (
-            <p class="doux">Votre siège est payé par <a href={lienEntite(u.payeur, fiches).href} rel="noopener">{u.payeur.nom}</a>{u.payeur.fin ? `, jusqu'au ${u.payeur.fin.slice(0, 10)}` : ""}.</p>
-          )}
+          {pageRejoindre && <p class="doux">Déclarer votre lieu ou votre organisation : <a href={pageRejoindre} rel="noopener">sur ChangeTheGame</a>.</p>}
         </div>
       )}
       <div class="defile">
@@ -337,11 +356,12 @@ const lienAdhesion = lienAdherer(Astro.url);
         <section class="panneau-onglet" aria-label={`Les sièges de ${e.entite.nom}`}>
           <h2>Les sièges de {e.entite.nom}</h2>
           <p>
-            <strong>{e.occupes}</strong> {e.occupes > 1 ? "occupés" : "occupé"} · <strong>{Math.max(0, e.payes - e.occupes)}</strong> {e.payes - e.occupes > 1 ? "libres" : "libre"} sur {e.payes}
-            {e.fin && <> · échéance le {e.fin.slice(0, 10)}</>}
+            <strong>{e.occupes}</strong> {e.occupes > 1 ? "occupés" : "occupé"} · <strong>{e.libres}</strong> {e.libres > 1 ? "libres" : "libre"} sur {e.total}
+            {e.fin && <> · échéance le {dateFr(e.fin)}</>}
+            {" · "}{e.se_renouvelle ? "renouvellement automatique" : "sans renouvellement automatique"}
           </p>
-          <p class="doux">Vous êtes référent·e de ces sièges : ils appartiennent à {e.entite.nom}. Envoyer les jetons d'accès, reprendre ou réattribuer un siège, transmettre votre rôle : tout se fait dans votre espace référent sur ChangeTheGame.</p>
-          <p><a class="bouton creux" href={e.espace_url ?? lienEntite(e.entite, new Set()).href} rel="noopener">Mon espace référent sur ChangeTheGame</a></p>
+          <p class="doux">Vous êtes référent·e de ces sièges : ils appartiennent à {e.entite.nom}. Envoyer les jetons d'accès, reprendre ou réattribuer un siège, transmettre votre rôle, prolonger : tout se fait sur ChangeTheGame.</p>
+          {pageRejoindre && <p><a class="bouton creux" href={pageRejoindre} rel="noopener">Gérer les sièges sur ChangeTheGame</a></p>}
         </section>
       ))}
       {codes.length > 0 && (

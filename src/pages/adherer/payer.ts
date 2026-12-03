@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { chargerCommunaute, formulesDuProfil, QUANTITES, type DemandeQuantites } from "../../lib/config";
+import { chargerCommunaute } from "../../lib/config";
+import { lireDemandeAdhesion } from "../../lib/demande-adhesion";
 import { ctgConfiguree, demarrerCotisation, ErreurPaiement, jetonsValides } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { onboardingCtgActif, origineSite, urlRejoindre } from "../../lib/rejoindre";
@@ -23,24 +24,13 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals, url }
   if (!jetons) return redirect(reconnexion); // session de démonstration, ou jetons périmés
   garderJetons(cookies, jetons);
 
-  const form = await request.formData();
-  const c = chargerCommunaute();
-  const profil = String(form.get("profil") ?? "");
-  const code = String(form.get("plan_code") ?? "");
-  const formule = formulesDuProfil(c, profil).find((f) => f.code === code);
-  if (!formule) return redirect("/adherer?erreur=formule");
-
-  const quantites: DemandeQuantites = {};
-  for (const q of QUANTITES) {
-    if (!formule.choix.quantites?.[q]) continue;
-    const n = Number(form.get(q) ?? 0);
-    if (!Number.isInteger(n) || n < 0 || n > 500) return redirect(`/adherer?erreur=quantites#${profil}`);
-    quantites[q] = n;
-  }
+  const lu = lireDemandeAdhesion(await request.formData(), chargerCommunaute());
+  if ("erreur" in lu) return redirect(`/adherer?erreur=${lu.erreur}#adherent`);
+  const { profil } = lu;
 
   const retour = `${(env("SITE_URL") ?? url.origin).replace(/\/$/, "")}/adherer/retour`;
   try {
-    const page = await demarrerCotisation(jetons.acces, { plan_code: code, ...quantites }, retour);
+    const page = await demarrerCotisation(jetons.acces, lu.demande, retour);
     return redirect(page, 303);
   } catch (e) {
     const codeErreur = e instanceof ErreurPaiement ? e.code : "paiement";

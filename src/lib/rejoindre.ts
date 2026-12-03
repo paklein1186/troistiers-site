@@ -24,15 +24,17 @@ const guilde = (): string | null => {
 };
 
 /**
- * L'adresse de l'onboarding « Je veux rejoindre Trois-Tiers », avec retour sur /adherer/retour. ChangeTheGame n'accepte
- * qu'un retour en https sur le domaine du site web de la guilde (ou un sous-domaine) : en http (site en local), le
- * retour est omis plutôt qu'envoyé pour rien. null si l'identifiant de la guilde manque.
+ * L'adresse de l'onboarding « Je veux rejoindre Trois-Tiers » (liens.rejoindre du profil CTG quand on l'a, sinon
+ * <CTG>/rejoindre/<guilde>), avec retour sur une page du site (par défaut /adherer/retour, qui relit le profil).
+ * ChangeTheGame n'accepte qu'un retour en https sur le site de la guilde, un site ajouté par ses admins ou un de leurs
+ * sous-domaines : en http (site en local), le retour est omis plutôt qu'envoyé pour rien. null si la guilde manque.
  */
-export function urlRejoindre(origine: string): string | null {
+export function urlRejoindre(origine: string, base?: string | null, retour = "/adherer/retour?onboarding=1"): string | null {
   const g = guilde();
-  if (!g) return null;
-  const u = new URL(`${appCtg()}/rejoindre/${g}`);
-  if (origine.startsWith("https://")) u.searchParams.set("retour", `${origine}/adherer/retour?onboarding=1`);
+  const depart = adresseCtgSure(base) ?? (g ? `${appCtg()}/rejoindre/${g}` : null);
+  if (!depart) return null;
+  const u = new URL(depart);
+  if (origine.startsWith("https://")) u.searchParams.set("retour", `${origine}${retour}`);
   return u.toString();
 }
 

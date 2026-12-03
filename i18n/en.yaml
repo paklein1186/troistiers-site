@@ -1324,3 +1324,11 @@ Vous faites vivre un lieu ? Son entretien Space2 l'ajoute à la carte et à ces 
 Nourrir votre lieu: Feed your place's profile
 Voir la carte: See the map
 Choisir un territoire: Choose an area
+# Paiement direct de /adherer (changethegame#52)
+Sièges offerts à d'autres personnes: Seats offered to other people
+? 'Votre adhésion, plus les sièges offerts : pour chacun, vous recevrez un jeton d''accès à transmettre, et chaque personne active sa propre adhésion avec son propre compte. Pour payer au nom d''une organisation, passez par ChangeTheGame.'
+: 'Your own membership, plus the seats you offer: for each one you will receive an access token to pass on, and each person activates their own membership with their own account. To pay on behalf of an organisation, go through ChangeTheGame.'
+Code solidaire (facultatif): Solidarity code (optional)
+Autoriser le renouvellement automatique: Allow automatic renewal
+Sans cette case, votre adhésion s'arrête au bout d'un an ; nous vous prévenons avant l'échéance.: Without this box, your membership ends after one year; we will remind you before it expires.
+Voir le montant: See the amount

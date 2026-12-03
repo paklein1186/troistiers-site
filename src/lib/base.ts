@@ -80,32 +80,38 @@ export async function recopierPersonne(jetonCtg: string, u: Utilisateur, f: type
 }
 
 /**
- * Paramètres de recopie de l'adhésion (adhésion simplifiée du 3/12) : badges d'appartenance et entité qui paie le siège.
- * Un champ que ChangeTheGame ne renvoie pas encore n'est pas touché dans la base (rien n'est deviné).
+ * Paramètres de recopie de l'adhésion (adhésion simplifiée du 3/12) : badges d'appartenance et qui paie le siège.
+ * Un champ inconnu (null chez ChangeTheGame) n'est pas touché dans la base : rien n'est deviné.
  */
-export function parametresAdhesion(id: string, u: Pick<Utilisateur, "appartenances" | "payeur">, champs: { appartenances: boolean; siege: boolean }) {
+export function parametresAdhesion(id: string, u: Pick<Utilisateur, "adhesion" | "appartenances">) {
+  const s = u.adhesion?.siege;
   return {
     p_personne: id,
-    p_appartenances: champs.appartenances
-      ? (u.appartenances ?? []).map((a) => ({ ctg: a.ctg, id: a.id, type: a.type, nom: a.nom, space2_id: a.space2_id ?? null, statut: a.statut }))
+    p_appartenances: u.appartenances
+      ? u.appartenances.map((a) => ({
+        ctg: a.ctg, id: a.id, nom: a.nom, nature: a.nature ?? null, statut: a.statut, referent: a.referent,
+        territoire_id: a.territoire?.id ?? null, territoire_nom: a.territoire?.nom ?? null, depuis: a.depuis ?? null, fin: a.fin ?? null,
+      }))
       : null,
-    p_payeur: champs.siege && u.payeur
-      ? { ctg: u.payeur.ctg, id: u.payeur.id, type: u.payeur.type, nom: u.payeur.nom, destination: u.payeur.destination, fin: u.payeur.fin }
+    // Adhésion connue : le payeur du siège (une entité ou une personne), ou rien si la personne paie elle-même.
+    p_payeur: s
+      ? { type: s.paye_par.entite ? "entite" : "personne", ctg: s.paye_par.entite?.ctg ?? null, id: s.paye_par.entite?.id ?? null,
+        nom: s.paye_par.nom, destination: s.destination, fin: u.adhesion?.fin ?? null }
       : null,
-    p_payeur_connu: champs.siege,
+    p_payeur_connu: Boolean(u.adhesion),
   };
 }
 
 /** Recopie les badges d'appartenance et le payeur dans la base Trois-Tiers (ne bloque jamais la connexion). */
-export async function recopierAdhesion(jetonCtg: string, u: Utilisateur, champs: { appartenances: boolean; siege: boolean }, f: typeof fetch = fetch): Promise<boolean> {
-  if (!baseConfiguree() || (!champs.appartenances && !champs.siege)) return false;
+export async function recopierAdhesion(jetonCtg: string, u: Utilisateur, f: typeof fetch = fetch): Promise<boolean> {
+  if (!baseConfiguree() || (!u.appartenances && !u.adhesion)) return false;
   const id = sujetDuJeton(jetonCtg);
   if (!id) return false;
   try {
     const r = await f(`${env("TT_BASE_URL")!.replace(/\/$/, "")}/rest/v1/rpc/recopier_adhesion`, {
       method: "POST",
       headers: enTetes(env("TT_BASE_SERVICE_KEY")!),
-      body: JSON.stringify(parametresAdhesion(id, u, champs)),
+      body: JSON.stringify(parametresAdhesion(id, u)),
       signal: AbortSignal.timeout(5000),
     });
     if (!r.ok) console.error(`Base Trois-Tiers : recopie de l'adhésion refusée (${r.status})`);
