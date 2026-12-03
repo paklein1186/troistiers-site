@@ -303,6 +303,9 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <h1 id="titre-compte">Mon adhésion</h1>
       <p>Statut : <strong>{statut}</strong> · {u.email}</p>
       <p class="doux">Votre adhésion et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
+      {!u.adhesion && aLeBadge(u, "adherent") && (
+        <p class="doux">Votre adhésion est active. Son détail (à votre nom ou par un siège, échéance, renouvellement) n'est pas encore transmis par ChangeTheGame.</p>
+      )}
       {u.adhesion && (
         <div class="panneau">
           <h2 style="font-size:1.05rem;margin:0">Votre adhésion</h2>
@@ -310,6 +313,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             {u.adhesion.via === "siege" ? "Siège" : "Adhésion personnelle"}{u.adhesion.fin && <>, jusqu'au {dateFr(u.adhesion.fin)}</>}
             {" · "}{u.adhesion.se_renouvelle ? "renouvellement automatique" : "sans renouvellement automatique"}
           </p>
+          {u.adhesion.via !== "siege" && <p class="doux">À votre nom, payée par vous.</p>}
           {siege && (
             <p class="doux">
               {siege.destination === "tiers" ? "Ce siège vous est offert par " : "Votre siège est payé par "}
@@ -325,7 +329,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             <ul class="simple">
               {appartenances.map((a) => (
                 <li>
-                  <a href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}</a>
+                  {a.categorie?.couleur && <span class="point" style={`background:${a.categorie.couleur}`} aria-hidden="true" />}<a href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}</a>
                   <span class="doux"> · {libelleAppartenance(a)}{a.territoire ? ` · ${a.territoire.nom}` : ""}{a.referent ? " · vous en êtes référent·e" : ""}{a.statut === "en_attente" ? " · en attente de confirmation" : ""}</span>
                 </li>
               ))}
@@ -355,7 +359,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             {" · "}{e.se_renouvelle ? "renouvellement automatique" : "sans renouvellement automatique"}
           </p>
           <p class="doux">Vous êtes référent·e de ces sièges : ils appartiennent à {e.entite.nom}. Envoyer les jetons d'accès, reprendre ou réattribuer un siège, transmettre votre rôle, prolonger : tout se fait sur ChangeTheGame.</p>
-          {pageRejoindre && <p><a class="bouton creux" href={pageRejoindre} rel="noopener">Gérer les sièges sur ChangeTheGame</a></p>}
+          {pageRejoindre && <p><a class="bouton creux" href={pageRejoindre} rel="noopener">Gérer les sièges de {e.entite.nom}</a></p>}
         </section>
       ))}
       {codes.length > 0 && (
@@ -400,7 +404,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
   .appartenances { display: flex; flex-wrap: wrap; gap: 6px; }
   .pastille.appartenance { text-decoration: none; background: var(--surface); border: 1px solid var(--trait); color: var(--encre); }
   .pastille.appartenance:hover { border-color: var(--accent); }
-  .pastille .point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  .pastille .point, .simple .point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 </style>
 
 <script>
