@@ -37,7 +37,9 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals, url }
 
   const retour = `${(env("SITE_URL") ?? url.origin).replace(/\/$/, "")}/adherer/retour`;
   try {
-    const page = await demarrerCotisation(jetons.acces, { plan_code: code, ...quantites }, retour);
+    // Renouvellement automatique seulement si la case est cochée (jamais par défaut).
+    const autoRenew = form.get("auto_renew") === "oui" ? { auto_renew: true as const } : {};
+    const page = await demarrerCotisation(jetons.acces, { plan_code: code, ...quantites, ...autoRenew }, retour);
     return redirect(page, 303);
   } catch (e) {
     const codeErreur = e instanceof ErreurPaiement ? e.code : "paiement";

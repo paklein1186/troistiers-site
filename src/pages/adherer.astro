@@ -53,7 +53,7 @@ const profilChoisi = formuleChoisie ? offerts.find(({ formules }) => formules.so
     <p class="avertissement" role="status">Votre formule « {profilChoisi.formules.find((f) => f.code === formuleChoisie)?.choix.libelle ?? profilChoisi.p.libelle} » est présélectionnée ci-dessous : vérifiez-la, puis payez.</p>
   )}
   <p style="font-size:15px">Un partenaire a déjà payé votre adhésion ? <a href="/code">J'ai un code d'adhésion</a></p>
-  {dejaAdherent && <p class="avertissement">Vous êtes déjà adhérent : votre cotisation se renouvelle automatiquement (pour la modifier ou l'arrêter, passez par la guilde Trois-Tiers sur ChangeTheGame). Vous pouvez ajouter une autre formule : elle s'ajoute à la vôtre, sans l'annuler.</p>}
+  {dejaAdherent && <p class="avertissement">Vous êtes déjà adhérent : votre adhésion court jusqu'à son échéance et ne se renouvelle que si vous l'avez autorisé au paiement (pour le changer, passez par la guilde Trois-Tiers sur ChangeTheGame). Vous pouvez ajouter une autre formule : elle s'ajoute à la vôtre, sans l'annuler.</p>}
   {!u && paiementOuvert && <p style="font-size:14px;color:var(--doux)">Le paiement passe par votre compte ChangeTheGame : on vous demandera de vous connecter (ou de créer un compte) avant la page de paiement.</p>}
 
   <div class="grille" style="margin-top:16px">
@@ -86,6 +86,11 @@ const profilChoisi = formuleChoisie ? offerts.find(({ formules }) => formules.so
             {formules.some((f) => f.choix.quantites) && (
               <span style="font-size:13px;color:var(--doux)">Vous recevrez un code par lieu ou par personne payé, à leur transmettre : chacun active ainsi sa propre adhésion.</span>
             )}
+            <label style="display:flex;gap:8px;align-items:center;font-size:14px">
+              <input type="checkbox" name="auto_renew" value="oui" />
+              Autoriser le renouvellement automatique
+            </label>
+            <span style="font-size:13px;color:var(--doux)">Sans cette case, vous payez une seule fois : l'adhésion s'arrête au bout de sa période.</span>
             <button type="submit">{dejaAdherent ? "Ajouter cette formule et payer" : "Adhérer et payer"}</button>
             <span style="font-size:13px;color:var(--doux)">Paiement sécurisé par Stripe, sur le compte de Trois-Tiers. Le montant exact s'affiche avant de payer.</span>
           </form>
