@@ -1,4 +1,4 @@
-import type { Entite, Utilisateur } from "./acces";
+import type { Appartenance, Entite, Utilisateur } from "./acces";
 import { ficheCtg } from "./rejoindre";
 import { chargerLieux, idLieu, space2Configure } from "./space2";
 
@@ -9,6 +9,8 @@ export const NATURES: Record<string, string> = {
   partenaire_territorial: "Partenaire territorial", autre: "Organisation",
 };
 export const libelleNature = (e: Entite) => (e.nature ? NATURES[e.nature] ?? e.nature : e.ctg === "GUILD" ? "Guilde" : "Organisation");
+/** Le libellé d'un badge d'appartenance : la catégorie réglée par la guilde si CTG la donne, sinon la nature de la fiche. */
+export const libelleAppartenance = (a: Appartenance) => a.categorie?.nom ?? libelleNature(a);
 
 const cle = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { carteDesAcces } from "../src/lib/acces";
-import { lienEntite } from "../src/lib/appartenances";
+import { libelleAppartenance, lienEntite } from "../src/lib/appartenances";
 import { parametresAdhesion } from "../src/lib/base";
 import { chargerCommunaute } from "../src/lib/config";
 import { adhesionDuProfil, apercuCotisation, demarrerCotisation, utiliserCode, versUtilisateur, type ProfilCtg } from "../src/lib/ctg";
@@ -62,6 +62,18 @@ describe("profil étendu de ChangeTheGame (#52)", () => {
     ]);
     expect(r.referent).toEqual([{ entite: { id: "c-2", ctg: "COMPANY", nom: "Atelier Dupont" }, total: 3, occupes: 2, libres: 1, fin: "2027-12-03T10:00:00Z", se_renouvelle: false }]);
     expect(r.lien_rejoindre).toBe(`https://changethegame.xyz/rejoindre/${GUILDE}`);
+  });
+  it("catégorie d'appartenance de la guilde : libellé à la place de la nature, couleur gardée si sûre", () => {
+    const a = (categorie: unknown) => ({ entity_type: "GUILD", entity_id: "g-1", nom: "La Ferme", nature: "lieu", territoire: null,
+      statut: "validee" as const, referent: false, depuis: null, fin: null, categorie: categorie as never });
+    const [x] = adhesionDuProfil({ ...base, appartenances: [a({ id: "k1", nom: "Lieux", couleur: "#22c55e" })] }).appartenances!;
+    expect(x.categorie).toEqual({ id: "k1", nom: "Lieux", couleur: "#22c55e" });
+    expect(libelleAppartenance(x)).toBe("Lieux");
+    const [y] = adhesionDuProfil({ ...base, appartenances: [a({ id: "k1", nom: "Lieux", couleur: "red;background:url(x)" })] }).appartenances!;
+    expect(y.categorie).toEqual({ id: "k1", nom: "Lieux" });
+    const [z] = adhesionDuProfil({ ...base, appartenances: [a(null)] }).appartenances!; // base de CTG pas encore à jour
+    expect(z.categorie).toBeUndefined();
+    expect(libelleAppartenance(z)).toBe("Lieu");
   });
   it("siège offert par une personne ; lien « Rejoindre » hors ChangeTheGame écarté", () => {
     const r = adhesionDuProfil({ ...base, adhesion_par: { via: "siege", formule: null, fin: null, se_renouvelle: true,

@@ -20,6 +20,16 @@ Garde ses champs d'avant et ajoute :
 - `referent_de` : `[{ entity_type, entity_id, nom, sieges: { total, occupes, libres }, fin, se_renouvelle }]` (des nombres
   seulement, ni jetons ni noms).
 - `liens.rejoindre` : `https://changethegame.xyz/rejoindre/<guilde>`.
+- Ajouts du 3/12 (PR 39 à 55 de CTG, fusionnées) : chaque appartenance porte `categorie: { id, nom, couleur } | null`,
+  la catégorie réglée par la guilde (pour Trois-Tiers : Lieux, Partenaires territoriaux, Structures alliées). **Elle ne
+  donne aucun niveau d'accès** : le site l'affiche à la place de la nature (pastille de couleur si la couleur est un
+  `#rrggbb`), et revient à la nature quand elle vaut `null`. Les `roles` portent aussi `name`, `family` (`statut`, `carte`,
+  `fonction`) et `opens`, lus sans être obligatoires.
+- Badges de la guilde chez CTG : `observateur`, `adherent`, `accompagnant`, `actif`, `effectif`, `source`. Les anciennes
+  catégories (citoyen soutenant, membre lieu, allié, partenaire territorial…) sont devenues `adherent`. `accompagnant`
+  compte comme adhérent sur le site (`compte_comme` dans `communaute.yaml`).
+- Renouvellement : `guild-euro-checkout` ne renouvelle que si la demande porte `auto_renew: true` (case jamais cochée
+  d'avance sur `/adherer`) ; sinon paiement unique, et CTG prévient un mois, une semaine et un jour avant la fin.
 
 `entity_type` vaut `GUILD` ou `COMPANY` (fiches `/guilds/<id>` et `/companies/<id>`). **Les trois champs valent `null`
 tant que la base de CTG n'est pas à jour : le site les traite comme « inconnu », jamais comme « pas adhérent »** (le

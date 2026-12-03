@@ -121,7 +121,11 @@ export interface ProfilCtg {
   /** Niveau calculé par CTG dans la guilde (le plus haut parmi admin, rôles, formules ; 0 à 5). */
   niveau?: number | null;
   /** Rôles de guilde à code non expirés (fondateur, source, actif, effectif…). */
-  roles?: { code: string; level: number | null; expires_at: string | null; scope_type: string | null; scope_id: string | null }[];
+  roles?: {
+    code: string; level: number | null; expires_at: string | null; scope_type: string | null; scope_id: string | null;
+    /** Description du badge chez CTG (3/12) : nom affiché, famille (statut, carte, fonction), ce qu'il ouvre ; null si inconnue. */
+    name?: string | null; family?: string | null; opens?: string | null;
+  }[];
   // Adhésion simplifiée (3/12), guild-member-profile étendu par changethegame#52 (docs/adhesion/contrat-ctg.md).
   // null tant que la base de CTG n'est pas à jour : « inconnu », jamais « pas adhérent ».
   /** Comment la personne adhère ; null sans adhésion en cours (ou inconnu). */
@@ -133,6 +137,8 @@ export interface ProfilCtg {
   appartenances?: {
     entity_type: string; entity_id: string; nom: string; nature: string | null; territoire: { id: string; nom: string } | null;
     statut: "validee" | "en_attente"; referent: boolean; depuis: string | null; fin: string | null;
+    /** Catégorie d'appartenance réglée par la guilde (Lieux, Partenaires territoriaux…) ; ne donne aucun niveau d'accès. */
+    categorie?: { id: string; nom: string; couleur: string | null } | null;
   }[] | null;
   /** Les entités dont la personne est référente : des nombres seulement, ni jetons ni noms. */
   referent_de?: { entity_type: string; entity_id: string; nom: string; sieges: { total: number; occupes: number; libres: number }; fin: string | null; se_renouvelle: boolean }[] | null;
@@ -177,7 +183,11 @@ export function adhesionDuProfil(p: ProfilCtg): Pick<Utilisateur, "adhesion" | "
       const e = entite(x?.entity_type, x?.entity_id, x?.nom, x?.nature);
       if (!e || (x.statut !== "validee" && x.statut !== "en_attente") || r.appartenances.some((y) => y.ctg === e.ctg && y.id === e.id)) continue;
       const t = x.territoire;
+      const k = x.categorie;
       r.appartenances.push({
+        ...(k && typeof k.id === "string" && typeof k.nom === "string" && k.nom.trim()
+          ? { categorie: { id: k.id.slice(0, 64), nom: k.nom.trim().slice(0, 60),
+              ...(typeof k.couleur === "string" && /^#[0-9a-fA-F]{3,8}$/.test(k.couleur) ? { couleur: k.couleur } : {}) } } : {}),
         ...e, statut: x.statut, referent: x.referent === true, depuis: dateOuNull(x.depuis), fin: dateOuNull(x.fin),
         ...(t && typeof t.id === "string" && typeof t.nom === "string" ? { territoire: { id: t.id.slice(0, 64), nom: t.nom.slice(0, 120) } } : {}),
       });
@@ -387,7 +397,8 @@ export async function utiliserCode(jeton: string, code: string): Promise<Activat
 
 export interface CodeAchete {
   code: string;
-  slot: "extra_person" | "small_place" | "large_place";
+  /** Sorte de place (extra_person, small_place, large_place ; avec les sièges du 3/12, extra_person pour tous). */
+  slot: string;
   plan_code: string;
   valid_until: string | null;
   used: boolean;

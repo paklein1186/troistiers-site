@@ -1330,5 +1330,7 @@ Sièges offerts à d'autres personnes: Seats offered to other people
 : 'Your own membership, plus the seats you offer: for each one you will receive an access token to pass on, and each person activates their own membership with their own account. To pay on behalf of an organisation, go through ChangeTheGame.'
 Code solidaire (facultatif): Solidarity code (optional)
 Autoriser le renouvellement automatique: Allow automatic renewal
-Sans cette case, votre adhésion s'arrête au bout d'un an ; nous vous prévenons avant l'échéance.: Without this box, your membership ends after one year; we will remind you before it expires.
+"Sans cette case, votre adhésion s'arrête au bout d'un an, et ChangeTheGame vous prévient un mois, une semaine et un jour avant.": "Without this box, your membership ends after one year, and ChangeTheGame reminds you a month, a week and a day before."
 Voir le montant: See the amount
+Autoriser le renouvellement automatique: Allow automatic renewal
+"Sans cette case, vous payez une seule fois : l'adhésion s'arrête au bout de sa période, et ChangeTheGame vous prévient un mois, une semaine et un jour avant.": "Without this box, you pay once: your membership ends at the end of its period, and ChangeTheGame reminds you a month, a week and a day before."

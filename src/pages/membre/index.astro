@@ -10,7 +10,7 @@ import { chargerEnquetes, type Enquete } from "../../lib/space2";
 import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
 import { lienAdherer } from "../../lib/rejoindre";
-import { fichesDesLieux, libelleNature, lienEntite } from "../../lib/appartenances";
+import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appartenances";
 import { origineSite, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
 import { opportunitesVisibles } from "../../lib/base";
@@ -148,7 +148,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
     {appartenances.length > 0 && (
       <p class="appartenances" aria-label="Badges d'appartenance">
         {appartenances.map((a) => a.statut === "validee"
-          ? <a class="pastille appartenance" href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}<span class="doux"> · {libelleNature(a)}</span></a>
+          ? <a class="pastille appartenance" href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.categorie?.couleur && <span class="point" style={`background:${a.categorie.couleur}`} aria-hidden="true" />}{a.nom}<span class="doux"> · {libelleAppartenance(a)}</span></a>
           : <span class="pastille attente">{a.nom} · en attente de confirmation</span>)}
       </p>
     )}
@@ -332,7 +332,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               {appartenances.map((a) => (
                 <li>
                   <a href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}</a>
-                  <span class="doux"> · {libelleNature(a)}{a.territoire ? ` · ${a.territoire.nom}` : ""}{a.referent ? " · vous en êtes référent·e" : ""}{a.statut === "en_attente" ? " · en attente de confirmation" : ""}</span>
+                  <span class="doux"> · {libelleAppartenance(a)}{a.territoire ? ` · ${a.territoire.nom}` : ""}{a.referent ? " · vous en êtes référent·e" : ""}{a.statut === "en_attente" ? " · en attente de confirmation" : ""}</span>
                 </li>
               ))}
             </ul>
@@ -406,6 +406,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
   .appartenances { display: flex; flex-wrap: wrap; gap: 6px; }
   .pastille.appartenance { text-decoration: none; background: var(--surface); border: 1px solid var(--trait); color: var(--encre); }
   .pastille.appartenance:hover { border-color: var(--accent); }
+  .pastille .point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 </style>
 
 <script>
