@@ -18,8 +18,9 @@ const u = Astro.locals.utilisateur;
 const ici = "/membre/bibliotheque";
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 const c = chargerCommunaute();
-const ouvert = niveauAcces(c, u, "bibliotheque") !== "aucun";
-const { quota, poids } = reglagesBibliotheque(c);
+const niveau = niveauAcces(c, u, "bibliotheque");
+const ouvert = niveau !== "aucun";
+const { quota, poids, essai } = reglagesBibliotheque(c, niveau);
 const MAX = 4000;
 
 const jetons = ouvert ? await jetonsValides(lireJetons(Astro.cookies)) : null;
@@ -55,12 +56,13 @@ if (Astro.request.method === "POST" && ouvert && jeton) {
     if (question.length < 3) message = "Écrivez votre question (quelques mots au moins).";
     else {
       // Quota du mois d'abord (réservé tout de suite), sinon les questions achetées (décomptées après la réponse).
-      solde = await lireSoldeQuestions(jeton);
+      if (!essai) solde = await lireSoldeQuestions(jeton);
       source = (await reserverQuestion(u.email, quota, n)) !== null ? "mois" : choisirSource(0, solde.solde, n);
       if (!source) {
         epuise = true;
         message = n > 1 && questionsUtilisees(u.email) < quota
           ? `Une question « profonde » compte pour ${n} : il ne vous en reste pas assez. Choisissez « Léger » ou « Moyen », ou achetez des questions.`
+          : essai ? "Vous avez utilisé votre question d'essai de ce mois. Elle revient le 1er du mois prochain ; l'adhésion en donne davantage."
           : `Vous avez utilisé vos ${quota} questions de ce mois${solde.solde ? " et vos questions achetées ne suffisent pas" : ""}. Le compteur repart à zéro le 1er du mois prochain.`;
       }
     }
@@ -84,7 +86,7 @@ if (Astro.request.method === "POST" && ouvert && jeton) {
 }
 
 if (ouvert && jeton && space2Configure()) {
-  if (Astro.request.method !== "POST") solde = await lireSoldeQuestions(jeton);
+  if (Astro.request.method !== "POST" && !essai) solde = await lireSoldeQuestions(jeton);
   try {
     conversations = await mesConversations(jeton);
   } catch (e) {
@@ -115,8 +117,12 @@ const restantes = Math.max(0, quota - questionsUtilisees(u.email));
     </section>
   ) : (
     <>
-      <p class="doux">Questions restantes ce mois-ci : <strong>{restantes}</strong> sur {quota}{solde.solde > 0 && <> · questions achetées : <strong>{solde.solde}</strong></>}. · <a href={`${ici}/packs`}>Acheter des questions</a> · <a href={`${ici}/contribuer`}>Nourrir la bibliothèque</a></p>
-      {message && <p class="avertissement" role="status">{message}{epuise && <> <a href={`${ici}/packs`}>Acheter des questions</a></>}</p>}
+      {essai ? (
+        <p class="doux">Question d'essai : <strong>{restantes}</strong> sur {quota} ce mois-ci. L'adhésion en donne {reglagesBibliotheque(c).quota} par mois, et permet de nourrir la bibliothèque. · <a href="/adherer">Adhérer</a></p>
+      ) : (
+        <p class="doux">Questions restantes ce mois-ci : <strong>{restantes}</strong> sur {quota}{solde.solde > 0 && <> · questions achetées : <strong>{solde.solde}</strong></>}. · <a href={`${ici}/packs`}>Acheter des questions</a> · <a href={`${ici}/contribuer`}>Nourrir la bibliothèque</a></p>
+      )}
+      {message && <p class="avertissement" role="status">{message}{epuise && (essai ? <> <a href="/adherer">Adhérer</a></> : <> <a href={`${ici}/packs`}>Acheter des questions</a></>)}</p>}
 
       <form method="post" class="panneau bloc formulaire" id="formulaire">
         <label for="question"><strong>Nouvelle question</strong></label>

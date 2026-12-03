@@ -16,7 +16,7 @@ import {
 const u = Astro.locals.utilisateur;
 const ici = "/membre/bibliotheque/contribuer";
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
-if (niveauAcces(chargerCommunaute(), u, "bibliotheque") === "aucun") return Astro.redirect("/membre/bibliotheque");
+if (niveauAcces(chargerCommunaute(), u, "bibliotheque") !== "complet") return Astro.redirect("/membre/bibliotheque");
 const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (!jetons) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 garderJetons(Astro.cookies, jetons);

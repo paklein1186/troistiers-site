@@ -2,8 +2,14 @@
 import Base from "../../layouts/Base.astro";
 import { comActive, dateCourte } from "../../lib/actualites";
 import { fichesCapitalisation, type FicheCapitalisation } from "../../lib/base";
+import { chargerCommunaute } from "../../lib/config";
+import { niveauAcces } from "../../lib/acces";
+import { moitie } from "../../lib/floute";
 
 // Actualités › Capitalisation : les fiches que l'équipe a partagées (Pilote, contrat 1.2), en accès libre.
+// Handbook du 3/12 : tout public mais à moitié floutées ; texte entier et liens à partir du badge Adhérent.
+// La moitié cachée n'est jamais envoyée au navigateur : le flou est un décor.
+const complet = niveauAcces(chargerCommunaute(), Astro.locals.utilisateur, "capitalisation") === "complet";
 let fiches: FicheCapitalisation[] = [];
 let erreur = false;
 if (comActive()) {
@@ -31,15 +37,29 @@ if (comActive()) {
         {fiches.map((f) => (
           <article class="cellule">
             <p class="surtitre">Mise à jour le {dateCourte(f.maj_le)}</p>
-            <h3>{f.lien ? <a href={f.lien} rel="noopener">{f.titre}</a> : f.titre}</h3>
-            {f.resume && <p>{f.resume}</p>}
-            <div class="rangee">
-              {f.lien && <a href={f.lien} rel="noopener">Lire la fiche</a>}
-              {f.pdf && <a href={f.pdf} rel="noopener">PDF</a>}
-            </div>
+            <h3>{complet && f.lien ? <a href={f.lien} rel="noopener">{f.titre}</a> : f.titre}</h3>
+            {complet ? (
+              <>
+                {f.resume && <p>{f.resume}</p>}
+                <div class="rangee">
+                  {f.lien && <a href={f.lien} rel="noopener">Lire la fiche</a>}
+                  {f.pdf && <a href={f.pdf} rel="noopener">PDF</a>}
+                </div>
+              </>
+            ) : (
+              <>
+                {f.resume && <p>{moitie(f.resume)}…</p>}
+                <p class="floute" aria-hidden="true">La suite de cette fiche, ses exemples et ses outils sont réservés aux membres adhérents de Trois-Tiers.</p>
+                <p><a href="/adherer">Adhérer pour lire la fiche entière</a></p>
+              </>
+            )}
           </article>
         ))}
       </div>
     )}
   </section>
 </Base>
+
+<style>
+  .floute { filter: blur(4px); user-select: none; color: var(--doux); }
+</style>

@@ -3,7 +3,9 @@
  * événement, proposer un Tiers à Tiers, partager une ressource. Les messages vont dans la base Trois-Tiers
  * (messages_site) et arrivent dans /membre/coordination/messages. Les champs sont décrits ici, pas dans les pages.
  */
-export type TypeMessage = "contact" | "evenement" | "tiers_a_tiers" | "ressource";
+export type TypeMessage = "contact" | "evenement" | "tiers_a_tiers" | "ressource" | DemandeBadge;
+/** Demandes de badge du Handbook (3/12) : réservées aux personnes connectées (/membre/demander/<segment>). */
+export type DemandeBadge = "carte_accompagnant" | "effectif";
 export interface Champ {
   id: string;
   libelle: string;
@@ -71,6 +73,30 @@ export const FORMULAIRES: Record<TypeMessage, Formulaire> = {
       { id: "pourquoi", libelle: "En quoi elle est utile", genre: "long", max: 2000 },
     ],
   },
+  carte_accompagnant: {
+    type: "carte_accompagnant",
+    titre: "Demander la carte Accompagnant",
+    intro: "La carte Accompagnant ouvre les outils du bureau AMO (configurateur, référentiel, charte) et le travail sur les missions d'accompagnement. Elle est validée par le lead du bureau AMO, qui vous répond par e-mail.",
+    envoyer: "Envoyer la demande",
+    merci: "Merci ! Votre demande est transmise au bureau AMO. Vous recevrez une réponse par e-mail ; la carte apparaîtra ensuite dans votre espace.",
+    champs: [
+      { id: "parcours", libelle: "Votre pratique d'accompagnement (métier, années, types de lieux)", genre: "long", requis: true, max: 3000 },
+      { id: "structure", libelle: "Votre structure (si vous en avez une)", genre: "texte", max: 200 },
+      { id: "motivation", libelle: "Ce que vous souhaitez faire avec le réseau d'accompagnants", genre: "long", max: 2000 },
+      { id: "lien", libelle: "Un lien qui présente votre travail", genre: "url", max: 500 },
+    ],
+  },
+  effectif: {
+    type: "effectif",
+    titre: "Demander à devenir effectif",
+    intro: "Les membres effectifs participent à l'assemblée générale et votent. La demande est actée par l'assemblée générale ; l'équipe vous dit quand elle sera examinée.",
+    envoyer: "Envoyer la demande",
+    merci: "Merci ! L'équipe inscrit votre demande à l'ordre du jour de la prochaine assemblée générale et vous écrit.",
+    champs: [
+      { id: "motivation", libelle: "Pourquoi souhaitez-vous devenir effectif ?", genre: "long", requis: true, max: 3000 },
+      { id: "engagement", libelle: "Votre engagement dans le réseau (lieu, missions, groupes de travail)", genre: "long", max: 2000 },
+    ],
+  },
 };
 
 /** Adresse de la page de chaque formulaire. */
@@ -79,12 +105,17 @@ export const ADRESSE: Record<TypeMessage, string> = {
   evenement: "/proposer/evenement",
   tiers_a_tiers: "/proposer/tiers-a-tiers",
   ressource: "/proposer/ressource",
+  carte_accompagnant: "/membre/demander/carte-accompagnant",
+  effectif: "/membre/demander/effectif",
 };
+export const demandeDeSegment = (s: string): DemandeBadge | null =>
+  ({ "carte-accompagnant": "carte_accompagnant", effectif: "effectif" } as Record<string, DemandeBadge>)[s] ?? null;
 export const typeDeSegment = (s: string): TypeMessage | null =>
   ({ evenement: "evenement", "tiers-a-tiers": "tiers_a_tiers", ressource: "ressource" } as Record<string, TypeMessage>)[s] ?? null;
 
 export const LIBELLE_TYPE: Record<TypeMessage, string> = {
   contact: "Contact", evenement: "Événement proposé", tiers_a_tiers: "Tiers à Tiers proposé", ressource: "Ressource partagée",
+  carte_accompagnant: "Demande de carte Accompagnant", effectif: "Demande pour devenir effectif",
 };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

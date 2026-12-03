@@ -1,0 +1,30 @@
+---
+import Base from "../../../layouts/Base.astro";
+import FormulaireMessage from "../../../components/FormulaireMessage.astro";
+import { traiterEnvoi } from "../../../lib/envoi-formulaire";
+import { demandeDeSegment, FORMULAIRES } from "../../../lib/formulaires";
+import { aLeBadge } from "../../../lib/acces";
+
+// Demandes de badge du Handbook (3/12) : carte Accompagnant (lead du bureau AMO), devenir effectif (assemblée générale).
+// La demande arrive dans la boîte de la coordination ; le badge s'accorde ensuite sur ChangeTheGame, qui en est maître.
+const type = demandeDeSegment(Astro.params.type ?? "");
+if (!type) return new Response("Page introuvable", { status: 404 });
+const u = Astro.locals.utilisateur;
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(Astro.url.pathname)}`);
+const dejaLa = aLeBadge(u, type === "effectif" ? "effectif" : "accompagnant");
+const etat = dejaLa ? null : await traiterEnvoi(Astro, type);
+if (etat instanceof Response) return etat;
+const f = FORMULAIRES[type];
+---
+<Base titre={f.titre} description={f.intro}>
+  <section class="hero">
+    <p class="surtitre"><a href="/membre?onglet=compte">Mon adhésion</a></p>
+    <h1>{f.titre}</h1>
+    <p class="lead">{f.intro}</p>
+  </section>
+  <section class="bloc" style="max-width:760px">
+    {dejaLa || !etat
+      ? <p class="avertissement" role="status">Vous avez déjà ce badge.</p>
+      : <FormulaireMessage type={type} etat={etat} titre={false} />}
+  </section>
+</Base>

@@ -1,9 +1,15 @@
 /** Réglages de la bibliothèque lus dans communaute.yaml (assistants.adherent) et dates lisibles. */
 import type { Communaute } from "./config";
 
-export function reglagesBibliotheque(c: Communaute) {
+/**
+ * Niveau « resume » sur l'espace bibliotheque = essai (Handbook du 3/12 : un observateur pose une question par mois,
+ * assistants.observateur.questions_par_mois) : pas de questions achetées, pas de contribution, pas de question profonde.
+ */
+export function reglagesBibliotheque(c: Communaute, niveau?: string) {
   const a = (c.assistants?.adherent ?? {}) as { inclus_par_mois?: unknown; poids?: Record<string, unknown> };
-  return { quota: Number(a.inclus_par_mois) || 0, poids: a.poids ?? {} };
+  const essai = niveau === "resume";
+  const o = (c.assistants?.observateur ?? {}) as { questions_par_mois?: unknown };
+  return { quota: Number(essai ? o.questions_par_mois : a.inclus_par_mois) || 0, poids: a.poids ?? {}, essai };
 }
 
 export function dateCourte(iso: string | null | undefined): string {
