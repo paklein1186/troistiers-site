@@ -67,14 +67,19 @@ https://claude.ai/artifact/4MWn7P7p18FJviZvAUkeu8 ; spec ChangeTheGame : https:/
   « profil de cotisation »). Les anciens profils et formules restent dans `communaute.yaml` pour les adhésions en cours,
   sans être vendus.
 
-Côté site (branche `adhesion/simplifiee`) : `/adherer` à une seule carte (bouton vers l'onboarding CTG si
-`ONBOARDING_CTG=true`, retour sur `/adherer/retour?onboarding=1` ; sinon paiement de la formule `adherent` avec un nombre
-de sièges) et questions fréquentes du handbook (`data/contenu.yaml` `adhesion`) ; `/code` = arrivée d'un jeton d'accès
-(siège « tiers » → étape « qui je représente » de CTG) ; `/membre` : badges d'appartenance cliquables (lieu → fiche
-Space2 du site, sinon guilde CTG ; organisation → fiche CTG), « Les sièges de [entité] » pour un référent ; `/services`
-(`data/contenu.yaml` `services`, prix inconnus « à préciser », pas de paiement) ; base : `appartenances`,
-`personnes.payeur`, `recopier_adhesion` (migration `20261203140000_adhesion_simplifiee.sql`). Champs attendus de CTG
-(facultatifs, rien deviné) : `docs/adhesion/contrat-ctg.md`.
+Côté site (branche `adhesion/simplifiee`, PR #86), **sur le contrat de changethegame#52** (`docs/adhesion/contrat-ctg.md`) :
+`guild-member-profile` renvoie `adhesion_par`, `appartenances`, `referent_de`, `liens.rejoindre` ; ces champs valent `null`
+tant que la base de CTG n'est pas à jour : **inconnu, jamais « pas adhérent »** (le badge Adhérent se lit dans
+`membership`). Le site ne gère ni sièges, ni badges, ni référents : il affiche et envoie vers `liens.rejoindre?retour=`
+(https, site de la guilde ou sous-domaine). `/adherer` : une seule carte ; `ONBOARDING_CTG=true` → bouton vers
+« Rejoindre » (retour `/adherer/retour?onboarding=1`) ; sinon paiement direct de la formule `adherent` (code à régler
+pareil sur CTG) avec `seats_tiers`, `auto_renew` (case jamais cochée d'avance), `solidarity_code`, « Voir le montant »
+(`preview`) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un jeton d'accès
+(siège « tiers » sans appartenance → « Rejoindre »). `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
+qui paie), badges d'appartenance cliquables (lieu → fiche Space2 du site si le nom correspond, sinon guilde CTG ;
+organisation → fiche CTG), « Les sièges de [entité] » (total, occupés, libres). `/services` (`data/contenu.yaml`
+`services`, prix inconnus « à préciser », pas de paiement). Base : `appartenances`, `personnes.payeur`, `recopier_adhesion`
+(migration `20261203140000_adhesion_simplifiee.sql`).
 
 ## Dépôts et état
 

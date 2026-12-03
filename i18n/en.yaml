@@ -1233,3 +1233,12 @@ Où vont mes données ?: Where does my data go?
 ? Elles appartiennent à Trois-Tiers, sont hébergées en Europe, et ne sont jamais revendues. Les profils sur ChangeTheGame restent à leurs auteurs.
 : It belongs to Trois-Tiers, is hosted in Europe and is never sold. Profiles on ChangeTheGame remain their authors'.
 'Adhérer à Trois-Tiers : 100 € par personne et par an, ou des sièges payés par votre organisation.': 'Join Trois-Tiers: €100 per person per year, or seats paid for by your organisation.'
+
+# Paiement direct de /adherer (changethegame#52)
+Sièges offerts à d'autres personnes: Seats offered to other people
+? 'Votre adhésion, plus les sièges offerts : pour chacun, vous recevrez un jeton d''accès à transmettre, et chaque personne active sa propre adhésion avec son propre compte. Pour payer au nom d''une organisation, passez par ChangeTheGame.'
+: 'Your own membership, plus the seats you offer: for each one you will receive an access token to pass on, and each person activates their own membership with their own account. To pay on behalf of an organisation, go through ChangeTheGame.'
+Code solidaire (facultatif): Solidarity code (optional)
+Autoriser le renouvellement automatique: Allow automatic renewal
+Sans cette case, votre adhésion s'arrête au bout d'un an ; nous vous prévenons avant l'échéance.: Without this box, your membership ends after one year; we will remind you before it expires.
+Voir le montant: See the amount

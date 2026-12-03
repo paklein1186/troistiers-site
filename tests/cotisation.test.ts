@@ -47,7 +47,7 @@ describe("formule proposée sur « Adhérer » (adhésion simplifiée du 3/12)",
     const [f, ...autres] = formulesDuProfil(c, "adherent");
     expect(f.code).toBe("adherent");
     expect(autres).toEqual([]);
-    expect(Object.keys(f.choix.quantites ?? {})).toEqual(["extra_persons"]);
+    expect(Object.keys(f.choix.quantites ?? {})).toEqual(["seats_tiers"]);
   });
   it("les anciens profils de cotisation ne se vendent plus, mais restent reconnus", () => {
     for (const p of ["citoyen", "accompagnant_freelance", "accompagnant_organisation", "partenaire_allie", "partenaire_beneficiaire", "lieu", "financeur"]) {

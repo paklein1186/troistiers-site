@@ -40,7 +40,7 @@ export interface Badge {
 }
 
 /** Quantités qu'une formule CTG peut demander (noms des champs de guild-euro-checkout). */
-export const QUANTITES = ["extra_persons", "small_places", "large_places"] as const;
+export const QUANTITES = ["extra_persons", "small_places", "large_places", "seats_tiers"] as const;
 export type Quantite = (typeof QUANTITES)[number];
 export type DemandeQuantites = Partial<Record<Quantite, number>>;
 

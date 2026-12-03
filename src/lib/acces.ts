@@ -15,26 +15,39 @@ export interface Utilisateur {
   badges: BadgePorte[];
   /** Profils des autres formules actives sur ChangeTheGame (formules cumulables), le profil principal étant la plus haute. */
   profils_ctg?: string[];
-  /** Badges d'appartenance (adhésion simplifiée du 3/12) : les entités dont la personne fait partie, lues chez CTG. */
+  /** Comment la personne adhère (adhesion_par de CTG) ; absent = inconnu (jamais « pas adhérent »). */
+  adhesion?: Adhesion;
+  /** Badges d'appartenance (adhésion simplifiée du 3/12), dans la guilde Trois-Tiers ; absent = inconnu. */
   appartenances?: Appartenance[];
-  /** L'entité qui paie le siège de la personne, si quelqu'un d'autre paie son adhésion. */
-  payeur?: Payeur;
-  /** Les entités dont la personne est référente des sièges. */
+  /** Les entités dont la personne est référente des sièges (des nombres seulement). */
   referent?: SiegesEntite[];
+  /** La page « Rejoindre » de la guilde sur ChangeTheGame (liens.rejoindre). */
+  lien_rejoindre?: string;
 }
 
-/** Une entité de ChangeTheGame : lieu, guilde ou collectif, réseau, partenaire territorial, fondation, acteur public, ONG, entreprise. */
+/** Une entité de ChangeTheGame : une guilde (lieu, réseau, collectif) ou une organisation. */
 export interface Entite {
   id: string;
   ctg: "GUILD" | "COMPANY";
-  type: string;
   nom: string;
-  /** Identifiant du lieu dans Space2, quand CTG le connaît (fiche du lieu sur le site). */
-  space2_id?: string;
+  /** Nature de la fiche (entity_kind de CTG) : lieu, reseau, collectif, fondation, acteur_public, acteur_prive, cooperative, association, enseignement, partenaire_territorial, autre. */
+  nature?: string;
 }
-export interface Appartenance extends Entite { statut: "confirme" | "en_attente" }
-export interface Payeur extends Entite { destination: "membres" | "tiers"; fin: string | null }
-export interface SiegesEntite { entite: Entite; payes: number; occupes: number; fin: string | null; espace_url?: string }
+export interface Appartenance extends Entite {
+  statut: "validee" | "en_attente";
+  referent: boolean;
+  territoire?: { id: string; nom: string };
+  depuis?: string | null;
+  fin?: string | null;
+}
+export interface Adhesion {
+  via: "siege" | "personnelle";
+  fin: string | null;
+  se_renouvelle: boolean;
+  /** Siège payé par quelqu'un d'autre : pour des membres de l'entité, ou offert à un tiers. */
+  siege?: { destination: "membres" | "tiers"; paye_par: { nom: string; entite?: Entite } };
+}
+export interface SiegesEntite { entite: Entite; total: number; occupes: number; libres: number; fin: string | null; se_renouvelle: boolean }
 
 const rang = (n: Niveau) => NIVEAUX.indexOf(n);
 const plusOuvert = (a: Niveau, b: Niveau): Niveau => (rang(a) >= rang(b) ? a : b);
