@@ -20,7 +20,7 @@ describe("outils de l'espace membres", () => {
     expect(outils(qui("lieu", ["adherent"]))).toEqual(["outil_guilde_ctg", "outil_space2"]);
   });
   it("un accompagnant voit les outils d'accompagnement, pas les pilotes", () => {
-    const o = outils(qui("accompagnant_freelance", ["adherent"]));
+    const o = outils(qui("adherent", ["adherent", "accompagnant"]));
     expect(o).toContain("outil_configurateur");
     expect(o).toContain("outil_referentiel");
     expect(o).toContain("outil_charte_accompagnants");
@@ -73,9 +73,9 @@ describe("copies synchronisées des artefacts", () => {
     }
   });
   it("le configurateur s'ouvre aux accompagnants et à l'équipe, pas aux autres", () => {
-    expect(copieAccessible(c, qui("accompagnant_freelance", ["adherent"]), "configurateur-amo")).not.toBeNull();
+    expect(copieAccessible(c, qui("adherent", ["adherent", "accompagnant"]), "configurateur-amo")).not.toBeNull();
     expect(copieAccessible(c, qui("equipe", ["equipe"]), "configurateur-amo")).not.toBeNull();
-    expect(copieAccessible(c, qui("lieu", ["adherent"]), "configurateur-amo")).toBeNull();
+    expect(copieAccessible(c, qui("adherent", ["adherent"]), "configurateur-amo")).toBeNull();
     expect(copieAccessible(c, qui("observateur"), "charte-accompagnants")).toBeNull();
     expect(copieAccessible(c, null, "referentiel-amo")).toBeNull();
   });

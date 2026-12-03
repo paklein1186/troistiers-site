@@ -27,7 +27,7 @@ const complet: ProfilCtg = {
 };
 
 describe("adhésion simplifiée : formule unique", () => {
-  it("formule adherent (ou adhesion) → profil adherent, badge Adhérent daté, mêmes accès qu'un citoyen soutenant", () => {
+  it("toute formule en cours → profil adherent, badge Adhérent daté, mêmes accès", () => {
     const ref = versUtilisateur({ ...base, membership: { active: true, plan_code: "citoyen", current_period_end: "2099-01-01T00:00:00Z" } }, c);
     for (const code of ["adherent", "adhesion"]) {
       const u = versUtilisateur({ ...base, membership: { active: true, plan_code: code, current_period_end: "2099-01-01T00:00:00Z" } }, c);
@@ -36,8 +36,8 @@ describe("adhésion simplifiée : formule unique", () => {
       expect(carteDesAcces(c, u).map((e) => [e.id, e.niveau])).toEqual(carteDesAcces(c, ref).map((e) => [e.id, e.niveau]));
     }
   });
-  it("une ancienne formule en cours reste reconnue", () => {
-    expect(versUtilisateur({ ...base, membership: { active: true, plan_code: "lieu_moins_20", current_period_end: null } }, c).profil).toBe("lieu");
+  it("une ancienne formule en cours donne aussi le profil adherent", () => {
+    expect(versUtilisateur({ ...base, membership: { active: true, plan_code: "lieu_moins_20", current_period_end: null } }, c).profil).toBe("adherent");
   });
 });
 

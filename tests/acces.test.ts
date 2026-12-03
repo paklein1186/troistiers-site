@@ -36,7 +36,10 @@ describe("membranes de Trois-Tiers", () => {
   });
 
   it("un financeur n'a jamais accès à l'OA", () => {
-    expect(niveauAcces(c, qui("financeur", [{ id: "administrateur" }]), "oa")).toBe("aucun");
+    expect(niveauAcces(c, qui("adherent", [{ id: "adherent" }, { id: "administrateur" }, { id: "financeur" }]), "oa")).toBe("aucun");
+    expect(niveauAcces(c, qui("adherent", [{ id: "adherent" }, { id: "administrateur" }]), "oa")).toBe("complet");
+    // Badge Financeur expiré : le verrou tombe avec lui.
+    expect(niveauAcces(c, qui("adherent", [{ id: "administrateur" }, { id: "financeur", expire_le: "2000-01-01T00:00:00Z" }]), "oa")).toBe("complet");
   });
 
   it("l'équipe voit toutes les missions en détail", () => {
@@ -59,11 +62,43 @@ describe("traduction du profil ChangeTheGame", () => {
     expect(niveauAcces(c, u, "commun")).toBe("aucun");
   });
 
-  it("cotisation lieu active : profil lieu, badge adhérent daté, accès au commun", () => {
+  it("adhésion en cours, quelle que soit la formule : profil adherent, badge adhérent daté, accès au commun", () => {
     const u = versUtilisateur({ ...base, guild_member: true, membership: { active: true, plan_code: "lieu_moins_20", current_period_end: "2099-01-01T00:00:00Z" } }, c);
-    expect(u.profil).toBe("lieu");
+    expect(u.profil).toBe("adherent");
     expect(u.badges).toContainEqual({ id: "adherent", expire_le: "2099-01-01T00:00:00Z" });
     expect(niveauAcces(c, u, "commun")).toBe("complet");
+  });
+
+  it("profil tiré du badge Adhérent de CTG, sans regarder la formule", () => {
+    expect(versUtilisateur({ ...base, guild_member: true, badges: [{ code: "adherent", expires_at: "2099-01-01T00:00:00Z", scope: null }] }, c).profil).toBe("adherent");
+    expect(versUtilisateur({ ...base, guild_member: true, badges: [{ code: "adherent", expires_at: "2000-01-01T00:00:00Z", scope: null }] }, c).profil).toBe("observateur");
+    expect(versUtilisateur({ ...base, guild_member: true, membership: { active: false, plan_code: "adhesion", current_period_end: null } }, c).profil).toBe("observateur");
+  });
+
+  it("badges de fonction Financeur et Administrateur repris de CTG", () => {
+    const u = versUtilisateur({ ...base, guild_member: true, badges: [{ code: "financeur", expires_at: null, scope: null }, { code: "administrateur", expires_at: null, scope: null }] }, c);
+    expect(u.badges.map((b) => b.id)).toEqual(["financeur", "administrateur"]);
+    expect(u.profil).toBe("observateur");
+  });
+
+  it("carte accompagnant sans adhésion : compte comme adhérent (communaute.yaml, compte_comme)", () => {
+    const u = versUtilisateur({ ...base, guild_member: true, badges: [{ code: "accompagnant", expires_at: "2099-01-01T00:00:00Z", scope: null }] }, c);
+    expect(u.profil).toBe("adherent");
+    expect(u.badges).toContainEqual({ id: "accompagnant", expire_le: "2099-01-01T00:00:00Z", portee: undefined });
+    expect(u.badges).toContainEqual({ id: "adherent", expire_le: "2099-01-01T00:00:00Z", via: "accompagnant" });
+    expect(niveauAcces(c, u, "commun")).toBe("complet");
+    expect(niveauAcces(c, u, "outil_charte_accompagnants")).toBe("complet");
+  });
+
+  it("accompagnant et cotisation : un seul badge adhérent, celui de la cotisation", () => {
+    const u = versUtilisateur({ ...base, membership: { active: true, plan_code: "accompagnant_freelance", current_period_end: "2099-06-01T00:00:00Z" },
+      badges: [{ code: "accompagnant", expires_at: null, scope: null }] }, c);
+    expect(u.badges.filter((b) => b.id === "adherent")).toEqual([{ id: "adherent", expire_le: "2099-06-01T00:00:00Z" }]);
+  });
+
+  it("badge accompagnant expiré : plus d'accès d'adhérent", () => {
+    const u = versUtilisateur({ ...base, guild_member: true, badges: [{ code: "accompagnant", expires_at: "2000-01-01T00:00:00Z", scope: null }] }, c);
+    expect(niveauAcces(c, u, "commun")).toBe("aucun");
   });
 
   it("badge actif sur une quête : ouvre ce seul projet", () => {

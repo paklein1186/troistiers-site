@@ -24,58 +24,42 @@ communaute:
   guilde_ctg: null                # identifiant de la guilde Trois-Tiers, à renseigner
   devise: EUR
 
+# Badges (Handbook des membranes et badges, 3/12) : trois familles.
+#   statut   : où l'on en est dans la communauté (tenu par ChangeTheGame) ;
+#   carte    : une carte d'accès à un espace ou à un projet ;
+#   fonction : un rôle tenu dans l'association.
+# Les badges d'appartenance (lieu, organisation, réseau…) ne sont pas ici : ils viennent de ChangeTheGame
+# (appartenances[] du profil), s'affichent sur l'espace membre et n'ouvrent aucun accès.
 badges:
-  adherent:       { libelle: Adhérent,       attribue_par: cotisation, duree: 12 mois }
-  actif:          { libelle: Actif,          attribue_par: mission,    expire_avec: mission, portees: [projet, territoire] }
-  effectif:       { libelle: Effectif,       attribue_par: gouvernance }
-  equipe:         { libelle: Équipe,         attribue_par: coordination }
-  administrateur: { libelle: Administrateur, attribue_par: ag }
+  adherent:       { libelle: Adhérent,       famille: statut,   attribue_par: cotisation, duree: 12 mois }
+  effectif:       { libelle: Effectif,       famille: statut,   attribue_par: assemblée générale }
+  # Carte d'accès de ChangeTheGame (formule Accompagnant, ou validée par le lead du bureau AMO) : ouvre les outils AMO.
+  # Elle ne donne pas forcément « adherent » chez CTG, mais compte comme adhérent ici.
+  accompagnant:   { libelle: Accompagnant,   famille: carte,    attribue_par: lead du bureau AMO, compte_comme: [adherent] }
+  actif:          { libelle: Actif,          famille: carte,    attribue_par: mission, expire_avec: mission, portees: [projet, territoire] }
+  equipe:         { libelle: Équipe,         famille: fonction, attribue_par: coordination }
+  administrateur: { libelle: Administrateur, famille: fonction, attribue_par: organe d'administration }
+  financeur:      { libelle: Financeur,      famille: fonction, attribue_par: coordination }
 
+# Profils (audit du 3/12) : quatre seulement, déduits des badges et jamais d'une formule de paiement.
+#   public : pas de compte dans la guilde ; observateur : membre de la guilde sans adhésion ;
+#   adherent : porte le badge Adhérent (payé à son nom ou par un siège) ; equipe : admin de la guilde sur ChangeTheGame.
+# Les accès se décident par badges dans « espaces » ; un profil ne sert qu'à nommer le statut et à la base Trois-Tiers.
 profils:
   public:
     libelle: Grand public
     badges: []
   observateur:
     libelle: Observateur
-    description: "A rejoint la guilde Trois-Tiers sur ChangeTheGame sans cotiser."
+    description: "A rejoint la guilde Trois-Tiers sur ChangeTheGame sans adhérer."
     badges: []
-  # Adhésion simplifiée (décision de PA du 3/12/2026) : une seule adhésion par personne et par an, payée par la personne
-  # ou par une entité qui achète des sièges. Le montant est fixé par ChangeTheGame et lu chez lui : jamais ici.
   adherent:
     libelle: Adhérent·e
     description: "Une adhésion par personne, payée par elle-même ou par une entité (siège)."
     badges: [adherent]
-  # Anciens profils de cotisation (avant le 3/12) : gardés pour les adhésions en cours et les correspondances de la
-  # base Trois-Tiers (profils_badges). Ils ne se vendent plus (aucun « choix » dans correspondances_ctg).
-  citoyen:
-    libelle: Citoyen soutenant
-    badges: [adherent]
-  accompagnant_freelance:
-    libelle: Accompagnant freelance
-    badges: [adherent]
-  accompagnant_organisation:
-    libelle: Organisation d'accompagnement
-    payeur_distinct: true          # la structure paie, chaque personne porte son badge
-    badges: [adherent]
-  partenaire_allie:
-    libelle: Partenaire allié
-    badges: [adherent]
-  partenaire_beneficiaire:
-    libelle: Partenaire bénéficiaire
-    payeur_distinct: true          # peut payer l'adhésion de lieux de son territoire
-    badges: [adherent]
-  lieu:
-    libelle: Lieu
-    badges: [adherent]
-  financeur:
-    libelle: Financeur ou investisseur
-    badges: []
   equipe:
     libelle: Équipe coordination
     badges: [equipe, effectif]
-  oa:
-    libelle: Administrateur (OA)
-    badges: [effectif, administrateur]
 
 # Chaque espace déclare qui y accède et à quel niveau. Le niveau retenu pour
 # une personne est le plus ouvert parmi les règles qui la concernent.
@@ -119,7 +103,7 @@ espaces:
   commun:
     libelle: Commun
     groupe: membre
-    acces: { badges: { adherent: complet, equipe: complet }, profils: { financeur: filtre } }
+    acces: { badges: { adherent: complet, equipe: complet, financeur: filtre } }
   communaute_apprenante:
     libelle: Communauté apprenante
     groupe: membre
@@ -170,25 +154,25 @@ espaces:
     groupe: outil
     lien: /outils/configurateur-amo
     description: "Compose un parcours d'accompagnement et son budget à partir de la situation du porteur."
-    acces: { badges: { equipe: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, accompagnant: complet } }
   outil_referentiel:
     libelle: Portefeuille d'accompagnement — référentiel AMO
     groupe: outil
     lien: /outils/referentiel-amo
     description: "Le référentiel des prestations d'accompagnement."
-    acces: { badges: { equipe: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, accompagnant: complet } }
   outil_charte_accompagnants:
     libelle: Charte et guide du réseau d'accompagnants
     groupe: outil
     lien: /outils/charte-accompagnants
     description: "Les règles de fonctionnement du réseau d'accompagnants."
-    acces: { badges: { equipe: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, accompagnant: complet } }
   outil_coordination_missions:
     libelle: Cadre de coordination des missions
     groupe: outil
     # Lien à fournir par PA : https://claude.ai/artifact/P3NbXUrnYHznAQ3jQZAbsa ouvre une page étrangère (« Slides »).
     description: "Comment les missions se coordonnent entre l'équipe et les accompagnants."
-    acces: { badges: { equipe: complet, actif: complet }, profils: { accompagnant_freelance: complet, accompagnant_organisation: complet } }
+    acces: { badges: { equipe: complet, actif: complet, accompagnant: complet } }
   outil_pilote:
     libelle: Pilote 3/3
     groupe: outil
@@ -208,7 +192,7 @@ espaces:
   oa:
     libelle: OA
     groupe: gouvernance
-    acces: { badges: { administrateur: complet }, profils: { financeur: aucun } }
+    acces: { badges: { administrateur: complet, financeur: aucun } }   # un financeur n'y entre jamais, même administrateur
 
 assistants:
   public:   { questions_par_mois: 5 }          # exemple, à fixer
@@ -217,22 +201,6 @@ assistants:
     poids: { rapide: 1, equilibre: 1, approfondi: 3 }   # une question « profonde » (Opus) en vaut 3 (décision du 20/11)
   # Packs payants en euros (décision du 20/11) : 50 questions 5 €, 200 questions 15 €, sans limite de durée.
   # Contenu et prix gérés dans ChangeTheGame (guild_credit_packs) ; page /membre/bibliotheque/packs.
-
-# Correspondance entre les formules de cotisation de la guilde Trois-Tiers sur ChangeTheGame (identifiant de formule)
-# et les profils de ce site. Adhésion simplifiée (3/12) : une seule formule, « adherent » ; les anciennes restent pour les
-# adhésions en cours (ne jamais retirer un identifiant déjà utilisé).
-correspondances_ctg:
-  formules:
-    adherent: adherent
-    adhesion: adherent        # formule « Adhésion » par siège sur CTG (changethegame#52)
-    citoyen: citoyen
-    citoyen_mensuel: citoyen
-    accompagnant_freelance: accompagnant_freelance
-    accompagnant_organisation: accompagnant_organisation
-    partenaire_allie: partenaire_allie
-    partenaire_beneficiaire: partenaire_beneficiaire
-    lieu_moins_20: lieu
-    lieu_20_et_plus: lieu
 
 # Pilote (décision D du 27/11) : l'artefact est le laboratoire, la base est la source de vérité.
 # contrat : version du contrat de données que cette communauté reçoit (docs/pilote/contrat-donnees.md).

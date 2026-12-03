@@ -5,6 +5,8 @@ export interface BadgePorte {
   id: string;
   portee?: { type: "projet" | "territoire"; id: string };
   expire_le?: string; // date ISO ; absent = sans fin
+  /** Badge déduit d'un autre (compte_comme de communaute.yaml) : celui qui le donne. */
+  via?: string;
 }
 
 /** Ce que le site sait d'une personne connectée (reçu de ChangeTheGame à la connexion). */
@@ -63,7 +65,7 @@ export function badgesValides(u: Utilisateur | null, maintenant = new Date()): B
  *
  * - On part de la règle « tous » (ce que voit le grand public).
  * - Chaque badge valide et le profil peuvent ouvrir davantage : on garde le niveau le plus ouvert.
- * - Un profil marqué « aucun » ferme l'espace quoi qu'il arrive (ex. financeur et OA).
+ * - Un profil ou un badge valide marqué « aucun » ferme l'espace quoi qu'il arrive (ex. badge Financeur et OA).
  * - Pour un espace à portée (projet, territoire), un badge « actif » n'ouvre que sa propre portée.
  *   Sans contexte précis, il ouvre un niveau « filtre » : la personne voit la liste de ses portées.
  */
@@ -80,11 +82,13 @@ export function niveauAcces(
 
   const profil = u?.profil ?? "public";
   if (profils[profil] === "aucun") return "aucun";
+  const valides = badgesValides(u, maintenant);
+  if (valides.some((b) => badges[b.id] === "aucun")) return "aucun";
 
   let niveau: Niveau = tous;
   if (profils[profil]) niveau = plusOuvert(niveau, profils[profil]);
 
-  for (const b of badgesValides(u, maintenant)) {
+  for (const b of valides) {
     const n = badges[b.id];
     if (!n) continue;
     if (espace.portee && b.portee) {

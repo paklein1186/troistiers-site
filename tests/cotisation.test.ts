@@ -43,9 +43,9 @@ describe("retour après connexion", () => {
 });
 
 describe("aucun prix dans le site (point 2 de l'audit du 3/12)", () => {
-  it("communaute.yaml ne porte plus de cotisation ni de formules à vendre", () => {
+  it("communaute.yaml ne porte plus de cotisation, de formules à vendre ni de correspondances de formules", () => {
     expect(Object.values(c.profils).some((p) => "cotisation" in p)).toBe(false);
-    expect(c.correspondances_ctg && "choix" in c.correspondances_ctg).toBe(false);
+    expect("correspondances_ctg" in c).toBe(false);
   });
 });
 

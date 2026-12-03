@@ -337,32 +337,35 @@ export async function listerCodes(jeton: string): Promise<CodeAchete[]> {
 /**
  * Traduit le profil CTG en utilisateur Trois-Tiers, selon communaute.yaml :
  *  - administrateur de la guilde → profil « equipe » ;
- *  - adhésion payée active → profil de la formule (correspondances_ctg.formules) + badge adhérent daté ;
+ *  - badge Adhérent valable (adhésion en cours, siège, ou carte qui compte comme adhérent) → profil « adherent » ;
  *  - membre de la guilde sans adhésion → observateur ;
  *  - sinon → grand public connecté.
  * Les badges CTG dont le code existe dans communaute.yaml sont repris, avec date de fin et portée.
  */
 export function versUtilisateur(p: ProfilCtg, c: Communaute): Utilisateur {
-  const formules = c.correspondances_ctg?.formules ?? {};
-  let profil = "public";
-  if (p.is_guild_admin) profil = "equipe";
-  else if (p.membership?.active) profil = formules[p.membership.plan_code ?? ""] ?? "citoyen";
-  else if (p.guild_member) profil = "observateur";
-  if (!c.profils[profil]) profil = "observateur";
-
   const badges: BadgePorte[] = [];
   const ajouter = (b: BadgePorte) => {
     if (c.badges[b.id] && !badges.some((x) => x.id === b.id && x.portee?.id === b.portee?.id)) badges.push(b);
   };
-  if (p.is_guild_admin) c.profils[profil].badges.forEach((id) => ajouter({ id }));
+  if (p.is_guild_admin) (c.profils.equipe?.badges ?? []).forEach((id) => ajouter({ id }));
+  // L'adhésion en cours chez CTG (payée à son nom ou par un siège) porte le badge Adhérent, quelle que soit la formule.
   if (p.membership?.active) ajouter({ id: "adherent", expire_le: p.membership.current_period_end ?? undefined });
-  for (const b of p.badges) {
+  for (const b of p.badges ?? []) {
     const portee =
       b.scope && (b.scope.type === "quest" || b.scope.type === "territory")
         ? { type: b.scope.type === "quest" ? ("projet" as const) : ("territoire" as const), id: b.scope.id }
         : undefined;
     ajouter({ id: b.code, expire_le: b.expires_at ?? undefined, portee });
   }
+  // Badges qui en valent d'autres (communaute.yaml, compte_comme) : la carte accompagnant compte comme adherent.
+  // Le badge déduit garde la fin de celui qui le donne.
+  for (const b of [...badges]) {
+    for (const x of c.badges[b.id]?.compte_comme ?? []) if (!b.portee) ajouter({ id: x, expire_le: b.expire_le, via: b.id });
+  }
+  // Profil (audit du 3/12) : déduit des badges, jamais de la formule payée.
+  const maintenant = new Date();
+  const adherent = badges.some((b) => b.id === "adherent" && !b.portee && (!b.expire_le || new Date(b.expire_le) > maintenant));
+  const profil = p.is_guild_admin ? "equipe" : adherent ? "adherent" : p.guild_member ? "observateur" : "public";
   return { email: p.email, nom: p.name ?? undefined, profil, badges, ...adhesionDuProfil(p) };
 }
 
