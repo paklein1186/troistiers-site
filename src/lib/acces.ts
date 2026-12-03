@@ -39,6 +39,8 @@ export interface Appartenance extends Entite {
   territoire?: { id: string; nom: string };
   depuis?: string | null;
   fin?: string | null;
+  /** Catégorie d'appartenance de la guilde (Lieux, Partenaires territoriaux, Structures alliées) : un libellé, aucun accès. */
+  categorie?: { id: string; nom: string; couleur?: string };
 }
 export interface Adhesion {
   via: "siege" | "personnelle";
