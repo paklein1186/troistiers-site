@@ -90,7 +90,7 @@ const profilChoisi = formuleChoisie ? offerts.find(({ formules }) => formules.so
               <input type="checkbox" name="auto_renew" value="oui" />
               Autoriser le renouvellement automatique
             </label>
-            <span style="font-size:13px;color:var(--doux)">Sans cette case, vous payez une seule fois : l'adhésion s'arrête au bout de sa période.</span>
+            <span style="font-size:13px;color:var(--doux)">Sans cette case, vous payez une seule fois : l'adhésion s'arrête au bout de sa période, et ChangeTheGame vous prévient un mois, une semaine et un jour avant.</span>
             <button type="submit">{dejaAdherent ? "Ajouter cette formule et payer" : "Adhérer et payer"}</button>
             <span style="font-size:13px;color:var(--doux)">Paiement sécurisé par Stripe, sur le compte de Trois-Tiers. Le montant exact s'affiche avant de payer.</span>
           </form>
