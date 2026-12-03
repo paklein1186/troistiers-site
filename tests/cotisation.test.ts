@@ -43,9 +43,9 @@ describe("retour après connexion", () => {
 });
 
 describe("formule proposée sur « Adhérer » (adhésion simplifiée du 3/12)", () => {
-  it("une seule formule, « adherent », avec des sièges pour d'autres personnes", () => {
+  it("une seule formule, « adhesion », avec des sièges offerts", () => {
     const [f, ...autres] = formulesDuProfil(c, "adherent");
-    expect(f.code).toBe("adherent");
+    expect(f.code).toBe("adhesion");
     expect(autres).toEqual([]);
     expect(Object.keys(f.choix.quantites ?? {})).toEqual(["seats_tiers"]);
   });

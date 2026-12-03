@@ -236,7 +236,7 @@ assistants:
 correspondances_ctg:
   formules:
     adherent: adherent
-    adhesion: adherent        # nom possible de la formule par siège sur CTG (changethegame#52) : même profil
+    adhesion: adherent        # formule « Adhésion » par siège sur CTG (changethegame#52)
     citoyen: citoyen
     citoyen_mensuel: citoyen
     accompagnant_freelance: accompagnant_freelance
@@ -246,11 +246,11 @@ correspondances_ctg:
     lieu_moins_20: lieu
     lieu_20_et_plus: lieu
   # Ce que la page « Adhérer » propose, tant que l'onboarding de ChangeTheGame n'est pas ouvert (ONBOARDING_CTG) :
-  # la seule formule « adherent » (son code doit être celui de la formule par siège réglée sur ChangeTheGame), avec des
+  # la seule formule « adhesion » (code de la formule par siège réglée sur ChangeTheGame : à garder identique), avec des
   # sièges offerts à d'autres personnes (seats_tiers de guild-euro-checkout, changethegame#52).
   # Les montants ne sont pas répétés ici : ChangeTheGame les recalcule toujours à partir de la formule.
   choix:
-    adherent:
+    adhesion:
       libelle: Adhésion
       quantites: { seats_tiers: Sièges offerts à d'autres personnes }
 

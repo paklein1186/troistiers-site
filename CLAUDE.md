@@ -72,10 +72,11 @@ Côté site (branche `adhesion/simplifiee`, PR #86), **sur le contrat de changet
 tant que la base de CTG n'est pas à jour : **inconnu, jamais « pas adhérent »** (le badge Adhérent se lit dans
 `membership`). Le site ne gère ni sièges, ni badges, ni référents : il affiche et envoie vers `liens.rejoindre?retour=`
 (https, site de la guilde ou sous-domaine). `/adherer` : une seule carte ; `ONBOARDING_CTG=true` → bouton vers
-« Rejoindre » (retour `/adherer/retour?onboarding=1`) ; sinon paiement direct de la formule `adherent` (code à régler
-pareil sur CTG) avec `seats_tiers`, `auto_renew` (case jamais cochée d'avance), `solidarity_code`, « Voir le montant »
-(`preview`) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un jeton d'accès
-(siège « tiers » sans appartenance → « Rejoindre »). `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
+« Rejoindre » (retour `/adherer/retour?onboarding=1`) ; sinon paiement direct de la formule `adhesion` (formule « Adhésion »
+par siège sur CTG, même code) avec `seats_tiers`, `auto_renew` (case jamais cochée d'avance), `solidarity_code`, « Voir le montant »
+(`preview`) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un jeton d'accès :
+interrupteur allumé → « Rejoindre » `?siege=<jeton>` (CTG active et demande qui l'on représente) ; éteint → activation
+par le site, siège « tiers » sans appartenance → « Rejoindre ». `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
 qui paie), badges d'appartenance cliquables (lieu → fiche Space2 du site si le nom correspond, sinon guilde CTG ;
 organisation → fiche CTG), « Les sièges de [entité] » (total, occupés, libres). `/services` (`data/contenu.yaml`
 `services`, prix inconnus « à préciser », pas de paiement). Base : `appartenances`, `personnes.payeur`, `recopier_adhesion`
