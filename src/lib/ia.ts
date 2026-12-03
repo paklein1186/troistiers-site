@@ -33,6 +33,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/accompagner/360": "Le portefeuille d'accompagnement 360° : sociosphère, technosphère, biosphère.",
   "/accompagner/accompagnants": "Le réseau des accompagnant·es de tiers-lieux de Trois-Tiers, leurs rôles et parcours.",
   "/instruments": "Financer un tiers-lieu (plan de financement croisé), sécuriser son foncier, et les outils ouverts aux lieux.",
+  "/services": "L'offre de services de Trois-Tiers, à part de l'adhésion : autodiagnostic, diagnostic accompagné, scan de territoire, accompagnement, expéditions, questions supplémentaires à la bibliothèque.",
   "/carte": "La carte et la liste des tiers-lieux du réseau en Belgique.",
   "/lieux-a-soutenir": "Les tiers-lieux qui cherchent un soutien, et ce dont ils ont besoin.",
   "/observatoire": "L'observatoire des tiers-lieux : chiffres agrégés par région.",
@@ -49,7 +50,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/association": "L'équipe de Trois-Tiers asbl et comment la rejoindre.",
   "/partenaires": "Les partenaires de Trois-Tiers : financements (SPW Ruralité, Erasmus+), partenaires territoriaux et réseaux de tiers-lieux.",
   "/contact": "Écrire à Trois-Tiers, demander un premier appel.",
-  "/adherer": "Les formules d'adhésion à Trois-Tiers pour les lieux, les personnes et les organisations.",
+  "/adherer": "Adhérer à Trois-Tiers : 100 € par personne et par an, ou des sièges payés par une organisation pour plusieurs personnes.",
 };
 
 /** Préfixes des fiches publiques (pages dynamiques) qui ont aussi une version Markdown. */

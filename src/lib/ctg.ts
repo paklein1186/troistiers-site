@@ -15,10 +15,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import type { BadgePorte, Utilisateur } from "./acces";
+import type { Appartenance, BadgePorte, Entite, Payeur, SiegesEntite, Utilisateur } from "./acces";
+import { adresseCtgSure } from "./rejoindre";
 import type { Jetons } from "./jetons";
 import { chargerCommunaute, type Communaute } from "./config";
-import { recopierAccesQuetes, recopierPersonne, type AccesQuete } from "./base";
+import { recopierAccesQuetes, recopierAdhesion, recopierPersonne, type AccesQuete } from "./base";
 
 // Une variable vide dans .env (ex. « CTG_FUNCTIONS_URL= ») compte comme absente.
 const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
@@ -121,6 +122,62 @@ export interface ProfilCtg {
   niveau?: number | null;
   /** Rôles de guilde à code non expirés (fondateur, source, actif, effectif…). */
   roles?: { code: string; level: number | null; expires_at: string | null; scope_type: string | null; scope_id: string | null }[];
+  // Adhésion simplifiée (3/12) : champs prévus pour guild-member-profile étendu (docs/adhesion/contrat-ctg.md).
+  // Absents tant que ChangeTheGame ne les renvoie pas : rien n'est deviné.
+  /** Badges d'appartenance : les entités dont la personne fait partie (siège occupé ou appartenance confirmée). */
+  appartenances?: { entite: EntiteCtg; statut: "confirme" | "en_attente" }[] | null;
+  /** L'entité qui paie le siège de la personne (absent si elle paie elle-même ou si personne ne paie). */
+  siege?: { payeur: EntiteCtg; destination: "membres" | "tiers"; fin: string | null } | null;
+  /** Les entités dont la personne est référente des sièges. */
+  referent?: { entite: EntiteCtg; sieges: { payes: number; occupes: number; fin: string | null }; espace_url?: string | null }[] | null;
+}
+
+/** Une entité telle que ChangeTheGame la renvoie. */
+export interface EntiteCtg {
+  id: string;
+  ctg: "GUILD" | "COMPANY";
+  type: "lieu" | "guilde" | "reseau" | "partenaire_territorial" | "fondation" | "acteur_public" | "ong" | "entreprise" | string;
+  nom: string;
+  space2_id?: string | null;
+}
+
+/** Garde une entité bien formée (identifiant sûr, type CTG connu, nom présent) ; null sinon. */
+function entite(x: unknown): Entite | null {
+  const e = x as Partial<EntiteCtg> | null;
+  if (!e || typeof e.id !== "string" || !/^[\w-]{1,64}$/.test(e.id) || (e.ctg !== "GUILD" && e.ctg !== "COMPANY")) return null;
+  if (typeof e.nom !== "string" || !e.nom.trim()) return null;
+  return {
+    id: e.id, ctg: e.ctg, type: typeof e.type === "string" && /^[a-z_]{1,40}$/.test(e.type) ? e.type : "entite", nom: e.nom.trim().slice(0, 120),
+    ...(typeof e.space2_id === "string" && /^[\w-]{1,64}$/.test(e.space2_id) ? { space2_id: e.space2_id } : {}),
+  };
+}
+const nombre = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0);
+const dateOuNull = (d: unknown) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? d : null);
+
+/** Badges d'appartenance, payeur et sièges du profil CTG (adhésion simplifiée du 3/12), sans rien deviner. */
+export function adhesionDuProfil(p: ProfilCtg): Pick<Utilisateur, "appartenances" | "payeur" | "referent"> {
+  const appartenances: Appartenance[] = [];
+  for (const a of Array.isArray(p.appartenances) ? p.appartenances : []) {
+    const e = entite(a?.entite);
+    if (e && (a.statut === "confirme" || a.statut === "en_attente") && !appartenances.some((x) => x.ctg === e.ctg && x.id === e.id)) {
+      appartenances.push({ ...e, statut: a.statut });
+    }
+  }
+  const pe = entite(p.siege?.payeur);
+  const payeur: Payeur | undefined = pe && (p.siege!.destination === "membres" || p.siege!.destination === "tiers")
+    ? { ...pe, destination: p.siege!.destination, fin: dateOuNull(p.siege!.fin) } : undefined;
+  const referent: SiegesEntite[] = [];
+  for (const r of Array.isArray(p.referent) ? p.referent : []) {
+    const e = entite(r?.entite);
+    if (!e) continue;
+    const espace = adresseCtgSure(r.espace_url);
+    referent.push({ entite: e, payes: nombre(r.sieges?.payes), occupes: nombre(r.sieges?.occupes), fin: dateOuNull(r.sieges?.fin), ...(espace ? { espace_url: espace } : {}) });
+  }
+  return {
+    ...(appartenances.length ? { appartenances } : {}),
+    ...(payeur ? { payeur } : {}),
+    ...(referent.length ? { referent } : {}),
+  };
 }
 
 interface ReponseJeton {
@@ -199,7 +256,12 @@ export async function lireProfil(jeton: string): Promise<Utilisateur> {
   if (statut !== 200) throw new Error(`Profil CTG indisponible (${statut})`);
   const utilisateur = versUtilisateur(donnees as ProfilCtg, chargerCommunaute());
   // Recopie dans la base Trois-Tiers (badge de statut), sans faire attendre la personne.
-  void recopierPersonne(jeton, utilisateur).then((ok) => (ok ? recopierAccesQuetes(jeton, (donnees as ProfilCtg).acces_quetes) : false));
+  const profil = donnees as ProfilCtg;
+  // Champs de l'adhésion simplifiée (3/12) : recopiés seulement quand CTG les renvoie.
+  const champs = { appartenances: Array.isArray(profil.appartenances), siege: profil.siege !== undefined };
+  void recopierPersonne(jeton, utilisateur).then(async (ok) => {
+    if (ok) await Promise.all([recopierAccesQuetes(jeton, profil.acces_quetes), recopierAdhesion(jeton, utilisateur, champs)]);
+  });
   return utilisateur;
 }
 
@@ -262,11 +324,21 @@ export async function confirmerCotisation(jeton: string, sessionStripe: string):
 
 export type ResultatCode = "active" | "invalide" | "utilise" | "expire" | "deja_adherent" | "propre_code" | "reconnexion" | "erreur";
 
+/**
+ * Ce que renvoie l'activation d'un jeton d'accès. Adhésion simplifiée (3/12) : pour un siège offert à un tiers, CTG
+ * pourra renvoyer `destination: "tiers"` et l'adresse de son étape « qui je représente » (docs/adhesion/contrat-ctg.md).
+ */
+export interface ActivationJeton { etat: ResultatCode; destination?: "membres" | "tiers"; etape_url?: string }
+
 /** Utilise un code d'adhésion pour la personne connectée (fonction guild-membership-redeem). */
-export async function utiliserCode(jeton: string, code: string): Promise<ResultatCode> {
+export async function utiliserCode(jeton: string, code: string): Promise<ActivationJeton> {
   const { statut, donnees } = await appeler("guild-membership-redeem", jeton, { code });
-  if (statut === 200 && donnees?.ok) return "active";
-  if (statut === 401) return "reconnexion";
+  if (statut === 200 && donnees?.ok) {
+    const destination = donnees.destination === "tiers" || donnees.destination === "membres" ? donnees.destination : undefined;
+    const etape = adresseCtgSure(donnees.etape_url);
+    return { etat: "active", ...(destination ? { destination } : {}), ...(etape ? { etape_url: etape } : {}) };
+  }
+  if (statut === 401) return { etat: "reconnexion" };
   const raisons: Record<string, ResultatCode> = {
     invalid: "invalide",
     used: "utilise",
@@ -274,7 +346,7 @@ export async function utiliserCode(jeton: string, code: string): Promise<Resulta
     already_member: "deja_adherent",
     own_code: "propre_code",
   };
-  return raisons[String(donnees?.reason)] ?? "erreur";
+  return { etat: raisons[String(donnees?.reason)] ?? "erreur" };
 }
 
 export interface CodeAchete {
@@ -326,7 +398,7 @@ export function versUtilisateur(p: ProfilCtg, c: Communaute): Utilisateur {
   // Autres formules actives (cumulables) : leurs profils, pour que la base Trois-Tiers recopie tous les badges de statut.
   const autres = [...new Set((p.plans ?? []).filter((x) => x.active).map((x) => formules[x.plan_code] ?? null)
     .filter((x): x is string => Boolean(x) && x !== profil && Boolean(c.profils[x!])))];
-  return { email: p.email, nom: p.name ?? undefined, profil, badges, ...(autres.length ? { profils_ctg: autres } : {}) };
+  return { email: p.email, nom: p.name ?? undefined, profil, badges, ...(autres.length ? { profils_ctg: autres } : {}), ...adhesionDuProfil(p) };
 }
 
 // ---------------------------------------------------------------------------

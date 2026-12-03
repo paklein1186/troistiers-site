@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { chargerCommunaute, formulesDuProfil, QUANTITES, type DemandeQuantites } from "../../lib/config";
 import { ctgConfiguree, demarrerCotisation, ErreurPaiement, jetonsValides } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
+import { onboardingCtgActif, origineSite, urlRejoindre } from "../../lib/rejoindre";
 
 const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
 const reconnexion = "/auth/ctg?suite=/adherer";
@@ -13,6 +14,8 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals, url }
   const origine = request.headers.get("origin");
   if (origine && origine !== url.origin) return new Response("Origine refusée", { status: 403 });
 
+  // Onboarding de ChangeTheGame ouvert (ONBOARDING_CTG) : l'adhésion se paie là-bas, plus depuis le site.
+  if (onboardingCtgActif()) return redirect(urlRejoindre(origineSite(url)) ?? "/adherer", 303);
   if (!ctgConfiguree()) return redirect("/adherer?erreur=paiement_ferme");
   if (!locals.utilisateur) return redirect(reconnexion);
 

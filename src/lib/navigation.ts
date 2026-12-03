@@ -21,6 +21,7 @@ export const RUBRIQUES: Rubrique[] = [
       { href: "/accompagner/360", libelle: "Le 360°" },
       { href: "/accompagner/accompagnants", libelle: "Accompagnant·es" },
       { href: "/instruments", libelle: "Financer et outiller" },
+      { href: "/services", libelle: "Services" },
     ],
   },
   {

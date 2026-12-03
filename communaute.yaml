@@ -41,6 +41,15 @@ profils:
     description: "A rejoint la guilde Trois-Tiers sur ChangeTheGame sans cotiser."
     cotisation: null
     badges: []
+  # Adhésion simplifiée (décision de PA du 3/12/2026) : une seule adhésion, 100 € par personne et par an, payée par la
+  # personne ou par une entité qui achète des sièges. Le montant est fixé et recalculé par ChangeTheGame : rien ici.
+  adherent:
+    libelle: Adhérent·e
+    description: "Une adhésion par personne, payée par elle-même ou par une entité (siège)."
+    cotisation: null
+    badges: [adherent]
+  # Anciens profils de cotisation (avant le 3/12) : gardés pour les adhésions en cours et les correspondances de la
+  # base Trois-Tiers (profils_badges). Ils ne se vendent plus (aucun « choix » dans correspondances_ctg).
   citoyen:
     libelle: Citoyen soutenant
     cotisation: { annuel: 60, mensuel: 5 }
@@ -221,10 +230,12 @@ assistants:
   # Packs payants en euros (décision du 20/11) : 50 questions 5 €, 200 questions 15 €, sans limite de durée.
   # Contenu et prix gérés dans ChangeTheGame (guild_credit_packs) ; page /membre/bibliotheque/packs.
 
-# Correspondance entre les formules de cotisation de la guilde Trois-Tiers sur
-# ChangeTheGame (identifiant de formule) et les profils de ce site.
+# Correspondance entre les formules de cotisation de la guilde Trois-Tiers sur ChangeTheGame (identifiant de formule)
+# et les profils de ce site. Adhésion simplifiée (3/12) : une seule formule, « adherent » ; les anciennes restent pour les
+# adhésions en cours (ne jamais retirer un identifiant déjà utilisé).
 correspondances_ctg:
   formules:
+    adherent: adherent
     citoyen: citoyen
     citoyen_mensuel: citoyen
     accompagnant_freelance: accompagnant_freelance
@@ -233,24 +244,13 @@ correspondances_ctg:
     partenaire_beneficiaire: partenaire_beneficiaire
     lieu_moins_20: lieu
     lieu_20_et_plus: lieu
-  # Comment chaque formule se présente sur la page « Adhérer » : le libellé du choix, et les
-  # quantités à demander (extra_persons, small_places, large_places, comme dans guild-euro-checkout).
-  # Les montants ne sont pas répétés ici : CTG les recalcule toujours à partir de la formule.
+  # Ce que la page « Adhérer » propose, tant que l'onboarding de ChangeTheGame n'est pas ouvert (ONBOARDING_CTG) :
+  # la seule formule « adherent », avec des sièges pour d'autres personnes (extra_persons, comme dans guild-euro-checkout).
+  # Les montants ne sont pas répétés ici : ChangeTheGame les recalcule toujours à partir de la formule.
   choix:
-    citoyen:                   { libelle: Par an }
-    citoyen_mensuel:           { libelle: Par mois }
-    accompagnant_freelance:    { libelle: Par an }
-    accompagnant_organisation:
-      libelle: Par an
-      quantites: { extra_persons: Personnes en plus de la première }
-    partenaire_allie:          { libelle: Par an }
-    partenaire_beneficiaire:
-      libelle: Par an
-      quantites:
-        small_places: Lieux portés de moins de 20 usagers réguliers
-        large_places: Lieux portés de 20 usagers réguliers ou plus
-    lieu_moins_20:             { libelle: Moins de 20 usagers réguliers }
-    lieu_20_et_plus:           { libelle: 20 usagers réguliers ou plus }
+    adherent:
+      libelle: Adhésion
+      quantites: { extra_persons: Sièges pour d'autres personnes }
 
 # Pilote (décision D du 27/11) : l'artefact est le laboratoire, la base est la source de vérité.
 # contrat : version du contrat de données que cette communauté reçoit (docs/pilote/contrat-donnees.md).

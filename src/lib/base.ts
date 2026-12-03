@@ -79,6 +79,43 @@ export async function recopierPersonne(jetonCtg: string, u: Utilisateur, f: type
   }
 }
 
+/**
+ * Paramètres de recopie de l'adhésion (adhésion simplifiée du 3/12) : badges d'appartenance et entité qui paie le siège.
+ * Un champ que ChangeTheGame ne renvoie pas encore n'est pas touché dans la base (rien n'est deviné).
+ */
+export function parametresAdhesion(id: string, u: Pick<Utilisateur, "appartenances" | "payeur">, champs: { appartenances: boolean; siege: boolean }) {
+  return {
+    p_personne: id,
+    p_appartenances: champs.appartenances
+      ? (u.appartenances ?? []).map((a) => ({ ctg: a.ctg, id: a.id, type: a.type, nom: a.nom, space2_id: a.space2_id ?? null, statut: a.statut }))
+      : null,
+    p_payeur: champs.siege && u.payeur
+      ? { ctg: u.payeur.ctg, id: u.payeur.id, type: u.payeur.type, nom: u.payeur.nom, destination: u.payeur.destination, fin: u.payeur.fin }
+      : null,
+    p_payeur_connu: champs.siege,
+  };
+}
+
+/** Recopie les badges d'appartenance et le payeur dans la base Trois-Tiers (ne bloque jamais la connexion). */
+export async function recopierAdhesion(jetonCtg: string, u: Utilisateur, champs: { appartenances: boolean; siege: boolean }, f: typeof fetch = fetch): Promise<boolean> {
+  if (!baseConfiguree() || (!champs.appartenances && !champs.siege)) return false;
+  const id = sujetDuJeton(jetonCtg);
+  if (!id) return false;
+  try {
+    const r = await f(`${env("TT_BASE_URL")!.replace(/\/$/, "")}/rest/v1/rpc/recopier_adhesion`, {
+      method: "POST",
+      headers: enTetes(env("TT_BASE_SERVICE_KEY")!),
+      body: JSON.stringify(parametresAdhesion(id, u, champs)),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) console.error(`Base Trois-Tiers : recopie de l'adhésion refusée (${r.status})`);
+    return r.ok;
+  } catch (e) {
+    console.error("Base Trois-Tiers : recopie de l'adhésion impossible :", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
 /** Un accès accordé sur une quête ChangeTheGame reliée à un projet (guild-member-profile, contrat docs/quetes/visibilite.md). */
 export interface AccesQuete { quest_id: string; niveau: "lecture" | "equipe" | "admin"; accorde_par: string | null; accorde_le: string | null; expire_le: string | null }
 

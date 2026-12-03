@@ -213,6 +213,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       .etiquette { font-family: var(--mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; color: var(--doux); white-space: nowrap; margin-left: 8px; vertical-align: middle; font-weight: 400; }
       .afaire { font-family: var(--mono); font-size: .82rem; color: var(--doux); border: 1px dashed var(--trait); border-radius: 6px; padding: 2px 6px; }
       .pastille { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--accent-doux); color: var(--accent); }
+      .pastille.attente { background: transparent; color: var(--doux); border: 1px dashed var(--trait); }
       .avertissement { border: 1px solid var(--trait); border-radius: 12px; padding: 8px 12px; background: var(--surface); font-size: .94rem; color: var(--doux); }
       table { border-collapse: collapse; width: 100%; font-size: .94rem; }
       th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--trait); vertical-align: top; }
@@ -315,7 +316,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       <div class="enveloppe">
         <span>{["Trois-Tiers asbl", coord.adresse, coord.numero_entreprise].filter((x) => !manque(x)).join(" · ")} · contenus sous licence CC BY-SA 4.0</span>
         <span>
-          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un code d'adhésion</a>
+          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un jeton d'accès</a>
           {aLeBadge(u, "equipe") && <> · <a href="/admin">Administration</a></>}
         </span>
         {reseaux.length > 0 && (

@@ -15,7 +15,26 @@ export interface Utilisateur {
   badges: BadgePorte[];
   /** Profils des autres formules actives sur ChangeTheGame (formules cumulables), le profil principal étant la plus haute. */
   profils_ctg?: string[];
+  /** Badges d'appartenance (adhésion simplifiée du 3/12) : les entités dont la personne fait partie, lues chez CTG. */
+  appartenances?: Appartenance[];
+  /** L'entité qui paie le siège de la personne, si quelqu'un d'autre paie son adhésion. */
+  payeur?: Payeur;
+  /** Les entités dont la personne est référente des sièges. */
+  referent?: SiegesEntite[];
 }
+
+/** Une entité de ChangeTheGame : lieu, guilde ou collectif, réseau, partenaire territorial, fondation, acteur public, ONG, entreprise. */
+export interface Entite {
+  id: string;
+  ctg: "GUILD" | "COMPANY";
+  type: string;
+  nom: string;
+  /** Identifiant du lieu dans Space2, quand CTG le connaît (fiche du lieu sur le site). */
+  space2_id?: string;
+}
+export interface Appartenance extends Entite { statut: "confirme" | "en_attente" }
+export interface Payeur extends Entite { destination: "membres" | "tiers"; fin: string | null }
+export interface SiegesEntite { entite: Entite; payes: number; occupes: number; fin: string | null; espace_url?: string }
 
 const rang = (n: Niveau) => NIVEAUX.indexOf(n);
 const plusOuvert = (a: Niveau, b: Niveau): Niveau => (rang(a) >= rang(b) ? a : b);
