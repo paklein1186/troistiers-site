@@ -75,7 +75,10 @@ tant que la base de CTG n'est pas à jour : **inconnu, jamais « pas adhérent �
 CTG (`src/lib/prix-ctg.ts`, formules actives lues avec `CTG_CLE_PUBLIQUE`, jamais écrit dans le site), bouton vers « Rejoindre »
 (retour `/adherer/retour?onboarding=1`) ; le site ne fait plus payer l'adhésion lui-même (plus de `payer`, `apercu`, `choix`,
 `cotisation`, formules cumulables) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un
-jeton d'accès, toujours renvoyé vers « Rejoindre » `?siege=<jeton>`. `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
+jeton d'accès, toujours renvoyé vers « Rejoindre » `?siege=<jeton>`. **Profils réduits** (point 3) à `public`, `observateur`, `adherent`, `equipe`,
+déduits des badges (badge Adhérent valable → `adherent`), jamais de la formule ; plus de `correspondances_ctg` ; badges en
+familles `statut` / `carte` / `fonction` ; Financeur et Administrateur = badges de fonction (un badge « aucun » ferme un espace :
+Financeur et OA) ; outils AMO ouverts par la carte `accompagnant` (qui compte comme adhérent, `compte_comme`). `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
 qui paie), badges d'appartenance cliquables (lieu → fiche Space2 du site si le nom correspond, sinon guilde CTG ;
 organisation → fiche CTG), « Les sièges de [entité] » (total, occupés, libres). `/services` (`data/contenu.yaml`
 `services`, prix inconnus « à préciser », pas de paiement). Base : `appartenances`, `personnes.payeur`, `recopier_adhesion`

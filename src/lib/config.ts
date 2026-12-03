@@ -36,6 +36,10 @@ export interface Badge {
   duree?: string;
   expire_avec?: string;
   portees?: string[];
+  /** statut (tenu par ChangeTheGame), carte (carte d'accès) ou fonction (rôle dans l'association) ; Handbook du 3/12. */
+  famille?: "statut" | "carte" | "fonction";
+  /** Badges que celui-ci vaut aussi pour les accès (ex. accompagnant compte comme adherent). */
+  compte_comme?: string[];
 }
 
 export interface Communaute {
@@ -45,10 +49,6 @@ export interface Communaute {
   profils: Record<string, Profil>;
   espaces: Record<string, Espace>;
   assistants: Record<string, unknown>;
-  /** Traduction des formules de cotisation ChangeTheGame (plan_code) en profils du site. */
-  correspondances_ctg?: {
-    formules?: Record<string, string>;
-  };
   /**
    * Pilote (étape 3 de la décision D du 27/11) : version du contrat de données et interrupteurs des fonctions ajoutées
    * par paquet (docs/pilote/NOUVEAUTES.md). Une fonction absente ou à false est désactivée.
@@ -76,6 +76,10 @@ export function valider(c: Communaute): void {
   for (const [id, p] of Object.entries(c.profils)) {
     for (const b of p.badges) if (!c.badges[b]) erreurs.push(`profil ${id} : badge inconnu « ${b} »`);
   }
+  for (const [id, b] of Object.entries(c.badges)) {
+    if (b.famille && !["statut", "carte", "fonction"].includes(b.famille)) erreurs.push(`badge ${id} : famille inconnue « ${b.famille} »`);
+    for (const x of b.compte_comme ?? []) if (!c.badges[x] || x === id) erreurs.push(`badge ${id} : compte_comme inconnu « ${x} »`);
+  }
   for (const [id, v] of Object.entries(c.pilote?.fonctions ?? {})) {
     if (!/^[a-z0-9-]{3,60}$/.test(id)) erreurs.push(`pilote.fonctions : identifiant invalide « ${id} »`);
     if (typeof v !== "boolean") erreurs.push(`pilote.fonctions.${id} : true ou false attendu`);
@@ -92,9 +96,6 @@ export function valider(c: Communaute): void {
       if (!c.profils[p]) erreurs.push(`espace ${id} : profil inconnu « ${p} »`);
       if (!NIVEAUX.includes(n)) erreurs.push(`espace ${id} : niveau inconnu « ${n} »`);
     }
-  }
-  for (const [formule, profil] of Object.entries(c.correspondances_ctg?.formules ?? {})) {
-    if (!c.profils[profil]) erreurs.push(`correspondance CTG ${formule} : profil inconnu « ${profil} »`);
   }
   if (erreurs.length) throw new Error("communaute.yaml invalide :\n- " + erreurs.join("\n- "));
 }

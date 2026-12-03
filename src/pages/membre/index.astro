@@ -34,11 +34,8 @@ if (jetons) {
     console.error("Codes d'adhésion :", e);
   }
 }
-// Un siège ouvre l'adhésion ; un ancien jeton garde le nom de son ancien profil.
-const pourQui = (planCode: string) => {
-  const profil = c.correspondances_ctg?.formules?.[planCode];
-  return profil && profil !== "adherent" ? c.profils[profil]?.libelle ?? "Adhésion" : "Adhésion";
-};
+// Un siège ouvre l'adhésion, quelle que soit la formule d'origine du jeton (audit du 3/12 : plus de profils de paiement).
+const pourQui = (_planCode: string) => "Adhésion";
 const lien = (code: string) => `${Astro.url.origin}/code?c=${code}`;
 // Statut (adhésion simplifiée du 3/12) : observateur, adhérent·e, effectif ; l'ancien profil de cotisation ne s'affiche plus.
 const statut = aLeBadge(u, "effectif") ? "Effectif" : aLeBadge(u, "adherent") ? "Adhérent·e" : c.profils[u.profil]?.libelle ?? u.profil;
