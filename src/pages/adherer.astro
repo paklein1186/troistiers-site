@@ -1,107 +1,153 @@
 ---
 import Base from "../layouts/Base.astro";
 import { chargerCommunaute, formulesDuProfil } from "../lib/config";
+import { chargerContenu } from "../lib/contenu";
 import { aLeBadge } from "../lib/acces";
 import { ctgConfiguree } from "../lib/ctg";
+import { onboardingCtgActif, origineSite, urlRejoindre } from "../lib/rejoindre";
 
+// Adhésion simplifiée (décision de PA du 3/12/2026) : une seule adhésion, 100 € par personne et par an ; une entité peut
+// payer des sièges pour plusieurs personnes. Onboarding ouvert sur ChangeTheGame (ONBOARDING_CTG) : le bouton y mène,
+// avec retour sur /adherer/retour. Sinon : paiement depuis le site, formule « adherent » et nombre de sièges.
 const c = chargerCommunaute();
+const k = chargerContenu();
 const u = Astro.locals.utilisateur;
+const onboarding = onboardingCtgActif() ? urlRejoindre(origineSite(Astro.url), u?.lien_rejoindre) : null;
 const paiementOuvert = ctgConfiguree();
-
-// Traduit une formule de cotisation du fichier en phrase lisible.
-function decrire(cot: unknown): string {
-  if (cot === null || cot === undefined) return "Sans cotisation";
-  if (typeof cot === "string") return cot === "selon_autre_profil" ? "Selon votre autre profil" : cot;
-  const f = cot as Record<string, any>;
-  if (f.pourcentage_des_soutiens) return "Pourcentage sur les soutiens apportés (à fixer)";
-  if (f.annuel && f.mensuel) return `${f.annuel} € par an ou ${f.mensuel} € par mois`;
-  if (f.annuel) return `${f.annuel} € par an`;
-  if (f.base && f.par_personne_supplementaire) return `${f.base} € + ${f.par_personne_supplementaire} € par personne supplémentaire`;
-  if (f.base && f.par_lieu_porte) return `${f.base} € + ${f.par_lieu_porte.moins_de_20_usagers} ou ${f.par_lieu_porte.a_partir_de_20_usagers} € par lieu porté`;
-  if (f.moins_de_20_usagers) return `${f.moins_de_20_usagers} € (moins de 20 usagers réguliers) ou ${f.a_partir_de_20_usagers} €`;
-  return "À préciser";
-}
-const offerts = Object.entries(c.profils)
-  .filter(([id]) => !["public", "observateur", "equipe", "oa"].includes(id))
-  .map(([id, p]) => ({ id, p, formules: formulesDuProfil(c, id) }));
-
-// Messages après un aller-retour vers ChangeTheGame ou Stripe.
+const [formule] = formulesDuProfil(c, "adherent");
 const messages: Record<string, string> = {
   annulee: "Paiement abandonné : rien n'a été prélevé. Vous pouvez reprendre quand vous voulez.",
   candidature: "La guilde Trois-Tiers demande d'abord une candidature sur ChangeTheGame. Une fois acceptée, revenez ici pour payer.",
   candidature_en_attente: "Votre candidature à la guilde Trois-Tiers n'a pas encore été acceptée. Vous pourrez payer dès qu'elle le sera.",
   paiement_ferme: "Le paiement en ligne n'est pas encore ouvert. Écrivez à l'équipe pour adhérer.",
-  formule: "Cette formule n'est pas disponible pour l'instant. Écrivez à l'équipe.",
-  quantites: "Les nombres indiqués doivent être des nombres entiers entre 0 et 500.",
+  formule: "L'adhésion n'est pas encore disponible au paiement en ligne. Écrivez à l'équipe.",
+  quantites: "Le nombre de sièges doit être un nombre entier entre 0 et 500.",
+  solidaire_invalide: "Ce code solidaire n'existe pas ou n'est plus valable. Vérifiez-le, ou demandez-en un à la coordination.",
+  solidaire_epuise: "Ce code solidaire a déjà servi autant de fois que prévu. Demandez-en un autre à la coordination.",
+  deja_adherent: "Vous êtes déjà adhérent·e : votre adhésion court toujours. Vous pouvez offrir des sièges à d'autres personnes.",
+  propre_siege: "Pour payer des sièges, il faut d'abord être adhérent·e : gardez un siège pour vous.",
+  referent: "Cette entité a déjà un référent : c'est lui (ou le responsable de sa fiche) qui commande ses sièges.",
   paiement: "Le paiement n'a pas pu démarrer. Réessayez ; si le problème persiste, écrivez à l'équipe.",
 };
 const cle = Astro.url.searchParams.get("erreur") ?? Astro.url.searchParams.get("etat");
 const message = cle ? messages[cle] ?? messages.paiement : null;
 const dejaAdherent = aLeBadge(u, "adherent");
-// Formules cumulables (chantier CTG du 28/11) : un·e adhérent·e peut en ajouter une autre ; seules ses formules en cours
-// sont fermées (profil principal = la formule la plus haute, les autres dans profils_ctg).
-const enCours = new Set(u && dejaAdherent ? [u.profil, ...(u.profils_ctg ?? [])] : []);
-// Formule choisie juste avant sur ChangeTheGame (accueil après connexion) : présélectionnée et mise en avant.
-const formuleChoisie = Astro.url.searchParams.get("formule");
-const profilChoisi = formuleChoisie ? offerts.find(({ formules }) => formules.some((f) => f.code === formuleChoisie)) : undefined;
+const adhesion = k.adhesion;
 ---
-<Base titre="Adhérer">
-  <h1>Adhérer à Trois-Tiers</h1>
-  <p class="chapo">Un seul statut, membre adhérent ; la cotisation dépend de votre profil. Vous pouvez aussi rejoindre la guilde Trois-Tiers sur ChangeTheGame : le compte est le même.</p>
+<Base titre="Adhérer" description="Adhérer à Trois-Tiers : 100 € par personne et par an, ou des sièges payés par votre organisation.">
+  <section class="hero">
+    <p class="surtitre">Trois-Tiers</p>
+    <h1>Adhérer à Trois-Tiers</h1>
+    <p class="lead">Une seule adhésion, la même pour tous : citoyen, représentant d'un lieu ou salarié d'une organisation. Ce qui change, ce sont les badges d'appartenance que l'on porte en plus.</p>
+  </section>
   {message && <p class="avertissement" role="status">{message}</p>}
-  {profilChoisi && !enCours.has(profilChoisi.id) && (
-    <p class="avertissement" role="status">Votre formule « {profilChoisi.formules.find((f) => f.code === formuleChoisie)?.choix.libelle ?? profilChoisi.p.libelle} » est présélectionnée ci-dessous : vérifiez-la, puis payez.</p>
-  )}
-  <p style="font-size:15px">Un partenaire a déjà payé votre adhésion ? <a href="/code">J'ai un code d'adhésion</a></p>
-  {dejaAdherent && <p class="avertissement">Vous êtes déjà adhérent : votre adhésion court jusqu'à son échéance et ne se renouvelle que si vous l'avez autorisé au paiement (pour le changer, passez par la guilde Trois-Tiers sur ChangeTheGame). Vous pouvez ajouter une autre formule : elle s'ajoute à la vôtre, sans l'annuler.</p>}
-  {!u && paiementOuvert && <p style="font-size:14px;color:var(--doux)">Le paiement passe par votre compte ChangeTheGame : on vous demandera de vous connecter (ou de créer un compte) avant la page de paiement.</p>}
 
-  <div class="grille" style="margin-top:16px">
-    {offerts.map(({ id, p, formules }) => (
-      <article class="carte" id={id} style={profilChoisi?.id === id ? "outline:2px solid var(--accent);outline-offset:2px" : undefined} data-choisie={profilChoisi?.id === id ? "" : undefined}>
-        <h2 style="font-size:18px;margin:0 0 6px">{p.libelle}</h2>
-        <p style="margin:0 0 12px">{decrire(p.cotisation)}</p>
-        {formules.length && paiementOuvert && !enCours.has(id) ? (
-          <form method="post" action="/adherer/payer" style="display:flex;flex-direction:column;gap:10px">
-            <input type="hidden" name="profil" value={id} />
-            {formules.length === 1
-              ? <input type="hidden" name="plan_code" value={formules[0].code} />
-              : (
-                <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px">
-                  <legend style="font-size:14px;color:var(--doux);margin-bottom:4px">Formule</legend>
-                  {formules.map((f, i) => (
-                    <label style="display:flex;gap:8px;align-items:center">
-                      <input type="radio" name="plan_code" value={f.code} checked={profilChoisi?.id === id ? f.code === formuleChoisie : i === 0} required />
-                      {f.choix.libelle}
-                    </label>
-                  ))}
-                </fieldset>
-              )}
-            {formules.flatMap((f) => Object.entries(f.choix.quantites ?? {})).map(([q, libelle]) => (
-              <label style="display:flex;flex-direction:column;gap:4px;font-size:14px">
-                {libelle}
-                <input type="number" name={q} min="0" max="500" step="1" value="0" inputmode="numeric" style="font:inherit;padding:6px 8px;max-width:120px" />
-              </label>
-            ))}
-            {formules.some((f) => f.choix.quantites) && (
-              <span style="font-size:13px;color:var(--doux)">Vous recevrez un code par lieu ou par personne payé, à leur transmettre : chacun active ainsi sa propre adhésion.</span>
-            )}
-            <label style="display:flex;gap:8px;align-items:center;font-size:14px">
-              <input type="checkbox" name="auto_renew" value="oui" />
-              Autoriser le renouvellement automatique
+  <section class="bloc">
+    <article class="carte adhesion" id="adherent">
+      <h2>Adhésion</h2>
+      <p class="prix">{adhesion?.texte ?? "100 € par personne et par an ; vous pouvez payer pour plusieurs personnes au nom de votre organisation."}</p>
+      {adhesion?.precision && <p class="doux">{adhesion.precision}</p>}
+      {dejaAdherent && <p class="avertissement">Vous êtes déjà adhérent·e. Vous pouvez payer des sièges pour d'autres personnes de votre organisation, ou les offrir.</p>}
+      {onboarding ? (
+        <p><a class="bouton" href={onboarding}>{dejaAdherent ? "Payer des sièges sur ChangeTheGame" : "Adhérer sur ChangeTheGame"}</a></p>
+        <p class="doux petit">Vous choisissez sur ChangeTheGame si vous payez pour vous seul·e ou au nom d'une entité, et combien de sièges. Vous revenez ensuite ici.</p>
+      ) : formule && paiementOuvert ? (
+        <form method="post" action="/adherer/payer" class="formulaire">
+          <input type="hidden" name="profil" value="adherent" />
+          <input type="hidden" name="plan_code" value={formule.code} />
+          {Object.entries(formule.choix.quantites ?? {}).map(([q, libelle]) => (
+            <label for={`q-${q}`}>
+              {libelle}
+              <input id={`q-${q}`} type="number" name={q} min="0" max="500" step="1" value="0" inputmode="numeric" />
             </label>
-            <span style="font-size:13px;color:var(--doux)">Sans cette case, vous payez une seule fois : l'adhésion s'arrête au bout de sa période, et ChangeTheGame vous prévient un mois, une semaine et un jour avant.</span>
-            <button type="submit">{dejaAdherent ? "Ajouter cette formule et payer" : "Adhérer et payer"}</button>
-            <span style="font-size:13px;color:var(--doux)">Paiement sécurisé par Stripe, sur le compte de Trois-Tiers. Le montant exact s'affiche avant de payer.</span>
-          </form>
-        ) : (
-          <button type="button" disabled>{enCours.has(id) ? "Votre formule en cours" : formules.length ? "Paiement bientôt ouvert" : "Nous contacter"}</button>
-        )}
-      </article>
-    ))}
-  </div>
-  <script>
-    // Amène la formule choisie sur ChangeTheGame à l'écran.
-    document.querySelector("[data-choisie]")?.scrollIntoView({ block: "center" });
-  </script>
+          ))}
+          <p class="doux petit">Votre adhésion, plus les sièges offerts : pour chacun, vous recevrez un jeton d'accès à transmettre, et chaque personne active sa propre adhésion avec son propre compte. Pour payer au nom d'une organisation, passez par ChangeTheGame.</p>
+          <label for="solidarity_code">
+            Code solidaire (facultatif)
+            <input id="solidarity_code" name="solidarity_code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" />
+          </label>
+          <label class="case" for="auto_renew">
+            <input id="auto_renew" type="checkbox" name="auto_renew" value="oui" />
+            Autoriser le renouvellement automatique
+          </label>
+          <p class="doux petit">Sans cette case, votre adhésion s'arrête au bout d'un an, et ChangeTheGame vous prévient un mois, une semaine et un jour avant.</p>
+          <p class="apercu" id="apercu" role="status" hidden></p>
+          <button type="button" class="bouton creux" id="voir-montant">Voir le montant</button>
+          <button type="submit">{dejaAdherent ? "Payer ces sièges" : "Adhérer et payer"}</button>
+          <p class="doux petit">Paiement sécurisé par Stripe, sur le compte de Trois-Tiers. Le montant exact s'affiche avant de payer.</p>
+        </form>
+      ) : (
+        <p><a class="bouton" href="/contact">Nous écrire pour adhérer</a></p>
+      )}
+      {!u && !onboarding && paiementOuvert && <p class="doux petit">Le paiement passe par votre compte ChangeTheGame : on vous demandera de vous connecter (ou de créer un compte) avant la page de paiement.</p>}
+      <p class="petit">Quelqu'un vous a offert un siège ? <a href="/code">J'ai un jeton d'accès</a></p>
+    </article>
+  </section>
+
+  {adhesion && (
+    <section class="bloc">
+      <h2>Trois statuts</h2>
+      <div class="t3">
+        {adhesion.statuts.map((st) => <div class="cellule"><h3>{st.nom}</h3><p>{st.texte}</p></div>)}
+      </div>
+      {adhesion.sieges && <div class="panneau"><h3>Payer pour plusieurs personnes</h3><p>{adhesion.sieges}</p></div>}
+      <p class="doux">Diagnostics, scans de territoire et accompagnements sont à part : <a href="/services">l'offre de services</a>.</p>
+    </section>
+  )}
+
+  {adhesion?.faq?.length && (
+    <section class="bloc">
+      <h2>Questions fréquentes</h2>
+      <div class="faq">
+        {adhesion.faq.map((f) => <details><summary>{f.q}</summary><p>{f.r}</p></details>)}
+      </div>
+    </section>
+  )}
 </Base>
+
+<style>
+  .adhesion { display: grid; gap: 12px; max-width: 46rem; }
+  .adhesion h2 { margin: 0; }
+  .prix { font-size: 1.15rem; font-weight: 600; margin: 0; }
+  .petit { font-size: .92rem; }
+  .formulaire { display: grid; gap: 12px; }
+  .formulaire label { display: grid; gap: 4px; font-weight: 600; font-size: .95rem; }
+  .formulaire input[type=number] { font: inherit; padding: 8px 10px; max-width: 140px; border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); color: var(--encre); }
+  .formulaire button { justify-self: start; }
+  .formulaire input[type=text], .formulaire input:not([type]) { font: inherit; padding: 8px 10px; max-width: 260px; border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); color: var(--encre); text-transform: uppercase; }
+  .formulaire .case { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+  .apercu { font-weight: 600; }
+  .faq { display: grid; gap: 8px; }
+  .faq details { background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; padding: 10px 14px; }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq p { margin-top: 8px; }
+</style>
+
+<script is:inline>
+  // « Voir le montant » : ChangeTheGame calcule le total (sièges, code solidaire) sans rien réserver.
+  (() => {
+    const bouton = document.getElementById("voir-montant");
+    const sortie = document.getElementById("apercu");
+    if (!bouton || !sortie) return;
+    const euros = (c) => (c / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" });
+    const erreurs = {
+      connexion: "Connectez-vous pour voir le montant exact ; il s'affiche aussi sur la page de paiement.",
+      solidaire_invalide: "Ce code solidaire n'existe pas ou n'est plus valable.",
+      solidaire_epuise: "Ce code solidaire a déjà servi autant de fois que prévu.",
+      quantites: "Le nombre de sièges doit être un nombre entier entre 0 et 500.",
+    };
+    bouton.addEventListener("click", async () => {
+      sortie.hidden = false;
+      sortie.textContent = "Calcul…";
+      try {
+        const r = await fetch("/adherer/apercu", { method: "POST", body: new FormData(bouton.closest("form")) });
+        const d = await r.json();
+        sortie.textContent = r.ok
+          ? `À payer maintenant : ${euros(d.montant)}${d.renouvellement !== null && d.renouvellement !== d.montant ? ` (puis ${euros(d.renouvellement)} par an en cas de renouvellement)` : ""}.`
+          : erreurs[d.erreur] ?? "Le montant n'a pas pu être calculé. Il s'affichera sur la page de paiement.";
+      } catch {
+        sortie.textContent = "Le montant n'a pas pu être calculé. Il s'affichera sur la page de paiement.";
+      }
+    });
+  })();
+</script>

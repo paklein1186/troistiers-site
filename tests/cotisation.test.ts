@@ -42,16 +42,22 @@ describe("retour après connexion", () => {
   });
 });
 
-describe("formules proposées sur « Adhérer »", () => {
-  it("citoyen : par an ou par mois", () => {
-    expect(formulesDuProfil(c, "citoyen").map((f) => f.code)).toEqual(["citoyen", "citoyen_mensuel"]);
+describe("formule proposée sur « Adhérer » (adhésion simplifiée du 3/12)", () => {
+  it("une seule formule, « adhesion », avec des sièges offerts", () => {
+    const [f, ...autres] = formulesDuProfil(c, "adherent");
+    expect(f.code).toBe("adhesion");
+    expect(autres).toEqual([]);
+    expect(Object.keys(f.choix.quantites ?? {})).toEqual(["seats_tiers"]);
   });
-  it("partenaire bénéficiaire : demande les lieux portés", () => {
-    const [f] = formulesDuProfil(c, "partenaire_beneficiaire");
-    expect(Object.keys(f.choix.quantites ?? {})).toEqual(["small_places", "large_places"]);
+  it("les anciens profils de cotisation ne se vendent plus, mais restent reconnus", () => {
+    for (const p of ["citoyen", "accompagnant_freelance", "accompagnant_organisation", "partenaire_allie", "partenaire_beneficiaire", "lieu", "financeur"]) {
+      expect(formulesDuProfil(c, p)).toEqual([]);
+      expect(c.profils[p]).toBeDefined();
+    }
+    expect(c.correspondances_ctg?.formules?.lieu_moins_20).toBe("lieu");
   });
-  it("financeur : rien à payer en ligne", () => {
-    expect(formulesDuProfil(c, "financeur")).toEqual([]);
+  it("aucun montant pour l'adhésion dans communaute.yaml", () => {
+    expect(c.profils.adherent.cotisation).toBeNull();
   });
 });
 
@@ -146,9 +152,9 @@ describe("appels à ChangeTheGame pour la cotisation", () => {
     expect(await jetonsValides(null)).toBeNull();
   });
 
-  it("utilise un code d'adhésion et traduit les refus", async () => {
+  it("active un jeton d'accès et traduit les refus", async () => {
     reponses = [{ status: 200, body: { ok: true, plan_code: "lieu_moins_20" } }];
-    expect(await utiliserCode("J", "abcd efgh jkmn")).toBe("active");
+    expect(await utiliserCode("J", "abcd efgh jkmn")).toEqual({ etat: "active" });
     expect(appels[0].url).toBe("https://ctg.example/functions/v1/guild-membership-redeem");
     expect(JSON.parse(String(appels[0].init.body))).toEqual({ code: "abcd efgh jkmn" }); // CTG remet le code en forme
     const cas: [number, unknown, string][] = [
@@ -162,7 +168,7 @@ describe("appels à ChangeTheGame pour la cotisation", () => {
     ];
     for (const [status, body, attendu] of cas) {
       reponses = [{ status, body }];
-      expect(await utiliserCode("J", "ABCD-EFGH-JKMN")).toBe(attendu);
+      expect((await utiliserCode("J", "ABCD-EFGH-JKMN")).etat).toBe(attendu);
     }
   });
 

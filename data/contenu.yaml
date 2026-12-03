@@ -161,3 +161,40 @@ partenaires:
       - { nom: "Tiers-lieux.org" }
       - { nom: "Movilab" }
 
+
+# Adhésion simplifiée (décision de PA du 3/12/2026, handbook https://claude.ai/artifact/4MWn7P7p18FJviZvAUkeu8).
+# Page /adherer (une seule carte) et ses questions fréquentes. Le montant est fixé et encaissé par ChangeTheGame.
+adhesion:
+  texte: "100 € par personne et par an ; vous pouvez payer pour plusieurs personnes au nom de votre organisation."
+  precision: "Cotisation exonérée de TVA. Tarif solidaire : demandez un code à la coordination, il se saisit au paiement."
+  statuts:
+    - { nom: Observateur, texte: "Rejoindre la guilde Trois-Tiers sur ChangeTheGame, gratuitement : la vitrine, la carte, une première rencontre Tiers à Tiers, une question par mois à la bibliothèque." }
+    - { nom: Adhérent·e, texte: "Payer son adhésion, ou occuper un siège offert : l'espace membre, la bibliothèque, les rencontres et les projets, pendant 12 mois." }
+    - { nom: Effectif, texte: "Être adhérent·e et en faire la demande ; l'assemblée générale l'acte : vote en assemblée générale, éligibilité à l'organe d'administration." }
+  sieges: "Une entité (entreprise, lieu, GAL, fondation, commune, ONG, réseau) peut payer pour plusieurs personnes : elle achète des sièges, et chaque siège donne un jeton d'accès à transmettre. Le référent commande au nom de l'entité et occupe lui-même un siège, sauf s'il est déjà adhérent à titre personnel."
+  # Questions fréquentes : reprises du handbook.
+  faq:
+    - { q: "Puis-je partager mon accès avec un collègue ?", r: "Non. Chacun a son compte, et ce qu'il fait dans les groupes est à son nom. Pour un collègue, on achète un siège et on le lui envoie." }
+    - { q: "Qui me retire d'un groupe quand je ne cotise plus ?", r: "Personne : l'expiration de l'adhésion ferme les accès, et un paiement les rouvre." }
+    - { q: "Puis-je voir un projet sans y participer ?", r: "Oui, en tant qu'adhérent : la liste de tous les projets en cours, avec leurs enjeux et leur étape. Le détail se demande au lead du projet." }
+    - { q: "Comment obtenir le tarif solidaire ?", r: "En demandant un code à la coordination ; il se saisit au moment du paiement." }
+    - { q: "Je représente un lieu et une organisation : je paie deux fois ?", r: "Non. Une personne, une adhésion : soit vous la payez, soit l'une de vos entités paie votre siège. Vous portez ensuite le badge de chacune des entités auxquelles vous appartenez." }
+    - { q: "Pourquoi offrir un siège à quelqu'un ?", r: "Peu importe : un GAL pour ses lieux, une organisation pour ses salariés, une personne pour un ami. Trois-Tiers ne demande pas la raison." }
+    - { q: "Un lieu doit-il adhérer pour faire son entretien Space2 ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
+    - { q: "Les services sont-ils compris dans l'adhésion ?", r: "Non. L'adhésion ouvre la communauté ; les diagnostics, scans et accompagnements sont une offre à part, que l'on peut prépayer ou offrir sous forme de bons." }
+    - { q: "Quelle différence entre « Lieux à soutenir » et le portfolio ?", r: "« Lieux à soutenir » montre les lieux adhérents et leurs besoins. Le portfolio est une sélection faite à la carte par Trois-Tiers pour présenter des lieux aux bailleurs ; y figurer n'est pas automatique." }
+    - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Non : elles sont proposées aux adhérents à tarif membre." }
+    - { q: "Je ne suis pas encore adhérent : puis-je essayer ?", r: "Oui : une première rencontre Tiers à Tiers gratuite, une question par mois à la bibliothèque, et la moitié des ressources en accès libre." }
+    - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande ; le lead du bureau AMO valide." }
+    - { q: "La cotisation est-elle soumise à la TVA ?", r: "Non, elle en est exonérée." }
+    - { q: "Où vont mes données ?", r: "Elles appartiennent à Trois-Tiers, sont hébergées en Europe, et ne sont jamais revendues. Les profils sur ChangeTheGame restent à leurs auteurs." }
+
+# Offre de services (page /services), séparée de l'adhésion : prix encore inconnus = a_completer (affiché « à préciser »).
+# Pas de paiement sur le site pour l'instant ; les bons prépayés se commandent auprès de la coordination.
+services:
+  - { titre: Autodiagnostic, pour: "Un lieu, seul, avec l'outil en ligne et l'entretien Space2", prix: Gratuit, lien: /lieux/presenter }
+  - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: a_completer }
+  - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: a_completer }
+  - { titre: Accompagnement, pour: "Un lieu ou un projet, sur la durée", prix: Sur devis, lien: /accompagner/sur-mesure }
+  - { titre: Expéditions, pour: "Les adhérents, à tarif membre", prix: Selon l'expédition }
+  - { titre: Questions supplémentaires à la bibliothèque, pour: "Les adhérents au-delà de 50 questions par mois", prix: "5 € les 50, 15 € les 200, sans échéance", lien: /membre/bibliotheque/packs }

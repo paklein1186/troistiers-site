@@ -23,7 +23,7 @@ const MESSAGES: Record<string, string> = {
   reconnexion: "Votre connexion à ChangeTheGame a expiré : reconnectez-vous puis recommencez.",
   paiement_ferme: "L'achat de questions n'est pas ouvert pour le moment.",
   membre: "L'achat de questions est réservé aux membres de la guilde Trois-Tiers.",
-  pack: "Ce pack n'est plus proposé : choisissez-en un autre.",
+  pack: "Ce lot de questions n'est plus proposé : choisissez-en un autre.",
   paiement: "Le paiement n'a pas pu démarrer. Réessayez dans un instant.",
 };
 let message = "";
@@ -56,7 +56,7 @@ const euros = (cents: number, devise: string) =>
   <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/bibliotheque">Bibliothèque</a> · Questions</p>
   <section class="hero">
     <h1>Plus de questions à la bibliothèque</h1>
-    <p class="lead">Votre adhésion comprend {quota} questions par mois. Au-delà, un pack ajoute des questions, valables sans limite de durée : elles servent dès que celles du mois sont épuisées.</p>
+    <p class="lead">Votre adhésion comprend {quota} questions par mois. Au-delà, vous pouvez acheter des questions supplémentaires, valables sans limite de durée : elles servent dès que celles du mois sont épuisées.</p>
   </section>
 
   {etat && ETATS[etat] && <p class={etat === "ok" ? "pastille" : "avertissement"} role="status">{ETATS[etat]}</p>}
@@ -68,11 +68,11 @@ const euros = (cents: number, devise: string) =>
   </div>
 
   {s.packs.length === 0 ? (
-    <p class="avertissement">Aucun pack n'est proposé pour le moment.</p>
+    <p class="avertissement">Aucun lot de questions n'est proposé pour le moment.</p>
   ) : (
     <section class="bloc">
-      <h2>Choisir un pack</h2>
-      {!s.achetable && <p class="avertissement">L'achat est fermé pour le moment : les packs seront disponibles prochainement.</p>}
+      <h2>Choisir un lot de questions</h2>
+      {!s.achetable && <p class="avertissement">L'achat est fermé pour le moment : les lots de questions seront disponibles prochainement.</p>}
       <div class="t2">
         {s.packs.map((p) => (
           <form method="post" class="cellule pack">
@@ -94,7 +94,7 @@ const euros = (cents: number, devise: string) =>
       <h2>Vos achats</h2>
       <div class="defile">
         <table>
-          <thead><tr><th>Date</th><th>Pack</th><th>Questions restantes</th><th>Montant</th></tr></thead>
+          <thead><tr><th>Date</th><th>Lot</th><th>Questions restantes</th><th>Montant</th></tr></thead>
           <tbody>
             {s.achats.map((a) => (
               <tr>

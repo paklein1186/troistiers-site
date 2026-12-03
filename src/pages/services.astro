@@ -1,0 +1,51 @@
+---
+import Base from "../layouts/Base.astro";
+import AFaire from "../components/AFaire.astro";
+import { chargerContenu } from "../lib/contenu";
+
+// Offre de services (adhésion simplifiée du 3/12) : séparée de l'adhésion, lue dans data/contenu.yaml (services).
+// Prix encore inconnus : « à préciser ». Pas de paiement sur le site pour l'instant ; les bons se demandent à la coordination.
+const services = chargerContenu().services ?? [];
+---
+<Base titre="Services" description="L'offre de services de Trois-Tiers : diagnostics, scans de territoire, accompagnements, expéditions. À part de l'adhésion.">
+  <section class="hero">
+    <p class="surtitre">Accompagner</p>
+    <h1>L'offre de services</h1>
+    <p class="lead">L'adhésion ouvre la communauté. Les diagnostics, scans de territoire et accompagnements sont une offre à part, avec leur propre prix. On peut les prépayer, ou les offrir sous forme de bons : une commune peut, par exemple, offrir un diagnostic aux lieux de son territoire.</p>
+  </section>
+
+  <section class="bloc">
+    <div class="defile">
+      <table class="services">
+        <thead><tr><th>Service</th><th>Pour qui</th><th>Prix</th></tr></thead>
+        <tbody>
+          {services.map((x) => (
+            <tr>
+              <td>{x.lien ? <a href={x.lien}>{x.titre}</a> : x.titre}</td>
+              <td>{x.pour}</td>
+              <td><AFaire v={x.prix} quoi="à préciser" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="doux">Un service ne donne aucun badge. S'il se déroule dans un projet (un accompagnement, un scan), ce sont les cartes d'accès de ce projet qui en ouvrent les informations.</p>
+  </section>
+
+  <section class="bloc">
+    <div class="panneau">
+      <h3>Commander un service ou des bons</h3>
+      <p>La commande en ligne n'est pas encore ouverte. Écrivez-nous : nous construisons la proposition avec vous.</p>
+      <div class="rangee">
+        <a class="bouton" href="/contact">Nous écrire</a>
+        <a class="bouton creux" href="/adherer">Adhérer à Trois-Tiers</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .services { width: 100%; border-collapse: collapse; }
+  .services th, .services td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--trait); vertical-align: top; }
+  .services th { font-size: .85rem; color: var(--doux); font-weight: 600; }
+</style>

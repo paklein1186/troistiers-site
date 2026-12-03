@@ -40,7 +40,7 @@ export interface Badge {
 }
 
 /** Quantités qu'une formule CTG peut demander (noms des champs de guild-euro-checkout). */
-export const QUANTITES = ["extra_persons", "small_places", "large_places"] as const;
+export const QUANTITES = ["extra_persons", "small_places", "large_places", "seats_tiers"] as const;
 export type Quantite = (typeof QUANTITES)[number];
 export type DemandeQuantites = Partial<Record<Quantite, number>>;
 
@@ -78,9 +78,11 @@ let cache: Communaute | null = null;
 /** Formules CTG qu'on peut payer pour un profil donné, dans l'ordre du fichier. */
 export function formulesDuProfil(c: Communaute, profil: string): { code: string; choix: ChoixFormule }[] {
   const f = c.correspondances_ctg?.formules ?? {};
+  const choix = c.correspondances_ctg?.choix ?? {};
+  // Seules les formules décrites dans « choix » se vendent sur le site (adhésion simplifiée du 3/12 : « adherent »).
   return Object.keys(f)
-    .filter((code) => f[code] === profil)
-    .map((code) => ({ code, choix: c.correspondances_ctg?.choix?.[code] ?? { libelle: code } }));
+    .filter((code) => f[code] === profil && choix[code])
+    .map((code) => ({ code, choix: choix[code] }));
 }
 
 export function chargerCommunaute(chemin = resolve(process.cwd(), "communaute.yaml")): Communaute {

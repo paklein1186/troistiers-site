@@ -21,6 +21,10 @@ export interface Contenu {
   liens: Record<string, string>;
   carte?: { pays?: string[] };
   partenaires?: Record<string, { titre: string; liste: { nom: string; precision?: string; lien?: string }[] }>;
+  /** Adhésion simplifiée (3/12) : la carte unique de /adherer, les statuts, les sièges et les questions fréquentes. */
+  adhesion?: { texte: string; precision?: string; statuts: { nom: string; texte: string }[]; sieges?: string; faq: { q: string; r: string }[] };
+  /** Offre de services (/services), séparée de l'adhésion ; prix « a_completer » = à préciser. */
+  services?: { titre: string; pour: string; prix: string; lien?: string }[];
 }
 
 let cache: Contenu | null = null;

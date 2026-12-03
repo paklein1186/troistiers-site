@@ -9,6 +9,9 @@ import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
 import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
+import { lienAdherer } from "../../lib/rejoindre";
+import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appartenances";
+import { origineSite, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
 import { opportunitesVisibles } from "../../lib/base";
 import VignettesProjets from "../../components/VignettesProjets.astro";
@@ -40,6 +43,8 @@ const pourQui = (planCode: string) => {
   return profil && choix && formulesDuProfil(c, profil).length > 1 ? `${libelle} · ${choix}` : libelle;
 };
 const lien = (code: string) => `${Astro.url.origin}/code?c=${code}`;
+// Statut (adhésion simplifiée du 3/12) : observateur, adhérent·e, effectif ; l'ancien profil de cotisation ne s'affiche plus.
+const statut = aLeBadge(u, "effectif") ? "Effectif" : aLeBadge(u, "adherent") ? "Adhérent·e" : c.profils[u.profil]?.libelle ?? u.profil;
 const nbLibres = codes.filter((x) => !x.used).length;
 
 // « Nourrir votre lieu » : entretien Space2 et enquêtes en cours (espace nourrir_lieu de communaute.yaml).
@@ -108,12 +113,24 @@ if (nourrir && onglet === "lieu") {
 
 const adhesion = Astro.url.searchParams.get("adhesion");
 const messagesAdhesion: Record<string, string> = {
-  code: "Bienvenue ! Votre code est activé : votre adhésion est active, avec le badge « Adhérent » et ses accès.",
+  code: "Bienvenue ! Votre jeton d'accès est activé : votre adhésion est active, avec le badge « Adhérent » et ses accès.",
+  siege_tiers: "Bienvenue ! Votre adhésion est active. Ce siège vous est offert : indiquez sur ChangeTheGame quel lieu ou quelle organisation vous représentez, pour porter son badge.",
+  bienvenue: "Bienvenue ! Votre adhésion est enregistrée sur ChangeTheGame. Vos badges apparaissent ci-dessous ; sinon, « Actualiser mon profil » dans Mon adhésion.",
   active: "Merci ! Votre adhésion est active : le badge « Adhérent » et ses accès sont à vous.",
   attente: "Merci ! Le paiement est en cours de validation chez Stripe : votre badge « Adhérent » apparaîtra dans quelques minutes (bouton « Actualiser mon profil » plus bas).",
   erreur: "Le paiement a bien été reçu par Stripe, mais l'activation n'a pas pu être confirmée tout de suite. Elle se fera automatiquement ; sinon, écrivez à l'équipe.",
 };
 const profilMaj = Astro.url.searchParams.get("profil");
+// Adhésion simplifiée (3/12) : badges d'appartenance (lus chez ChangeTheGame) et sièges des entités dont on est référent·e.
+// Données de ChangeTheGame (changethegame#52) : absentes = inconnues, rien n'est affiché à leur place.
+const appartenances = u.appartenances ?? [];
+const fiches = await fichesDesLieux(u);
+const sieges = u.referent ?? [];
+const lienAdhesion = lienAdherer(Astro.url);
+// La page « Rejoindre » de ChangeTheGame gère tout (sièges, jetons, référents) ; retour sur « Mon adhésion ».
+const pageRejoindre = urlRejoindre(origineSite(Astro.url), u.lien_rejoindre, "/membre?onglet=compte");
+const siege = u.adhesion?.siege;
+const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
 ---
 <Base titre="Espace membre">
   {adhesion && messagesAdhesion[adhesion] && <p class="avertissement" role="status">{messagesAdhesion[adhesion]}</p>}
@@ -122,15 +139,22 @@ const profilMaj = Astro.url.searchParams.get("profil");
   {onglet === "accueil" && (
     <>
     <h1>Bonjour{u.nom ? `, ${u.nom}` : ""}</h1>
-    <p class="chapo">Profil : <strong>{c.profils[u.profil]?.libelle ?? u.profil}</strong> · {u.email}</p>
+    <p class="chapo">Statut : <strong>{statut}</strong> · {u.email}</p>
     <p>
       {badges.length
         ? badges.map((b) => <span class="pastille" style="margin-right:6px">{c.badges[b.id]?.libelle ?? b.id}{b.portee ? ` · ${b.portee.type} ${b.portee.id}` : ""}{b.expire_le ? ` · jusqu'au ${b.expire_le.slice(0, 10)}` : ""}</span>)
         : <span style="color:var(--doux)">Aucun badge : vous voyez la partie publique et les annonces de la communauté.</span>}
     </p>
+    {appartenances.length > 0 && (
+      <p class="appartenances" aria-label="Badges d'appartenance">
+        {appartenances.map((a) => a.statut === "validee"
+          ? <a class="pastille appartenance" href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.categorie?.couleur && <span class="point" style={`background:${a.categorie.couleur}`} aria-hidden="true" />}{a.nom}<span class="doux"> · {libelleAppartenance(a)}</span></a>
+          : <span class="pastille attente">{a.nom} · en attente de confirmation</span>)}
+      </p>
+    )}
 
     {!badges.some((b) => b.id === "adherent") && u.profil !== "equipe" && (
-      <p><a class="bouton" href="/adherer">Adhérer à Trois-Tiers</a></p>
+      <p><a class="bouton" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
     )}
 
       <section class="panneau-onglet" aria-labelledby="titre-attend">
@@ -169,7 +193,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
           {codes.length > 0 && (
             <a class="cellule tuile" href="/membre?onglet=compte#codes">
               <span class="nombre">{nbLibres}</span>
-              <span>{nbLibres > 1 ? "codes d'adhésion encore libres" : "code d'adhésion encore libre"}</span>
+              <span>{nbLibres > 1 ? "sièges encore libres" : "siège encore libre"}</span>
             </a>
           )}
         </div>
@@ -191,7 +215,7 @@ const profilMaj = Astro.url.searchParams.get("profil");
           {outils.length > 0 && (
             <a class="cellule tuile" href="/membre?onglet=outils"><strong>Outils</strong><span class="doux">{outils.length} {outils.length > 1 ? "outils ouverts" : "outil ouvert"} pour vous.</span></a>
           )}
-          <a class="cellule tuile" href="/membre?onglet=compte"><strong>Mon adhésion</strong><span class="doux">Vos badges, vos accès{codes.length > 0 ? ", vos codes d'adhésion" : ""}.</span></a>
+          <a class="cellule tuile" href="/membre?onglet=compte"><strong>Mon adhésion</strong><span class="doux">Vos badges, vos accès{codes.length > 0 || sieges.length > 0 ? ", vos sièges" : ""}.</span></a>
           {coordination && (
             <a class="cellule tuile" href="/membre/coordination"><strong>Coordination</strong><span class="doux">Salle d'attente, revue, quêtes, brouillons, Pilotes.</span></a>
           )}
@@ -283,8 +307,39 @@ const profilMaj = Astro.url.searchParams.get("profil");
   {onglet === "compte" && (
     <section class="panneau-onglet" id="panneau-compte" aria-labelledby="titre-compte">
       <h1 id="titre-compte">Mon adhésion</h1>
-      <p>Profil : <strong>{c.profils[u.profil]?.libelle ?? u.profil}</strong> · {u.email}</p>
-      <p class="doux">Votre profil et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
+      <p>Statut : <strong>{statut}</strong> · {u.email}</p>
+      <p class="doux">Votre adhésion et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
+      {u.adhesion && (
+        <div class="panneau">
+          <h2 style="font-size:1.05rem;margin:0">Votre adhésion</h2>
+          <p>
+            {u.adhesion.via === "siege" ? "Siège" : "Adhésion personnelle"}{u.adhesion.fin && <>, jusqu'au {dateFr(u.adhesion.fin)}</>}
+            {" · "}{u.adhesion.se_renouvelle ? "renouvellement automatique" : "sans renouvellement automatique"}
+          </p>
+          {siege && (
+            <p class="doux">
+              {siege.destination === "tiers" ? "Ce siège vous est offert par " : "Votre siège est payé par "}
+              {siege.paye_par.entite ? <a href={lienEntite(siege.paye_par.entite, fiches).href} rel="noopener">{siege.paye_par.nom}</a> : siege.paye_par.nom}.
+            </p>
+          )}
+        </div>
+      )}
+      {u.appartenances && (
+        <div class="panneau">
+          <h2 style="font-size:1.05rem;margin:0">Vos badges d'appartenance</h2>
+          {appartenances.length > 0 ? (
+            <ul class="simple">
+              {appartenances.map((a) => (
+                <li>
+                  <a href={lienEntite(a, fiches).href} rel={lienEntite(a, fiches).surSite ? undefined : "noopener"}>{a.nom}</a>
+                  <span class="doux"> · {libelleAppartenance(a)}{a.territoire ? ` · ${a.territoire.nom}` : ""}{a.referent ? " · vous en êtes référent·e" : ""}{a.statut === "en_attente" ? " · en attente de confirmation" : ""}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p class="doux">Aucun pour l'instant.</p>}
+          {pageRejoindre && <p class="doux">Déclarer votre lieu ou votre organisation : <a href={pageRejoindre} rel="noopener">sur ChangeTheGame</a>.</p>}
+        </div>
+      )}
       <div class="defile">
         <table>
           <thead><tr><th>Espace</th><th>Où</th><th>Votre accès</th></tr></thead>
@@ -297,17 +352,29 @@ const profilMaj = Astro.url.searchParams.get("profil");
           </tbody>
         </table>
       </div>
+      {sieges.map((e) => (
+        <section class="panneau-onglet" aria-label={`Les sièges de ${e.entite.nom}`}>
+          <h2>Les sièges de {e.entite.nom}</h2>
+          <p>
+            <strong>{e.occupes}</strong> {e.occupes > 1 ? "occupés" : "occupé"} · <strong>{e.libres}</strong> {e.libres > 1 ? "libres" : "libre"} sur {e.total}
+            {e.fin && <> · échéance le {dateFr(e.fin)}</>}
+            {" · "}{e.se_renouvelle ? "renouvellement automatique" : "sans renouvellement automatique"}
+          </p>
+          <p class="doux">Vous êtes référent·e de ces sièges : ils appartiennent à {e.entite.nom}. Envoyer les jetons d'accès, reprendre ou réattribuer un siège, transmettre votre rôle, prolonger : tout se fait sur ChangeTheGame.</p>
+          {pageRejoindre && <p><a class="bouton creux" href={pageRejoindre} rel="noopener">Gérer les sièges sur ChangeTheGame</a></p>}
+        </section>
+      ))}
       {codes.length > 0 && (
       <section class="panneau-onglet" id="codes" aria-labelledby="titre-codes">
-      <h2 id="titre-codes">Vos codes d'adhésion</h2>
+      <h2 id="titre-codes">{sieges.length ? "Les jetons d'accès" : "Les sièges que vous avez payés"}</h2>
       <p class="doux">
-        Vous avez payé {codes.length} {codes.length > 1 ? "places" : "place"} ({nbLibres} {nbLibres > 1 ? "encore libres" : "encore libre"}).
-        Transmettez à chaque lieu ou personne son code, ou directement son lien : il active l'adhésion avec son propre compte.
-        Chaque code ne sert qu'une fois.
+        {codes.length} {codes.length > 1 ? "sièges" : "siège"} ({nbLibres} {nbLibres > 1 ? "encore libres" : "encore libre"}).
+        Transmettez à chaque personne son jeton d'accès, ou directement son lien : elle active l'adhésion avec son propre compte.
+        Chaque jeton ne sert qu'une fois.
       </p>
       <div class="defile">
         <table>
-          <thead><tr><th>Code</th><th>Pour</th><th>Valable jusqu'au</th><th>État</th><th>Lien à transmettre</th></tr></thead>
+          <thead><tr><th>Jeton</th><th>Adhésion</th><th>Valable jusqu'au</th><th>État</th><th>Lien à transmettre</th></tr></thead>
           <tbody>
             {codes.map((x) => (
               <tr style={x.used ? "color:var(--doux)" : ""}>
@@ -336,6 +403,10 @@ const profilMaj = Astro.url.searchParams.get("profil");
   .tuile:hover { border-color: var(--accent); }
   .tuile .nombre { font: 700 2rem/1 var(--titre); color: var(--accent); }
   .panneau-onglet { display: grid; gap: 16px; margin-top: 24px; }
+  .appartenances { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pastille.appartenance { text-decoration: none; background: var(--surface); border: 1px solid var(--trait); color: var(--encre); }
+  .pastille.appartenance:hover { border-color: var(--accent); }
+  .pastille .point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 </style>
 
 <script>

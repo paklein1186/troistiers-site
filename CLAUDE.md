@@ -37,10 +37,50 @@ Réponds en français, simplement : PA n'est pas développeur, il décide de la 
   territoire), `effectif` (gouvernance), `equipe`, `administrateur`.
 - **Adhérer sans candidature** (19/11) : qui paie devient adhérent ; la guilde CTG ne demande plus de candidature
   avant paiement (`requires_application_before_payment = false`, entrée ouverte) ; l'équipe peut retirer après coup.
-- **Payer pour d'autres = codes d'adhésion** (19/11) : le payeur (GAL, organisation) reçoit un code par place payée et
-  le transmet ; chaque lieu ou personne l'active avec son propre compte sur `/code`.
+- Payer pour d'autres : remplacé le 3/12 par les **sièges** et les **jetons d'accès** (section « Adhésion simplifiée »).
 - Données des Pilotes : dans une base qui filtre selon badges et étiquettes ; les artefacts ne sont que des vues.
 - Captation automatique : restructurer d'abord les droits du Drive ; WhatsApp et Zoom hors périmètre au départ.
+
+## Adhésion simplifiée (3/12)
+
+Décision de PA du 3/12/2026 (après-midi, avec Yann) : **les packs et les profils de paiement disparaissent**. Elle
+remplace ce qui concernait les profils de cotisation (phase 2), les codes d'adhésion (phase 3), les packs du matin du
+3/12 et les formules cumulables (niveaux de guilde du 28/11) pour les nouvelles adhésions. Handbook :
+https://claude.ai/artifact/4MWn7P7p18FJviZvAUkeu8 ; spec ChangeTheGame : https://claude.ai/artifact/DKKX2iPNhWG4WNpyQry1pw.
+
+- **Une seule formule : 100 € par personne et par an** (formule CTG `adherent`, profil du site `adherent`). Statuts :
+  **observateur** (gratuit), **adhérent**, **effectif** (sur demande, acté par l'AG).
+- **Une entité peut payer pour plusieurs personnes** (entreprise, lieu, GAL, fondation, commune, ONG, réseau) : elle
+  achète des **sièges** ; chaque siège donne un **jeton d'accès** (les anciens codes d'adhésion, toujours valables).
+- **Le référent** commande au nom de l'entité ; il occupe un siège, sauf s'il est déjà adhérent à titre personnel.
+  S'il quitte l'organisation, son rôle est transmis à une autre personne de l'entité. Les sièges appartiennent à l'entité.
+- **Destination des sièges**, choisie à la commande : membres de l'entité → badge de l'entité ; tiers (un GAL qui offre
+  des sièges à des lieux) → la personne reçoit le badge de son propre lieu, pas celui du payeur.
+- **Badges d'appartenance** : ils portent le nom de l'entité (lieu, organisation, réseau, partenaire territorial, acteur
+  public ou privé) et renvoient à sa fiche. Ils n'ouvrent aucun droit : les **cartes d'accès** (badges de projet, de
+  groupe de travail, du bureau AMO) restent telles quelles (lot 2, gradient N0 à N5).
+- **L'offre de services est séparée de l'adhésion** : autodiagnostic gratuit, diagnostic accompagné, scan de territoire,
+  accompagnement, expéditions, questions supplémentaires à la bibliothèque ; prépayable en bons.
+- **L'onboarding vit dans ChangeTheGame** (espace « Je veux rejoindre Trois-Tiers ») ; CTG reste la source de vérité des
+  adhésions, des sièges et des badges d'appartenance (une autre session y travaille).
+- Vocabulaire : « adhésion », « siège », « jeton d'accès », « badge d'appartenance » (plus « pack », « place »,
+  « profil de cotisation »). Les anciens profils et formules restent dans `communaute.yaml` pour les adhésions en cours,
+  sans être vendus.
+
+Côté site (branche `adhesion/simplifiee`, PR #86), **sur le contrat de changethegame#52** (`docs/adhesion/contrat-ctg.md`) :
+`guild-member-profile` renvoie `adhesion_par`, `appartenances`, `referent_de`, `liens.rejoindre` ; ces champs valent `null`
+tant que la base de CTG n'est pas à jour : **inconnu, jamais « pas adhérent »** (le badge Adhérent se lit dans
+`membership`). Le site ne gère ni sièges, ni badges, ni référents : il affiche et envoie vers `liens.rejoindre?retour=`
+(https, site de la guilde ou sous-domaine). `/adherer` : une seule carte ; `ONBOARDING_CTG=true` → bouton vers
+« Rejoindre » (retour `/adherer/retour?onboarding=1`) ; sinon paiement direct de la formule `adhesion` (formule « Adhésion »
+par siège sur CTG, même code) avec `seats_tiers`, `auto_renew` (case jamais cochée d'avance), `solidarity_code`, « Voir le montant »
+(`preview`) ; questions fréquentes du handbook (`data/contenu.yaml` `adhesion`). `/code` = arrivée d'un jeton d'accès :
+interrupteur allumé → « Rejoindre » `?siege=<jeton>` (CTG active et demande qui l'on représente) ; éteint → activation
+par le site, siège « tiers » sans appartenance → « Rejoindre ». `/membre` : adhésion (siège ou personnelle, échéance, renouvellement,
+qui paie), badges d'appartenance cliquables (lieu → fiche Space2 du site si le nom correspond, sinon guilde CTG ;
+organisation → fiche CTG), « Les sièges de [entité] » (total, occupés, libres). `/services` (`data/contenu.yaml`
+`services`, prix inconnus « à préciser », pas de paiement). Base : `appartenances`, `personnes.payeur`, `recopier_adhesion`
+(migration `20261203140000_adhesion_simplifiee.sql`).
 
 ## Dépôts et état
 
@@ -83,7 +123,7 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
    formule + badge adhérent ; membre sans cotisation → observateur).
 5. Tester ensuite le paiement : Stripe CLI (`stripe listen --forward-to …`) pour relayer les webhooks en local.
 
-## Phase 2 : bouton « Adhérer » (branche `phase2/adherer`, codé et testé hors ligne le 19/11)
+## Phase 2 : bouton « Adhérer » (branche `phase2/adherer`, codé et testé hors ligne le 19/11 ; cartes par profil remplacées le 3/12, voir « Adhésion simplifiée »)
 
 - `/adherer` : une carte par profil ; formules et quantités lues dans `communaute.yaml`
   (`correspondances_ctg.choix`) ; le site n'envoie jamais de montant, CTG le recalcule.
@@ -100,7 +140,7 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
   4. si la guilde exige une candidature, le compte de test doit être accepté avant de payer.
 - Test : compte de test (pas un vrai membre), carte `4242 4242 4242 4242`, puis vérifier le badge « Adhérent ».
 
-## Phase 3 : codes d'adhésion (branche `phase3/codes-adhesion`, 19/11)
+## Phase 3 : codes d'adhésion (branche `phase3/codes-adhesion`, 19/11 ; devenus les jetons d'accès des sièges le 3/12)
 
 - CTG : PR changethegame #13 (`trois-tiers/codes-adhesion`) — table `guild_membership_codes`, fonctions
   `guild-membership-redeem` et `guild-membership-codes`, codes créés à l'activation du paiement, prolongés au
@@ -342,7 +382,7 @@ recopié en badges (`lecteur_quete` N3, `membre_equipe`, `referent_mission`), bo
 Prévu au départ après le vote du 7 décembre :
 publication automatique, commentaires synchronisés, besoins dans les deux sens, tâches partagées, personnes sur la quête.
 
-## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11, en cours)
+## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
 CTG passe à des catégories cumulables : plusieurs rôles et plusieurs formules par personne, un niveau par rôle ou
 formule, le plus haut l'emporte (`guild_member_level`) ; achats multiples (`user_guild_plans`) ; rôles par défaut

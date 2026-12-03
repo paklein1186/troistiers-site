@@ -15,7 +15,41 @@ export interface Utilisateur {
   badges: BadgePorte[];
   /** Profils des autres formules actives sur ChangeTheGame (formules cumulables), le profil principal étant la plus haute. */
   profils_ctg?: string[];
+  /** Comment la personne adhère (adhesion_par de CTG) ; absent = inconnu (jamais « pas adhérent »). */
+  adhesion?: Adhesion;
+  /** Badges d'appartenance (adhésion simplifiée du 3/12), dans la guilde Trois-Tiers ; absent = inconnu. */
+  appartenances?: Appartenance[];
+  /** Les entités dont la personne est référente des sièges (des nombres seulement). */
+  referent?: SiegesEntite[];
+  /** La page « Rejoindre » de la guilde sur ChangeTheGame (liens.rejoindre). */
+  lien_rejoindre?: string;
 }
+
+/** Une entité de ChangeTheGame : une guilde (lieu, réseau, collectif) ou une organisation. */
+export interface Entite {
+  id: string;
+  ctg: "GUILD" | "COMPANY";
+  nom: string;
+  /** Nature de la fiche (entity_kind de CTG) : lieu, reseau, collectif, fondation, acteur_public, acteur_prive, cooperative, association, enseignement, partenaire_territorial, autre. */
+  nature?: string;
+}
+export interface Appartenance extends Entite {
+  statut: "validee" | "en_attente";
+  referent: boolean;
+  territoire?: { id: string; nom: string };
+  depuis?: string | null;
+  fin?: string | null;
+  /** Catégorie d'appartenance de la guilde (Lieux, Partenaires territoriaux, Structures alliées) : un libellé, aucun accès. */
+  categorie?: { id: string; nom: string; couleur?: string };
+}
+export interface Adhesion {
+  via: "siege" | "personnelle";
+  fin: string | null;
+  se_renouvelle: boolean;
+  /** Siège payé par quelqu'un d'autre : pour des membres de l'entité, ou offert à un tiers. */
+  siege?: { destination: "membres" | "tiers"; paye_par: { nom: string; entite?: Entite } };
+}
+export interface SiegesEntite { entite: Entite; total: number; occupes: number; libres: number; fin: string | null; se_renouvelle: boolean }
 
 const rang = (n: Niveau) => NIVEAUX.indexOf(n);
 const plusOuvert = (a: Niveau, b: Niveau): Niveau => (rang(a) >= rang(b) ? a : b);
