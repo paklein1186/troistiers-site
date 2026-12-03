@@ -25,9 +25,9 @@ const versCtg = suite ? `/auth/ctg?suite=${encodeURIComponent(suite)}` : "/auth/
   {demo && (
     <section class="carte" style="margin-top:16px;max-width:560px">
       <h2 style="font-size:18px;margin:0 0 8px">Mode démonstration</h2>
-      <p style="margin:0 0 12px;font-size:14px;color:var(--doux)">Pour tester les membranes sans ChangeTheGame : choisissez un profil, le site vous donne ses badges par défaut.</p>
+      <p style="margin:0 0 12px;font-size:14px;color:var(--doux)">Pour tester les membranes sans ChangeTheGame : choisissez un statut, le site vous donne ses badges par défaut.</p>
       <form method="post" action="/auth/demo" style="display:flex;flex-direction:column;gap:10px">
-        <label for="profil">Profil</label>
+        <label for="profil">Statut</label>
         <select id="profil" name="profil">
           {Object.entries(c.profils).filter(([id]) => id !== "public").map(([id, p]) => <option value={id}>{p.libelle}</option>)}
         </select>
@@ -35,7 +35,7 @@ const versCtg = suite ? `/auth/ctg?suite=${encodeURIComponent(suite)}` : "/auth/
           <input type="checkbox" id="actif" name="actif" value="palace-la-louviere" />
           Actif sur la mission « La Louvière — Tiers-lieu du Palace »
         </label>
-        <button type="submit">Entrer avec ce profil</button>
+        <button type="submit">Entrer avec ce statut</button>
       </form>
     </section>
   )}
