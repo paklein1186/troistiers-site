@@ -59,7 +59,7 @@ if (baseConfiguree()) {
   }
 }
 
-// Vues et filtres (dans l'adresse, sans JavaScript) : vignettes ou liste ; famille ; groupe de travail.
+// Vues et filtres (dans l'adresse, sans JavaScript) : vignettes ou liste ; famille ; groupe de travail ; classe de quête.
 const q = Astro.url.searchParams;
 const vue = q.get("vue") === "liste" ? "liste" : "vignettes";
 const FAMILLES: Record<string, string> = { coordination: "Coordination", groupe: "Groupes de travail", socle: "Fonction socle", autres: "Autres projets" };
@@ -68,13 +68,17 @@ const familleChoisie = FAMILLES[q.get("famille") ?? ""] ? q.get("famille")! : "t
 const groupesDispo = [...new Map(projets.filter((p) => p.famille?.famille === "groupe").map((p) => [p.famille!.code, p.famille!])).values()]
   .sort((a, b) => a.ordre - b.ordre);
 const groupeChoisi = familleChoisie === "groupe" && groupesDispo.some((g) => g.code === q.get("groupe")) ? q.get("groupe")! : "";
+const classesDispo = [...new Map(projets.filter((p) => p.classe).map((p) => [p.classe!.code, p.classe!])).values()]
+  .sort((a, b) => a.ordre - b.ordre);
+const classeChoisie = classesDispo.some((c) => c.code === q.get("classe")) ? q.get("classe")! : "";
 const filtres = projets
+  .filter((p) => !classeChoisie || p.classe?.code === classeChoisie)
   .filter((p) => familleChoisie === "toutes" || familleDe(p) === familleChoisie)
   .filter((p) => !groupeChoisi || p.famille?.code === groupeChoisi)
   .sort((a, b) => (a.famille?.ordre ?? 99) - (b.famille?.ordre ?? 99) || a.titre.localeCompare(b.titre, "fr"));
 const compteFamille = (f: string) => projets.filter((p) => familleDe(p) === f).length;
 const lien = (m: Record<string, string>) => {
-  const u = new URLSearchParams({ vue, famille: familleChoisie, groupe: groupeChoisi, ...m });
+  const u = new URLSearchParams({ vue, famille: familleChoisie, groupe: groupeChoisi, classe: classeChoisie, ...m });
   for (const [k, v] of [...u]) if (!v || (k === "famille" && v === "toutes") || (k === "vue" && v === "vignettes")) u.delete(k);
   const t = u.toString();
   return t ? `${ici}?${t}` : ici;
@@ -123,6 +127,14 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
             <a href={lien({ vue: "liste" })} aria-current={vue === "liste" ? "true" : undefined}>Liste</a>
           </nav>
         </div>
+      )}
+      {classesDispo.length > 1 && (
+        <nav class="puces sous" aria-label="Filtrer par classe de quête">
+          <a href={lien({ classe: "" })} aria-current={!classeChoisie ? "true" : undefined}>Toutes les classes</a>
+          {classesDispo.map((c) => (
+            <a href={lien({ classe: c.code })} aria-current={classeChoisie === c.code ? "true" : undefined}>{c.libelle} · {projets.filter((p) => p.classe?.code === c.code).length}</a>
+          ))}
+        </nav>
       )}
       {familleChoisie === "groupe" && groupesDispo.length > 1 && (
         <nav class="puces sous" aria-label="Filtrer par groupe de travail">

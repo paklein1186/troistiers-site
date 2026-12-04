@@ -2,8 +2,10 @@
 // Tâches regroupées par couloir, avec statut modifiable et sous-tâches à cocher (si la base le permet).
 import { STATUTS_TACHE, type RetourAttente, type Tache } from "../lib/base";
 // versArtefact : copie du Pilote (lecture seule). Les mêmes gestes deviennent des retours pour l'artefact (étape 4).
-interface Props { taches: Tache[]; retour: string; avecProjet?: boolean; versArtefact?: { projet: string; enAttente: RetourAttente[] } }
-const { taches, retour, avecProjet = false, versArtefact } = Astro.props;
+// prendre : adresse de la quête ChangeTheGame ; une tâche ouverte à contribution s'y prend (« je prends », perméabilité, étape 4).
+interface Props { taches: Tache[]; retour: string; avecProjet?: boolean; versArtefact?: { projet: string; enAttente: RetourAttente[] }; prendre?: string | null }
+const { taches, retour, avecProjet = false, versArtefact, prendre = null } = Astro.props;
+const aPrendre = (t: Tache) => Boolean(prendre) && t.ouverte_contribution && !t.absence && t.statut !== "fait";
 const viaArtefact = (t: Tache) => Boolean(versArtefact) && t.modifiable === false && !t.absence;
 const agir = (t: Tache) => (t.modifiable !== false && !t.absence) || viaArtefact(t);
 const attente = (t: Tache) => versArtefact?.enAttente.filter((r) => r.tache === t.id) ?? [];
@@ -27,6 +29,7 @@ const date = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateSt
                 {(t.responsables.length > 0 || t.responsables_alias.length > 0) && <> · {[...t.responsables.map((r) => r.nom), ...t.responsables_alias.map((a) => `${a} (à relier)`)].join(", ")}</>}
                 {t.absence && " · indisponibilité"}
               </span>
+              {aPrendre(t) && <a class="prendre" href={prendre!} rel="noopener">Je prends sur ChangeTheGame →</a>}
             </div>
             {agir(t) ? (
               <form method="post" class="statut">
@@ -89,6 +92,7 @@ const date = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateSt
 ))}
 
 <style>
+  .prendre { display: inline-block; margin-top: .2rem; font-size: .9rem; }
   .couloir { margin-top: 18px; } .couloir h3 { margin-bottom: 6px; }
   .taches { list-style: none; margin: 0; padding: 0; }
   .tache { padding: 10px 0; border-top: 1px solid var(--trait); }

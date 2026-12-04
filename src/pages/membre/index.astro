@@ -6,13 +6,14 @@ import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
-import { baseConfiguree, etapes, maRevue, mesTaches, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { baseConfiguree, etapes, maRevue, mesQuetes, mesTaches, adresseQueteCtg, type MaQuete, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { aLeBadge } from "../../lib/acces";
 import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appartenances";
 import { origineSite, urlPortailCotisation, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
 import { opportunitesVisibles } from "../../lib/base";
 import VignettesProjets from "../../components/VignettesProjets.astro";
+import { chargerContenu } from "../../lib/contenu";
 
 const u = Astro.locals.utilisateur;
 if (!u) return Astro.redirect("/connexion");
@@ -68,6 +69,8 @@ let aClasser = 0;
 let enSalle = 0;
 let tachesOuvertes: number | null = null;
 let appels = 0;
+// « Mes quêtes » (perméabilité, étape 4) : projets reliés à une quête où la personne est au registre.
+let quetes: MaQuete[] = [];
 let projets: ProjetVu[] = [];
 let libellesEtapes: Record<string, string> = {};
 let erreurProjets = false;
@@ -87,6 +90,7 @@ if (onglet === "projets") {
 if (onglet === "accueil" && oppActive()) {
   appels = await opportunitesVisibles(acteur).then((o) => (o.acces ? o.liste.length : 0)).catch(() => 0);
 }
+if (acteur && onglet === "accueil") quetes = await mesQuetes(acteur).catch(() => []);
 if (acteur && (onglet === "projets" || onglet === "accueil")) {
   [aExaminer, aClasser, enSalle, tachesOuvertes] = await Promise.all([
     maRevue(acteur).then((l) => l.length).catch((e) => { console.error("Base Trois-Tiers (revue) :", e); return 0; }),
@@ -95,6 +99,9 @@ if (acteur && (onglet === "projets" || onglet === "accueil")) {
     onglet === "accueil" ? mesTaches(acteur).then((l) => l.filter((t) => t.statut !== "fait").length).catch(() => null) : Promise.resolve(null),
   ]);
 }
+
+const lienGuilde = chargerContenu().liens.changethegame_guilde;
+const NIVEAUX_QUETE: Record<MaQuete["niveau"], string> = { suivi: "suivi", contributeur: "contributeur·rice", equipe: "équipe", lead: "pilote" };
 
 let enquetes: Enquete[] = [];
 if (nourrir && onglet === "lieu") {
@@ -195,6 +202,25 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
         </div>
         {tachesOuvertes === null && aExaminer + enSalle + aClasser + codes.length + appels === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
+
+      {quetes.length > 0 && (
+        <section class="panneau-onglet" aria-labelledby="titre-quetes">
+          <h2 id="titre-quetes">Mes quêtes</h2>
+          <p class="doux">Les projets où vous êtes inscrit·e, et ce qui a bougé sur ChangeTheGame ces 7 derniers jours (selon votre place dans chacun).</p>
+          <ul class="mes-quetes">
+            {quetes.slice(0, 8).map((q) => (
+              <li>
+                <a href={`/membre/projets/${encodeURIComponent(q.projet)}#quete`}><b>{q.titre}</b></a>
+                <span class="doux">
+                  {q.classe ? `${q.classe} · ` : ""}{NIVEAUX_QUETE[q.niveau]}
+                  {" · "}{q.nouveautes > 0 ? `${q.nouveautes} nouveauté${q.nouveautes > 1 ? "s" : ""}` : "rien de neuf"}
+                </span>
+                {adresseQueteCtg(q.quete, lienGuilde) && <a class="doux" href={adresseQueteCtg(q.quete, lienGuilde)!} rel="noopener">ouvrir sur ChangeTheGame →</a>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section class="panneau-onglet" aria-labelledby="titre-acces">
         <h2 id="titre-acces">Vos espaces</h2>
@@ -417,6 +443,8 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 </Base>
 
 <style>
+  .mes-quetes { list-style: none; padding: 0; display: grid; gap: .6rem; }
+  .mes-quetes li { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; }
   .tuile { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--encre); }
   .tuile:hover { border-color: var(--accent); }
   .tuile .nombre { font: 700 2rem/1 var(--titre); color: var(--accent); }
