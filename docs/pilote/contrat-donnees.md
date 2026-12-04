@@ -102,10 +102,22 @@ Les utiliser est un changement de structure : bac à sable, puis fiche de propos
 
 | Champ | Aujourd'hui | Plus tard |
 | --- | --- | --- |
-| `notes_liste` | seul le texte brut `notes` est gardé | notes datées, une par ligne, affichables séparément |
-| `maj_par` | non gardé (`maj_le` et `provenance` le sont) | « modifié par » sur la fiche, règles de conflit de l'étape 5 |
+| `maj_par` | gardé pour l'affichage des tâches et des absences (« dernière modification par » sur la fiche) ; pas encore pour les missions | règles de conflit de l'étape 5 |
 | `contrat` (`allegement`, `regles`…) | ignoré | affiché dans le bilan d'import |
-| `hebdo_points` | ignoré | ordre du jour de la réunion hebdomadaire sur le site |
+
+**Repris pour l'affichage (option A de PA, rattrapage du 1/12 ; migration `20261208120000_pilote_affichage.sql`)**, sans
+changement de version du contrat et sans geste d'écriture sur le site (la copie reste en lecture) :
+
+| Champ | Ce que le site en fait |
+| --- | --- |
+| `tasks[].notes_liste` | notes datées, une par ligne, sur la fiche de la tâche (le texte brut `notes` reste gardé) |
+| `hebdo_points` | vue « Hebdo » : points à inscrire, placés à l'ODJ, hebdos précédentes ; remplacés à chaque synchronisation |
+| `absences[].source` | étiquette « grille » sur les congés venus de la grille des prestations |
+| `proposals[].keep_id`, `drop_id`, `task`, `text`, `reason_reject`, `decided_at`, `result_task` | carte complète de la salle d'attente (vue de fusion, tableau des changements, issue) |
+| `journal[].undone_at` (et `before` / `after`, déjà gardés) | « avant → après » et « annulé le … » dans le journal |
+
+Ces compléments sont rangés dans `pilote_complements` et lus par `affichage_pilote()` (équipe du Pilote, niveau 4, puis
+niveau 4 sur la mission d'un point d'hebdo) ; `historique_pilote()` renvoie aussi les détails des propositions et du journal.
 
 ## Données sensibles
 
