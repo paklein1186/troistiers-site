@@ -432,7 +432,9 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   un appel sans personne ne passe plus `regler_registre` ni `declarer_heures`) ; site : `envoyerContenus()` dans la synchro des
   15 min, derrière `CTG_PUBLICATION_AUTO`. **Prérequis en production : migration de changethegame#84 pas encore appliquée
   (vérifié le 4/12).** Pas encore fait : quêtes du socle réservées à l'équipe pour les projets sensibles (étape 2b), et
-  information préalable des personnes avant leur apparition sur une quête (palier 3).
+  information préalable des personnes avant leur apparition sur une quête (palier 3). **Décision de PA du 4/12 : option B**,
+  on ouvre sans attendre le palier 3 ; la coordination prévient à la main les personnes du registre avant leur apparition
+  sur les quêtes (message type : `docs/quetes/prevenir-registre.md`).
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
