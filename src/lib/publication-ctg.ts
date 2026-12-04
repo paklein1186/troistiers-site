@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { ctgConfiguree, urlFonctionsCtg } from "./ctg";
 import { baseConfiguree, facesASynchroniser, fusionnerBesoinsCtg, noterBesoinsPousses, noterNouvellePubliee, noterSynchroCtg, nouvellesAPublier,
   projetsBesoinsASynchroniser, releverQuetesCtg, projetsACreerAuto, enregistrerCreationAuto, appliquerDecisionCtg,
-  noterAttentePublication, type ACreerAuto, type FaceCtg } from "./base";
+  noterAttentePublication, projetsContenuCtg, contenuCtg, noterContenuCtg, type ACreerAuto, type ContenuCtg, type FaceCtg } from "./base";
 import { quetesProches, type QueteCtg } from "./quetes-ctg";
 import { estBacASable } from "./bac-a-sable";
 
@@ -277,6 +277,38 @@ export async function publierAutomatiques(fx: typeof fetch = fetch): Promise<{ p
   return bilan;
 }
 
+/** Empreinte de ce qui part vers la quête (classe, tâches, registre, retraits). */
+export const empreinteContenu = (c: ContenuCtg) =>
+  createHash("sha256").update(JSON.stringify([c.classe, c.taches, c.registre, c.retires])).digest("hex").slice(0, 32);
+
+/**
+ * Perméabilité, étape 2 (décision de PA du 4/12) : classe, tâches et registre de chaque projet relié à une quête,
+ * envoyés seulement s'ils ont changé. La base décide de ce qui peut partir (contenu_ctg : jamais un projet dont la face
+ * ne peut pas être une quête, jamais les notes, rien de ce qui vient de ChangeTheGame).
+ */
+export async function envoyerContenus(fx: typeof fetch = fetch): Promise<{ envoyes: number; inchanges: number; erreurs: number }> {
+  const bilan = { envoyes: 0, inchanges: 0, erreurs: 0 };
+  if (!publicationAutoActive()) return bilan;
+  for (const projet of await projetsContenuCtg()) {
+    const c = await contenuCtg(projet).catch(() => null);
+    if (!c) continue;
+    const e = empreinteContenu(c);
+    if (e === c.empreinte) { bilan.inchanges++; continue; }
+    try {
+      const commun = { projet_id: c.projet, quest_id: c.quete };
+      await appeler({ action: "class", ...commun, classe: c.classe }, undefined, fx);
+      await appeler({ action: "tasks_push", ...commun, taches: c.taches }, undefined, fx);
+      await appeler({ action: "register_push", ...commun, registre: c.registre, retires: c.retires }, undefined, fx);
+      await noterContenuCtg(c.projet, e, c.registre.map((r) => r.user_id));
+      bilan.envoyes++;
+    } catch (err) {
+      await noterContenuCtg(c.projet, e, null, err instanceof Error ? err.message : String(err)).catch(() => {});
+      bilan.erreurs++;
+    }
+  }
+  return bilan;
+}
+
 export function demarrerSynchroQuetes() {
   const g = globalThis as { __synchroQuetes?: boolean };
   if (g.__synchroQuetes || !publicationAutoActive()) return;
@@ -295,6 +327,8 @@ export function demarrerSynchroQuetes() {
       (b) => b.publiees || b.en_attente || b.erreurs ? `${b.publiees} créée(s), ${b.en_attente} en attente (doublon possible), ${b.erreurs} erreur(s).` : null);
     await etape("Synchro quêtes CTG", () => synchroniserQuetes(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} envoyée(s), ${b.erreurs} erreur(s).` : null);
     await etape("Nouvelles de quête CTG", () => publierNouvelles(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} publiée(s), ${b.erreurs} erreur(s).` : null);
+    await etape("Tâches et registre CTG", () => envoyerContenus(),
+      (b) => b.envoyes || b.erreurs ? `${b.envoyes} projet(s) envoyé(s), ${b.erreurs} erreur(s).` : null);
     await etape("Besoins CTG", () => synchroniserBesoins(), (b) => b.envoyes || b.erreurs ? `${b.envoyes} envoyé(s), ${b.erreurs} erreur(s).` : null);
   };
   setTimeout(tour, 45_000).unref?.();
