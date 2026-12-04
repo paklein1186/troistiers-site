@@ -289,8 +289,8 @@ describe("publication automatique des quêtes (visibilité)", () => {
 describe("perméabilité, étape 2 : classe, tâches et registre", () => {
   const contenu = (o: Record<string, unknown> = {}) => ({
     projet: "p1", quete: "q1", classe: "missions", empreinte: null,
-    taches: [{ ref: "t1", titre: "Atelier", visibilite: "ouverte", statut: "a_faire", echeance: null, ordre: 1, responsables: [] }],
-    registre: [{ user_id: "u1", niveau: "lead", fin: null }], retires: ["u2"], ...o,
+    taches: [{ id: "t1", titre: "Atelier", visibilite: "ouverte", statut: "TODO", echeance: null, ordre: 1, assignes: [] }],
+    taches_retirees: ["t0"], registre: [{ profil_id: "u1", niveau: "lead", fin: null }], retires: ["u2"], ...o,
   });
   beforeEach(() => {
     process.env.CTG_PUBLICATION_AUTO = "true";
@@ -299,14 +299,16 @@ describe("perméabilité, étape 2 : classe, tâches et registre", () => {
     contenus = { p1: contenu() };
   });
 
-  it("envoie classe, tâches puis registre, et note les personnes inscrites", async () => {
+  it("envoie les tâches puis le registre avec la classe, et note ce qui est parti", async () => {
     const { fx, appels } = fauxCtg(true);
     expect(await m.envoyerContenus(fx as any)).toEqual({ envoyes: 1, inchanges: 0, erreurs: 0 });
-    expect(appels.map((a) => a.corps.action)).toEqual(["class", "tasks_push", "register_push"]);
-    expect(appels[1].corps).toMatchObject({ projet_id: "p1", quest_id: "q1", taches: [{ ref: "t1", visibilite: "ouverte" }] });
-    expect(appels[2].corps).toMatchObject({ registre: [{ user_id: "u1", niveau: "lead" }], retires: ["u2"] });
+    expect(appels.map((a) => a.corps.action)).toEqual(["tasks_push", "register_push"]);
+    expect(appels[0].corps).toMatchObject({ projet_id: "p1", quest_id: "q1",
+      taches: [{ id: "t1", visibilite: "ouverte", statut: "TODO" }, { id: "t0", supprime: true }] });
+    expect(appels[1].corps).toMatchObject({ classe: "missions",
+      personnes: [{ profil_id: "u1", niveau: "lead" }, { profil_id: "u2", niveau: null }] });
     expect(appels.every((a) => a.cle === "k".repeat(40) && !a.jeton)).toBe(true);
-    expect(envois[0]).toEqual(["p1", m.empreinteContenu(contenus.p1 as any), ["u1"]]);
+    expect(envois[0]).toEqual(["p1", m.empreinteContenu(contenus.p1 as any), ["u1"], ["t1"]]);
   });
 
   it("n'envoie rien si rien n'a changé, ni interrupteur fermé", async () => {
@@ -319,10 +321,11 @@ describe("perméabilité, étape 2 : classe, tâches et registre", () => {
     expect(appels).toEqual([]);
   });
 
-  it("une erreur de ChangeTheGame est notée, le registre envoyé reste celui d'avant", async () => {
-    const { fx } = fauxCtg(true, (c) => c.action === "class" ? { status: 422, body: { error: "unknown_class", detail: "classe inconnue : missions" } } : { status: 200, body: { quest_id: "q1" } });
+  it("une erreur de ChangeTheGame est notée, le registre et les tâches envoyés restent ceux d'avant", async () => {
+    const { fx } = fauxCtg(true, (c) => c.action === "register_push" ? { status: 422, body: { error: "unknown_class", detail: "classe inconnue : missions" } } : { status: 200, body: { quest_id: "q1" } });
     expect((await m.envoyerContenus(fx as any)).erreurs).toBe(1);
     expect(envois[0][2]).toBeNull();
-    expect(envois[0][3]).toContain("classe inconnue");
+    expect(envois[0][3]).toBeNull();
+    expect(envois[0][4]).toContain("classe inconnue");
   });
 });

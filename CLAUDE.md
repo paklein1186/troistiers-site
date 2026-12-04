@@ -424,14 +424,17 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   recherche de financements (famille socle-instruments, classe structurant) ; fiche pour l'artefact
   `docs/pilote/propositions/chantier-fonds.md` ; tant que le tri n'est pas fait, tout FIN reste au socle. **#15 et #16 en production : vérifié le 4/12** (fonctions
   `room_allows`, `decision_poll_allows`, `guild_audience_allows` présentes sur la base de CTG).
-- **Étape 2, envoi (branche `permeabilite/2-envoi`, 4/12)** : CTG changethegame#86 (`guild-quest-sync` : actions `class`,
-  `tasks_push`, `register_push`, sur le modèle de changethegame#84 : `guild_quest_classes`, `quest_participants.access_level`,
-  `quest_subtasks.visibility`) ; base : migration `20261205100000_permeabilite_a2_envoi.sql` (`classes_quete.code_ctg`, lu dans
+- **Étape 2, envoi (branches `permeabilite/2-envoi` #106 et `permeabilite/2-contrat-ctg`, 4/12)** : CTG : `guild-quest-sync`
+  sur `main` (commit 109cec87, autre session ; changethegame#86 fermée en doublon) : `tasks_push` (`taches` : `id`, statut
+  TODO/IN_PROGRESS/DONE, `assignes`, `supprime`), `register_push` (`personnes` : `profil_id`, `niveau` ou `null` pour retirer ;
+  `classe`), et `changes` (ce qui a bougé sur CTG depuis une date, pour l'étape 3) ; s'appuie sur changethegame#84 et sa
+  migration 20261226090000 ; base : migration `20261205100000_permeabilite_a2_envoi.sql` (`classes_quete.code_ctg`, lu dans
   `communaute.yaml` › `quetes.classes.*.ctg` ; `contenu_ctg()` : rien sans quête reliée automatiquement ni si la face ne peut
-  pas être une quête, jamais les notes ni ce qui vient de CTG ; mémoire `ctg_registre_envoye` pour les retraits ; correctif :
+  pas être une quête, jamais les notes ni ce qui vient de CTG ; mémoire `ctg_registre_envoye` et `ctg_taches_envoyees` pour les retraits ; correctif :
   un appel sans personne ne passe plus `regler_registre` ni `declarer_heures`) ; site : `envoyerContenus()` dans la synchro des
   15 min, derrière `CTG_PUBLICATION_AUTO`. **Prérequis en production : migration de changethegame#84 pas encore appliquée
-  (vérifié le 4/12).** Pas encore fait : quêtes du socle réservées à l'équipe pour les projets sensibles (étape 2b), et
+  (vérifié le 4/12).** **L'étape 3 doit précéder l'ouverture** : CTG prend les tâches et assignations envoyées par la base
+  telles quelles ; sans relire d'abord `changes`, une tâche cochée ou prise sur CTG serait défaite au tour suivant. Pas encore fait : quêtes du socle réservées à l'équipe pour les projets sensibles (étape 2b), et
   information préalable des personnes avant leur apparition sur une quête (palier 3). **Décision de PA du 4/12 : option B**,
   on ouvre sans attendre le palier 3 ; la coordination prévient à la main les personnes du registre avant leur apparition
   sur les quêtes (message type : `docs/quetes/prevenir-registre.md`).

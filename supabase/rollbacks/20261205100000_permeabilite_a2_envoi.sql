@@ -2,10 +2,11 @@
 -- ChangeTheGame est effacée (rien n'est retiré chez ChangeTheGame). regler_registre et declarer_heures restent dans leur
 -- version corrigée (plus sûre) ; regler_classes_quete ignore à nouveau « ctg ».
 BEGIN;
-DROP FUNCTION IF EXISTS public.noter_contenu_ctg(uuid, text, uuid[], text);
+DROP FUNCTION IF EXISTS public.noter_contenu_ctg(uuid, text, uuid[], uuid[], text);
 DROP FUNCTION IF EXISTS public.projets_contenu_ctg();
 DROP FUNCTION IF EXISTS public.contenu_ctg(uuid);
 ALTER TABLE public.projets DROP COLUMN IF EXISTS ctg_contenu_empreinte, DROP COLUMN IF EXISTS ctg_registre_envoye,
+  DROP COLUMN IF EXISTS ctg_taches_envoyees,
   DROP COLUMN IF EXISTS ctg_contenu_le, DROP COLUMN IF EXISTS ctg_contenu_erreur;
 ALTER TABLE public.classes_quete DROP COLUMN IF EXISTS code_ctg;
 CREATE OR REPLACE FUNCTION public.regler_classes_quete(p jsonb)
