@@ -438,6 +438,16 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   information préalable des personnes avant leur apparition sur une quête (palier 3). **Décision de PA du 4/12 : option B**,
   on ouvre sans attendre le palier 3 ; la coordination prévient à la main les personnes du registre avant leur apparition
   sur les quêtes (message type : `docs/quetes/prevenir-registre.md`).
+- **Étape 3, retours (branche `permeabilite/3-retours`, 4/12)** : à chaque tour de 15 min, **avant** l'envoi, le site lit
+  `changes` (guild-quest-sync) depuis un curseur (`curseurs_ctg`, 7 jours la première fois, 91 au plus ; n'avance que si tout
+  est passé) et appelle `integrer_retours_ctg` par quête ; si la lecture échoue, rien n'est envoyé ce tour-ci. Base (migration
+  `20261206100000_permeabilite_a3_retours.sql`) : dernier état vu sur CTG par tâche (`taches_ctg` : statut, personnes qui
+  l'ont prise) ; tâche tenue par le site → reprise directe ; copie du Pilote (lecture seule) → retours en file dans le journal
+  du Pilote (`pilote_retours.provenance = 'ctg'` : statut, « Prise sur ChangeTheGame par … ») ; l'envoi renvoie l'état de CTG
+  tant que la base n'a pas changé le statut elle-même (la base l'emporte), et garde les personnes qui ont pris la tâche ;
+  « bloqué » n'est jamais défait (CTG ne le connaît pas) ; heures → `heures_taches` (provenance `ctg`, une seule fois, seulement
+  sur une tâche de la base) ; décisions, nouvelles, messages, réponses et gestes sur les tâches → `evenements_ctg` avec leur
+  niveau de lecture (gardés 92 jours, pour le résumé de l'étape 4). Les tâches nées sur CTG ne sont pas adoptées (comptées).
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 

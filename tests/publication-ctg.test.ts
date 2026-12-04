@@ -14,6 +14,10 @@ const attentes: unknown[][] = [];
 const decisions: unknown[][] = [];
 let contenus: Record<string, unknown> = {};
 const envois: unknown[][] = [];
+let curseur: string | null = null;
+const curseurs: unknown[][] = [];
+const integres: unknown[][] = [];
+let integrerEchoue = false;
 vi.mock("../src/lib/base", () => ({
   baseConfiguree: () => true,
   facesASynchroniser: async () => faces,
@@ -31,6 +35,12 @@ vi.mock("../src/lib/base", () => ({
   projetsContenuCtg: async () => Object.keys(contenus),
   contenuCtg: async (p: string) => contenus[p] ?? null,
   noterContenuCtg: async (...a: unknown[]) => { envois.push(a); },
+  curseurCtg: async () => curseur,
+  noterCurseurCtg: async (...a: unknown[]) => { curseurs.push(a); },
+  integrerRetoursCtg: async (...a: unknown[]) => {
+    if (integrerEchoue) throw new Error("base lente");
+    integres.push(a); return { taches: 1, nees_sur_ctg: 0, heures: 0, ignorees: 0, evenements: 0 };
+  },
 }));
 vi.mock("../src/lib/ctg", () => ({ ctgConfiguree: () => true, urlFonctionsCtg: () => "https://ctg.test/functions/v1" }));
 
@@ -327,5 +337,49 @@ describe("perméabilité, étape 2 : classe, tâches et registre", () => {
     expect(envois[0][2]).toBeNull();
     expect(envois[0][3]).toBeNull();
     expect(envois[0][4]).toContain("classe inconnue");
+  });
+});
+
+describe("perméabilité, étape 3 : retours depuis ChangeTheGame", () => {
+  const changes = { depuis: "2026-12-04T09:00:00Z", quetes: [
+    { quest_id: "q1", projet_id: "p1", taches: [{ id: "t1", statut: "DONE" }] },
+    { quest_id: "q9", projet_id: null, taches: [] }] };
+  beforeEach(() => {
+    process.env.CTG_PUBLICATION_AUTO = "true";
+    process.env.CTG_SITE_SYNC_KEY = "k".repeat(40);
+    curseur = "2026-12-04T09:00:00Z"; curseurs.length = 0; integres.length = 0; integrerEchoue = false;
+  });
+
+  it("lit depuis le curseur, passe chaque quête reliée à la base, puis avance le curseur", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: changes }));
+    expect(await m.releverRetours(fx as any)).toEqual({ quetes: 1, erreurs: 0 });
+    expect(appels[0].corps).toEqual({ action: "changes", depuis: "2026-12-04T09:00:00.000Z" });
+    expect(integres[0].slice(0, 2)).toEqual(["p1", "q1"]);
+    expect(curseurs.length).toBe(1);
+    expect(Date.parse(curseurs[0][1] as string)).toBeGreaterThan(Date.parse("2026-12-04T09:00:00Z"));
+  });
+
+  it("première lecture : 7 jours en arrière ; jamais plus de 91 jours", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { quetes: [] } }));
+    curseur = null;
+    await m.releverRetours(fx as any);
+    expect(Math.round((Date.now() - Date.parse(appels[0].corps.depuis)) / 86400_000)).toBe(7);
+    curseur = "2020-01-01T00:00:00Z";
+    await m.releverRetours(fx as any);
+    expect(Math.round((Date.now() - Date.parse(appels[1].corps.depuis)) / 86400_000)).toBe(91);
+  });
+
+  it("une erreur : le curseur n'avance pas (relu au tour suivant)", async () => {
+    integrerEchoue = true;
+    const { fx } = fauxCtg(true, () => ({ status: 200, body: changes }));
+    expect((await m.releverRetours(fx as any)).erreurs).toBe(1);
+    expect(curseurs).toEqual([]);
+  });
+
+  it("interrupteur fermé : rien n'est lu", async () => {
+    process.env.CTG_PUBLICATION_AUTO = "false";
+    const { fx, appels } = fauxCtg(true);
+    await m.releverRetours(fx as any);
+    expect(appels).toEqual([]);
   });
 });

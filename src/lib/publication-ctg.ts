@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { ctgConfiguree, urlFonctionsCtg } from "./ctg";
 import { baseConfiguree, facesASynchroniser, fusionnerBesoinsCtg, noterBesoinsPousses, noterNouvellePubliee, noterSynchroCtg, nouvellesAPublier,
   projetsBesoinsASynchroniser, releverQuetesCtg, projetsACreerAuto, enregistrerCreationAuto, appliquerDecisionCtg,
-  noterAttentePublication, projetsContenuCtg, contenuCtg, noterContenuCtg, type ACreerAuto, type ContenuCtg, type FaceCtg } from "./base";
+  noterAttentePublication, projetsContenuCtg, contenuCtg, noterContenuCtg, curseurCtg, noterCurseurCtg, integrerRetoursCtg, type ACreerAuto, type ContenuCtg, type FaceCtg } from "./base";
 import { quetesProches, type QueteCtg } from "./quetes-ctg";
 import { estBacASable } from "./bac-a-sable";
 
@@ -87,7 +87,7 @@ async function appeler(corps: Record<string, unknown>, jeton?: string, f: typeof
   if (r.status === 400 && d?.error === "invalid_visibility") {
     throw new ErreurPublication(400, `Visibilité refusée par ChangeTheGame : ${d.detail ?? ""}`, "invalid_visibility");
   }
-  if (!r.ok || (!["status", "news", "guild_quests"].includes(String(corps.action)) && !d?.quest_id)) {
+  if (!r.ok || (!["status", "news", "guild_quests", "changes"].includes(String(corps.action)) && !d?.quest_id)) {
     throw new ErreurPublication(r.status, d?.detail ?? d?.error ?? `CTG ${r.status}`, d?.error);
   }
   return d ?? {};
@@ -282,6 +282,29 @@ export const empreinteContenu = (c: ContenuCtg) =>
   createHash("sha256").update(JSON.stringify([c.classe, c.taches, c.taches_retirees, c.registre, c.retires])).digest("hex").slice(0, 32);
 
 /**
+ * Perméabilité, étape 3 (décision de PA du 4/12) : ce qui a bougé sur les quêtes reliées depuis la dernière lecture
+ * (tâches prises ou cochées, heures, décisions, nouvelles, messages) entre dans la base AVANT tout envoi : sinon l'envoi
+ * suivant défairait sur ChangeTheGame ce qui vient d'y être fait. Le curseur n'avance que si la lecture a réussi.
+ */
+export async function releverRetours(fx: typeof fetch = fetch): Promise<{ quetes: number; erreurs: number }> {
+  const bilan = { quetes: 0, erreurs: 0 };
+  if (!publicationAutoActive()) return bilan;
+  const debut = new Date();
+  const plusTot = debut.getTime() - 91 * 86400_000;    // CTG ne remonte pas au-delà de 92 jours
+  const lu = await curseurCtg("retours");
+  const depuis = new Date(Math.max(plusTot, lu ? Date.parse(lu) : debut.getTime() - 7 * 86400_000)).toISOString();
+  const r = await appeler({ action: "changes", depuis }, undefined, fx) as { quetes?: { projet_id?: string | null; quest_id?: string }[] };
+  for (const q of r.quetes ?? []) {
+    if (!q.projet_id || !q.quest_id) continue;
+    try { await integrerRetoursCtg(q.projet_id, q.quest_id, q); bilan.quetes++; }
+    catch (e) { bilan.erreurs++; console.error(`Retours CTG (${q.projet_id}) :`, e); }
+  }
+  // Une quête en erreur est relue au tour suivant (tout est idempotent côté base).
+  if (!bilan.erreurs) await noterCurseurCtg("retours", debut.toISOString());
+  return bilan;
+}
+
+/**
  * Perméabilité, étape 2 (décision de PA du 4/12) : classe, tâches et registre de chaque projet relié à une quête,
  * envoyés seulement s'ils ont changé. La base décide de ce qui peut partir (contenu_ctg : jamais un projet dont la face
  * ne peut pas être une quête, jamais les notes, rien de ce qui vient de ChangeTheGame).
@@ -330,7 +353,11 @@ export function demarrerSynchroQuetes() {
       (b) => b.publiees || b.en_attente || b.erreurs ? `${b.publiees} créée(s), ${b.en_attente} en attente (doublon possible), ${b.erreurs} erreur(s).` : null);
     await etape("Synchro quêtes CTG", () => synchroniserQuetes(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} envoyée(s), ${b.erreurs} erreur(s).` : null);
     await etape("Nouvelles de quête CTG", () => publierNouvelles(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} publiée(s), ${b.erreurs} erreur(s).` : null);
-    await etape("Tâches et registre CTG", () => envoyerContenus(),
+    // Les retours d'abord ; s'ils n'ont pas pu être lus, rien n'est envoyé ce tour-ci (rien ne serait défait sur CTG).
+    let retoursLus = false;
+    await etape("Retours CTG", async () => { const b = await releverRetours(); retoursLus = !b.erreurs; return b; },
+      (b) => b.quetes || b.erreurs ? `${b.quetes} quête(s) relue(s), ${b.erreurs} erreur(s).` : null);
+    if (retoursLus) await etape("Tâches et registre CTG", () => envoyerContenus(),
       (b) => b.envoyes || b.erreurs ? `${b.envoyes} projet(s) envoyé(s), ${b.erreurs} erreur(s).` : null);
     await etape("Besoins CTG", () => synchroniserBesoins(), (b) => b.envoyes || b.erreurs ? `${b.envoyes} envoyé(s), ${b.erreurs} erreur(s).` : null);
   };
