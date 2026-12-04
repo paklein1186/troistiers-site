@@ -38,3 +38,21 @@ curl -s -X POST https://djbvypinnoblgnuueonr.supabase.co/rest/v1/rpc/brouillons_
 
 Pour chaque brouillon : s'il est déjà en français, `traduire_brouillon` avec `resume` et `enjeux` à `null` (marqué vu) ;
 sinon, la traduction française fidèle (même longueur, pas d'ajout).
+
+## Rédaction des résumés manquants (décision de PA du 4/12)
+
+Un projet sans résumé ne peut pas devenir une quête, et la page Brouillons n'a rien à lui faire valider. La même tâche
+planifiée (« Traduction et rédaction des brouillons ») rédige donc aussi un **premier jet** quand le résumé ou les enjeux
+sont vides, avec la même clé, par deux fonctions (migration `20261209100000_resumes_a_rediger.sql`, retour en arrière dans
+`supabase/rollbacks/`) :
+
+- `resumes_a_rediger()` : 20 projets au plus, non clos, pas encore vus. Elle donne le titre, la nature, le territoire, le
+  thème, l'étape, la sensibilité, la phrase publique et une partie de la fiche de mission (type, lieu, contexte, demandes,
+  prochaines actions). **Jamais** le référent, les alias, les sources, les notes, les tâches ni le budget (choix A de PA).
+- `rediger_resume(projet, resume, enjeux)` : n'écrit que dans un champ vide, toujours **en brouillon** (jamais validé) ;
+  `null` = abstention. Le projet est marqué vu (`projets.resume_auto_le`) et n'est plus relu ; pour le refaire proposer :
+  `UPDATE projets SET resume_auto_le = NULL WHERE id = '…';` (avec un résumé vidé).
+- Tous les projets, **sensibles compris** (choix de PA) : pour un sensible, la consigne interdit nom de lieu, de client et
+  de commanditaire (son résumé ne s'affiche que là où son titre est visible).
+- Consigne de rédaction : aucun nom de personne ni montant, rien d'interne, rien d'inventé ; abstention si la fiche est
+  trop maigre. Chaque rédaction est notée au journal (`resume_redige_auto`).
