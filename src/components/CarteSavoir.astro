@@ -1,0 +1,41 @@
+---
+import { descendants, enfants, lienSavoir, visuelSavoir, type ArbreSavoirs, type Savoir } from "../lib/savoirs";
+
+// Un savoir en carte : visuel (couverture ou première image), icône, titre, résumé, nombre d'articles s'il en contient.
+interface Props { arbre: ArbreSavoirs; s: Savoir; grande?: boolean }
+const { arbre, s, grande = false } = Astro.props;
+const visuel = visuelSavoir(arbre, s.id);
+const n = descendants(arbre, s.id).length;
+// Sans résumé (rubrique qui n'est qu'un sommaire) : ses premiers sous-titres.
+const premiers = enfants(arbre, s.id).map((e) => e.titre);
+const resume = s.resume ?? (premiers.length ? `${premiers.slice(0, 4).join(" · ")}${premiers.length > 4 ? " · …" : ""}` : "");
+const court = resume.length > (grande ? 220 : 150) ? `${resume.slice(0, grande ? 210 : 140).replace(/\s+\S*$/, "")}…` : resume;
+---
+<a class:list={["cellule", "savoir", { grande }]} href={lienSavoir(s)}>
+  <span class:list={["visuel", { vide: !visuel }]} aria-hidden="true">
+    {visuel ? <img src={visuel} alt="" loading={grande ? "eager" : "lazy"} decoding="async" /> : <span class="emoji">{s.icone ?? "📄"}</span>}
+    {visuel && s.icone && <span class="badge">{s.icone}</span>}
+  </span>
+  <h3>{s.titre}</h3>
+  {court && <p class="doux">{court}</p>}
+  <p class="meta">
+    {n > 0 && <span>{n} article{n > 1 ? "s" : ""}</span>}
+    {s.tiers_a_tiers && <span>Tiers à Tiers</span>}
+    {s.a_venir && <span>À venir</span>}
+  </p>
+</a>
+
+<style>
+  .savoir { text-decoration: none; color: var(--encre); overflow: hidden; }
+  .savoir h3 { overflow-wrap: anywhere; hyphens: auto; }
+  .visuel { position: relative; display: block; margin: -20px -20px 6px; aspect-ratio: 16 / 7; background: var(--discret); }
+  .grande .visuel { aspect-ratio: 16 / 8; }
+  .visuel img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .visuel.vide { display: grid; place-items: center; background: var(--degrade), var(--discret); }
+  .emoji { font-size: 2.6rem; line-height: 1; }
+  .grande .emoji { font-size: 3.4rem; }
+  .badge { position: absolute; left: 14px; bottom: -18px; display: grid; place-items: center; width: 40px; height: 40px; font-size: 1.35rem; background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; box-shadow: var(--ombre); }
+  .visuel:has(.badge) + h3 { margin-top: 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; font-family: var(--mono); font-size: .78rem; color: var(--doux); margin: 0; }
+  .meta:empty { display: none; }
+</style>

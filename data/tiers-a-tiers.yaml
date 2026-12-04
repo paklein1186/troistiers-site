@@ -3,6 +3,7 @@
 # Chaque rencontre : id (adresse /tiers-a-tiers/<id>), titre, invite (facultatif), resume.
 # article: true = texte complet dans data/tiers-a-tiers/<id>.md (Markdown, modifiable sans code).
 # Liens et codes des enregistrements vidéo : jamais publiés ici (ils restent réservés aux participant·es).
+# savoir: <n> = texte repris dans la bibliothèque ouverte (/savoirs/<n>, data/savoirs/<n>.md) : lien « Lire l'article ».
 
 presentation: >-
   Les rendez-vous Tiers à Tiers sont des moments de partage ouverts à toutes et tous. Une fois par mois, en visio,
@@ -10,14 +11,25 @@ presentation: >-
   Chaque rencontre fait l'objet d'un article qui reprend les principaux échanges, idées et pistes évoquées.
 
 rencontres:
+  - id: voix-du-vivant
+    titre: "Donner une voix au vivant dans nos collectifs"
+    resume: "Comment un collectif fait-il entendre la voix d'un bois, d'une rivière ou d'un lieu dans ses décisions ? Droits de la nature, parts « nature » dans les statuts, porte-voix : des réponses existent déjà."
+    savoir: 230
+  - id: constellations
+    titre: "Questionner les systèmes invisibles avec les constellations systémiques"
+    invite: "Nancy Darding"
+    resume: "Une douzaine de membres du réseau ont expérimenté en ligne la constellation systémique : ses étapes, ce qu'elle permet de voir et ce qu'elle demande."
+    savoir: 229
   - id: alimentation-durable
     titre: "Alimentation durable : pour qui, à quelles conditions ?"
     resume: "L'accessibilité à l'alimentation durable : des enjeux environnementaux, sociaux, économiques et sanitaires qui gagnent en visibilité dans le débat public. Quel rôle pour les tiers-lieux ?"
     article: true
   - id: argent
     titre: "Et si on parlait cash ?"
+    invite: "Ilona de Haas"
     resume: "Comment l'argent influence-t-il nos décisions ? Ce qu'il rend possible, les tensions qu'il révèle, et comment lui trouver une place juste et soutenable dans nos projets."
     article: false
+    savoir: 222
   - id: outils-numeriques
     titre: "Outils numériques et dynamiques citoyennes"
     resume: "Communication, coordination, documentation, mise en réseau : le numérique occupe de nombreuses pratiques collectives et soulève des questions qui ne font pas consensus."

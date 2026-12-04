@@ -1,0 +1,103 @@
+---
+import Base from "../../layouts/Base.astro";
+import CarteSavoir from "../../components/CarteSavoir.astro";
+import { ancetres, chargerSavoirs, enfants, lienSavoir, rendreSavoir, savoir, texteSavoir, voisins } from "../../lib/savoirs";
+
+// Un savoir de la bibliothèque ouverte (data/savoirs/<id>.md), avec ses sous-articles et ses voisins.
+const brut = Astro.params.id ?? "";
+const id = /^\d{1,6}$/.test(brut) ? Number(brut) : 0;
+const arbre = chargerSavoirs();
+const s = id ? savoir(arbre, id) : null;
+if (!s) return new Response("Article introuvable", { status: 404 });
+// Déjà publié dans l'archive Tiers à Tiers : une seule adresse.
+if (s.tiers_a_tiers) return Astro.redirect(lienSavoir(s), 301);
+
+const { html, sommaire } = rendreSavoir(texteSavoir(s.id));
+const fil = ancetres(arbre, s.id);
+const sous = enfants(arbre, s.id);
+const { precedent, suivant } = voisins(arbre, s.id);
+const parent = fil.at(-1);
+---
+<Base titre={s.titre} description={s.resume ?? `${s.titre} : bibliothèque ouverte de Trois-Tiers.`}>
+  <nav class="fil" aria-label="Fil d'Ariane">
+    <a href="/savoirs">Savoirs</a>
+    {fil.map((a) => <><span aria-hidden="true">›</span><a href={lienSavoir(a)}>{a.titre}</a></>)}
+  </nav>
+
+  <header class="entete">
+    {s.icone && <span class="icone" aria-hidden="true">{s.icone}</span>}
+    <h1>{s.titre}</h1>
+  </header>
+  {s.couverture && <img class="couverture" src={s.couverture} alt="" decoding="async" />}
+
+  {s.a_venir && <p class="avertissement">Cet article est annoncé mais pas encore écrit. Revenez bientôt.</p>}
+
+  {sommaire.length >= 4 && (
+    <details class="sommaire">
+      <summary>Sommaire</summary>
+      <ol>{sommaire.map((t) => <li><a href={`#${t.id}`}>{t.titre}</a></li>)}</ol>
+    </details>
+  )}
+
+  {html.trim() && <article class="texte-savoir" set:html={html} data-no-translate lang="fr" />}
+
+  {sous.length > 0 && (
+    <section class="bloc">
+      <h2>{html.trim() ? "Dans cette rubrique" : `${sous.length} ${sous.every((e) => enfants(arbre, e.id).length > 0) ? "rubrique" : "article"}${sous.length > 1 ? "s" : ""}`}</h2>
+      <div class="cartes">{sous.map((e) => <CarteSavoir arbre={arbre} s={e} />)}</div>
+    </section>
+  )}
+
+  {(precedent || suivant) && (
+    <nav class="voisins" aria-label="Articles voisins">
+      {precedent ? <a class="cellule" href={lienSavoir(precedent)} rel="prev"><span class="surtitre">← Précédent</span><span>{precedent.icone} {precedent.titre}</span></a> : <span />}
+      {suivant ? <a class="cellule suivant" href={lienSavoir(suivant)} rel="next"><span class="surtitre">Suivant →</span><span>{suivant.icone} {suivant.titre}</span></a> : <span />}
+    </nav>
+  )}
+
+  <footer class="bloc source">
+    <p class="doux">Source : ancien site Trois-Tiers (base de connaissances), repris le {new Date(arbre.importe_le).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" })}.
+      {parent ? <a href={lienSavoir(parent)}>← {parent.titre}</a> : <a href="/savoirs">← Toutes les sections</a>}</p>
+  </footer>
+</Base>
+
+<style>
+  .fil { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: .9rem; color: var(--doux); margin-bottom: 18px; }
+  .fil a { color: var(--doux); text-decoration: none; overflow-wrap: anywhere; }
+  .fil a:hover { color: var(--accent); text-decoration: underline; }
+  .entete { display: grid; gap: 10px; justify-items: start; }
+  .icone { display: grid; place-items: center; width: 64px; height: 64px; font-size: 2.2rem; background: var(--degrade), var(--surface); border: 1px solid var(--trait); border-radius: 18px; box-shadow: var(--ombre); }
+  .entete h1 { overflow-wrap: break-word; max-width: 30ch; }
+  .couverture { display: block; width: 100%; max-height: 340px; object-fit: cover; border-radius: calc(var(--rayon) + 4px); margin-top: 22px; }
+  .sommaire { margin-top: 24px; max-width: 72ch; background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon); padding: 12px 18px; }
+  .sommaire summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+  .sommaire ol { margin: 8px 0 4px; padding-left: 1.3em; display: grid; gap: 4px; }
+
+  .texte-savoir { max-width: 74ch; margin-top: 28px; display: grid; gap: 14px; line-height: 1.65; font-size: 1.04rem; }
+  .texte-savoir > :global(*) { min-width: 0; margin: 0; }
+  .texte-savoir :global(h2) { margin-top: 26px; font-size: 1.5rem; scroll-margin-top: 90px; }
+  .texte-savoir :global(h3) { margin-top: 16px; font-size: 1.2rem; scroll-margin-top: 90px; }
+  .texte-savoir :global(h4), .texte-savoir :global(h5), .texte-savoir :global(h6) { margin-top: 10px; font-size: 1.04rem; color: var(--accent); }
+  .texte-savoir :global(ul), .texte-savoir :global(ol) { padding-left: 1.3em; display: grid; gap: 6px; }
+  .texte-savoir :global(li > p) { margin: 0; }
+  .texte-savoir :global(a) { overflow-wrap: anywhere; }
+  .texte-savoir :global(blockquote) { margin: 0; padding: 14px 18px; border-left: 4px solid var(--terracotta); background: var(--accent-doux); border-radius: 0 var(--rayon) var(--rayon) 0; display: grid; gap: 10px; }
+  .texte-savoir :global(blockquote > *) { margin: 0; }
+  .texte-savoir :global(hr) { border: 0; border-top: 1px solid var(--trait); width: 100%; margin: 8px 0; }
+  .texte-savoir :global(figure) { margin: 6px 0; display: grid; gap: 8px; justify-items: center; }
+  .texte-savoir :global(img) { max-width: 100%; height: auto; border-radius: 12px; box-shadow: var(--ombre); background: var(--surface); }
+  .texte-savoir :global(figcaption) { font-size: .9rem; color: var(--doux); text-align: center; }
+  .texte-savoir :global(.defile) { border: 1px solid var(--trait); border-radius: var(--rayon); background: var(--surface); }
+  .texte-savoir :global(table) { font-size: .92rem; line-height: 1.45; min-width: 480px; }
+  .texte-savoir :global(th) { background: var(--discret); font-family: var(--titre); }
+  .texte-savoir :global(tr:last-child td) { border-bottom: 0; }
+  .texte-savoir :global(a.document) { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface); text-decoration: none; font-weight: 600; box-shadow: var(--ombre); }
+  .texte-savoir :global(a.document:hover) { border-color: var(--accent); }
+
+  .cartes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+  .voisins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 44px; }
+  .voisins a { text-decoration: none; color: var(--encre); font-weight: 600; overflow-wrap: anywhere; }
+  .voisins .suivant { text-align: right; }
+  @media (max-width: 620px) { .voisins { grid-template-columns: minmax(0, 1fr); } .voisins .suivant { text-align: left; } }
+  .source p { overflow-wrap: anywhere; }
+</style>

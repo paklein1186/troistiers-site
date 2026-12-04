@@ -37,7 +37,7 @@ export interface Accompagnement {
   accompagnants: Accompagnant[];
 }
 
-export interface Rencontre { id: string; titre: string; invite?: string; resume: string; article?: boolean }
+export interface Rencontre { id: string; titre: string; invite?: string; resume: string; article?: boolean; savoir?: number }
 export interface TiersATiers { presentation: string; rencontres: Rencontre[] }
 
 const racine = () => process.cwd();

@@ -3,7 +3,9 @@ import Base from "../../layouts/Base.astro";
 import { chargerTiersATiers } from "../../lib/accompagnement";
 
 // Apprendre › Tiers à Tiers : l'archive des rencontres, reprise de l'ancien site (data/tiers-a-tiers.yaml).
+// Un texte repris dans la bibliothèque ouverte (savoir: <n>) se lit sur /savoirs/<n>.
 const { presentation, rencontres } = chargerTiersATiers();
+const lien = (r: (typeof rencontres)[number]) => (r.article ? `/tiers-a-tiers/${r.id}` : r.savoir ? `/savoirs/${r.savoir}` : null);
 ---
 <Base titre="Tiers à Tiers" description="Les rendez-vous mensuels Tiers à Tiers et leurs articles.">
   <section class="hero">
@@ -21,10 +23,10 @@ const { presentation, rencontres } = chargerTiersATiers();
     <div class="t3">
       {rencontres.map((r) => (
         <article class="cellule rencontre">
-          <h3>{r.article ? <a href={`/tiers-a-tiers/${r.id}`}>{r.titre}</a> : r.titre}</h3>
+          <h3>{lien(r) ? <a href={lien(r)}>{r.titre}</a> : r.titre}</h3>
           {r.invite && <p class="surtitre">Avec {r.invite}</p>}
           <p>{r.resume}</p>
-          {r.article ? <a class="lire" href={`/tiers-a-tiers/${r.id}`}>Lire l'article</a> : <p class="doux">Article à venir.</p>}
+          {lien(r) ? <a class="lire" href={lien(r)}>Lire l'article</a> : <p class="doux">Article à venir.</p>}
         </article>
       ))}
     </div>

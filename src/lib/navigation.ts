@@ -40,6 +40,7 @@ export const RUBRIQUES: Rubrique[] = [
     onglets: [
       { href: "/communaute", libelle: "Communauté apprenante" },
       { href: "/tiers-a-tiers", libelle: "Tiers à Tiers" },
+      { href: "/savoirs", libelle: "Savoirs" },
       { href: "/agenda", libelle: "Agenda" },
       { href: "/ressources", libelle: "Ressources" },
     ],

@@ -41,6 +41,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/lieux/presenter": "Présenter son tiers-lieu pour entrer dans le réseau et sur la carte.",
   "/communaute": "La communauté apprenante des tiers-lieux : formats, programmes en cours.",
   "/tiers-a-tiers": "Les rendez-vous mensuels Tiers à Tiers et leurs articles de synthèse.",
+  "/savoirs": "La bibliothèque ouverte de Trois-Tiers : fiches de capitalisation, journées collectives, boîte à outils, notes de lecture et publications sur les tiers-lieux.",
   "/agenda": "Les rendez-vous du réseau, à venir et passés (relus sur la plateforme d'événements), et les inscriptions.",
   "/ressources": "Ressources publiées par la communauté, sous licence CC BY-SA 4.0.",
   "/projets": "Les projets, missions et groupes de travail du réseau.",
@@ -55,7 +56,7 @@ const DESCRIPTIONS: Record<string, string> = {
 };
 
 /** Préfixes des fiches publiques (pages dynamiques) qui ont aussi une version Markdown. */
-const PREFIXES_PUBLICS = ["/tiers-a-tiers/", "/actualites/", "/projets/", "/lieux/", "/agenda/"];
+const PREFIXES_PUBLICS = ["/tiers-a-tiers/", "/savoirs/", "/actualites/", "/projets/", "/lieux/", "/agenda/"];
 const INTERDITS = /^\/(membre|admin|connexion|deconnexion|auth|outils|space2|proposer|code|adherer\/|api)(\/|$)/;
 
 /** Une adresse a-t-elle une version Markdown ? (liste blanche : jamais l'espace membre ni l'administration) */

@@ -1,0 +1,759 @@
+# Savoirs repris de l'ancien site Trois-Tiers (base de connaissances Odoo, « Section publique », article 108).
+# Produit par scripts/importer-odoo-savoirs.mjs : ne pas modifier à la main (un nouvel import écraserait), corriger
+# plutôt data/savoirs/<id>.md ou relancer l'import. tiers_a_tiers = article déjà publié sur /tiers-a-tiers/<id>.
+source: https://www.troistiers.space/knowledge/article/108
+importe_le: 2026-12-04
+introduction: Bienvenue dans cette section qui reprend toute l'architecture de la bibliothèque de Trois-Tiers.
+articles:
+  - id: 211
+    titre: Tiers-lieux Belgique
+    icone: 📡
+    ordre: 1
+    resume: "«Le réseau social des tiers-lieux : une réponse concrète à un besoin de connexion, de visibilité et de mutualisation entre des centaines d’initiatives éparpillées mais convergentes. »"
+  - id: 212
+    titre: Tiers-lieux Belgique est en ligne – Découvrez, échangez, contribuez !
+    icone: 📢
+    parent: 211
+    ordre: 1
+    resume: "C’est officiel : le portail www.tierslieux.xyz est ouvert à toutes et tous."
+    couverture: /savoirs/212/61126fca34df.webp
+  - id: 213
+    titre: Bénéfices du portail
+    icone: 🎁
+    parent: 211
+    ordre: 2
+    resume: → Julie, coordinatrice d’un tiers-lieu rural, complète la fiche de son lieu (photos, description, activités).
+  - id: 215
+    titre: Campagne TL actifs
+    icone: 🍄
+    parent: 211
+    ordre: 3
+    resume: Félicitations, vous comprenez l'utilité d'un réseau-vitrine et portail interactif pair-à-pair, et vous vous lancez dans l'enregistrement de votre tiers-lieu et l'utilisation globale de la plateforme tierslieux.xyz.
+  - id: 205
+    titre: Rejoindre l'outil numérique Tiers-lieux Belgique
+    icone: 💻
+    parent: 211
+    ordre: 4
+    resume: Consultez le site www.tierslieux.xyz
+  - id: 223
+    titre: Tendances Première — Dossier Tiers-Lieux en Belgique
+    icone: 🎧
+    parent: 211
+    ordre: 5
+    resume: Dossier consacré aux tiers-lieux en Belgique et au lancement de la plateforme tierslieux.xyz.
+  - id: 81
+    titre: Tiers à Tiers
+    icone: 📁
+    ordre: 2
+    resume: "Les rendez-vous Tiers à Tiers, c’est une rencontre en ligne sur le temps de midi, totalement gratuite : il suffit de s’inscrire et de venir partager un dîner autour d’une discussion engagée."
+    couverture: /savoirs/81/22a0b1a4320e.webp
+  - id: 58
+    titre: La mesure d'impact des tiers-lieux
+    icone: 📰
+    parent: 81
+    ordre: 1
+    resume: Parce que ce qui ne se mesure pas compte aussi, l'évaluation des tiers-lieux doit embrasser l'invisible autant que le mesurable.
+    tiers_a_tiers: mesure-impact
+  - id: 88
+    titre: La place des enfants dans les tiers-lieux
+    icone: 📰
+    parent: 81
+    ordre: 2
+    resume: Quand des familles s'impliquent, quelle place donner aux enfants ? Compétences plutôt que seuils d'âge, liberté et sécurité, ouverture sur le territoire.
+    tiers_a_tiers: enfants
+  - id: 89
+    titre: La philosophie de la jachère
+    icone: 📰
+    parent: 81
+    ordre: 3
+    resume: "La mise en jachère comme outil de régénération culturelle et citoyenne : un espace-temps de repos et de respiration, où la terre comme les collectifs peuvent se régénérer."
+    tiers_a_tiers: jachere
+  - id: 90
+    titre: Rallumer la vie dans nos lieux endormis
+    icone: 📰
+    parent: 81
+    ordre: 4
+    resume: "Anciennes gares, domaines historiques, fabriques d'église : comment passer d'un site en friche à un lieu vraiment habité par ses usagers ?"
+    tiers_a_tiers: lieux-endormis
+  - id: 91
+    titre: Élan source et gestion de conflit
+    icone: 📰
+    parent: 81
+    ordre: 5
+    resume: Reconnaître et soutenir l'élan à l'origine d'un projet, l'articuler avec une gouvernance partagée, et trouver la juste posture quand émergent tensions et désaccords.
+    tiers_a_tiers: elan-source-conflit
+  - id: 92
+    titre: Accueil inconditionnel en tiers-lieux? Inclusivité et sans-abrisme.
+    icone: 📰
+    parent: 81
+    ordre: 6
+    resume: Accueillir sans se substituer aux services sociaux, poser des limites sans trahir nos valeurs d'ouverture, préserver la sécurité d'un lieu quand les réalités de la rue s'y invitent.
+    tiers_a_tiers: accueil-inconditionnel
+  - id: 217
+    titre: Outils numérique et dynamiques citoyennes
+    icone: 📰
+    parent: 81
+    ordre: 7
+    a_venir: true
+  - id: 222
+    titre: Et si on parlait cash !
+    icone: 📰
+    parent: 81
+    ordre: 8
+    resume: "L’argent traverse tous nos projets : budgets, salaires, bénévolat, subsides, prix libres, compromis. Il façonne nos choix et nos relations, tout en restant souvent difficile à nommer ou à questionner collectivement."
+  - id: 219
+    titre: "Alimentation durable : pour qui, à quelles conditions ?"
+    icone: 📰
+    parent: 81
+    ordre: 9
+    resume: "L'accessibilité à l'alimentation durable : des enjeux environnementaux, sociaux, économiques et sanitaires qui gagnent en visibilité dans le débat public. Quel rôle pour les tiers-lieux ?"
+    tiers_a_tiers: alimentation-durable
+  - id: 229
+    titre: Constallations systémiques
+    icone: 📰
+    parent: 81
+    ordre: 10
+    resume: La constellation systémique est une pratique d'accompagnement des collectifs encore peu connue dans le réseau. Le 28 septembre, une douzaine de membres du réseau Trois-Tiers l'ont expérimentée en ligne, guidés par Nancy Darding, qui…
+  - id: 230
+    titre: Donner une voix au vivant
+    icone: 📰
+    parent: 81
+    ordre: 11
+    resume: Comment un collectif fait-il entendre la voix d'un bois, d'une rivière ou d'un lieu dans ses décisions ? Nous nous sommes posé la question lors du Tiers à Tiers d'octobre du réseau Trois-Tiers. Des statuts de coopératives aux tribunaux…
+  - id: 93
+    titre: Accompagnement des tiers-lieux ruraux - Capitalisation
+    icone: 📁
+    ordre: 3
+    resume: Cette section vise à capitaliser les expériences, à documenter les outils et les processus et à valoriser les apprentissages.
+    couverture: /savoirs/93/27c4ae0118ad.webp
+  - id: 97
+    titre: Synthèse du diagnostic des tiers-lieux ruraux
+    icone: 🔎
+    parent: 93
+    ordre: 1
+    resume: À l’automne 2024, dans le cadre du volet accompagnement du marché dédié aux tiers-lieux ruraux (plan de relance de la Wallonie), un diagnostic est conçu par le prestataire du marché public (Trois-Tiers), en concertation avec le SPW…
+    couverture: /savoirs/97/c4d3f392bf54.webp
+  - id: 94
+    titre: 1er journée collective - Perénisation financière
+    icone: 🧑‍🤝‍🧑
+    parent: 93
+    ordre: 2
+    resume: "Thématique : Pérennisation financière des tiers-lieux 📅 10 mars 2025 📍Domaine des possibles - Chastres"
+  - id: 95
+    titre: 2eme journée collective - Appropriation territoriale, communauté et communication
+    icone: 🧑‍🤝‍🧑
+    parent: 93
+    ordre: 3
+    resume: "Thématique : Ancrage territorial, communauté et communication 📅 12 juin 2025 📍E-Square, Marche-en-Famenne"
+  - id: 96
+    titre: 3eme journée collective - Dernière ligne droite pour pérenniser votre tiers-lieu
+    icone: 🧑‍🤝‍🧑
+    parent: 93
+    ordre: 4
+    resume: "Thématique : Dernière ligne droite pour pérenniser votre tiers-lieu 📅 19 septembre 2025 📍4 Sources, Yvoir"
+  - id: 227
+    titre: 4eme journée collective - La Place des Usagers dans les Tiers-Lieux
+    icone: 🧑‍🤝‍🧑
+    parent: 93
+    ordre: 5
+    resume: "Thématique : La Place des Usagers dans les Tiers-Lieux 📅 9 avril 2026 📍Agricoeur, Les Bons Villers"
+  - id: 231
+    titre: 5eme journée collective - Trouver son équilibre économique et cultiver l'art de faire ensemble
+    icone: 🧑‍🤝‍🧑
+    parent: 93
+    ordre: 6
+    resume: "Thématique : Trouver son équilibre économique et cultiver l'art de faire ensemble 📅 17 septembre 2026 📍 Quatre-Quarts, Court-Saint-Étienne"
+  - id: 49
+    titre: 23 Tiers-lieux ruraux lauréats
+    icone: 📁
+    parent: 93
+    ordre: 7
+    couverture: /savoirs/49/1ac61d7c36fe.webp
+    a_venir: true
+  - id: 206
+    titre: Fiches de Capitalisation
+    icone: 🗃️
+    parent: 93
+    ordre: 8
+    resume: Les fiches de capitalisation ont pour ambition de rassembler, structurer et partager l’intelligence collective des Tiers-Lieux wallons. Elles documentent ce qui fonctionne, identifient les facteurs de réussite, proposent des outils…
+  - id: 233
+    titre: Comment mesurer l’impact des tiers-lieux ?
+    icone: 📄
+    parent: 206
+    ordre: 1
+    resume: 📄 Télécharger la fiche (PDF)
+  - id: 238
+    titre: L’offre de service dans les tiers-lieux
+    icone: 📄
+    parent: 206
+    ordre: 2
+    resume: Et si les territoires se réinventaient ?
+  - id: 234
+    titre: La place des usagers dans les tiers-lieux
+    icone: 📄
+    parent: 206
+    ordre: 3
+    resume: Et si les territoires se réinventaient ?
+  - id: 237
+    titre: Les outils au service des tiers-lieux
+    icone: 📄
+    parent: 206
+    ordre: 4
+    resume: Comment lancer, développer et gérer un tiers-lieu ?
+  - id: 235
+    titre: La résilience territoriale
+    icone: 📄
+    parent: 206
+    ordre: 5
+    resume: Et si les territoires se réinventaient ?
+  - id: 236
+    titre: Les innovations sociales dans les tiers-lieux
+    icone: 📄
+    parent: 206
+    ordre: 6
+    resume: Et si les territoires se réinventaient ?
+  - id: 208
+    titre: Atelier « Cap sur la capitalisation »
+    parent: 206
+    ordre: 7
+    resume: Compte-rendu et conclusions de la rencontre du 27 novembre 2025
+  - id: 103
+    titre: Bibliothèque ouverte
+    icone: 📚
+    ordre: 4
+  - id: 104
+    titre: Définitions et typologie de tiers-lieux
+    icone: 📖
+    parent: 103
+    ordre: 1
+    resume: Les curseurs de Trois-Tiers
+  - id: 105
+    titre: Bibliographie
+    icone: 📚
+    parent: 103
+    ordre: 2
+  - id: 107
+    titre: Sociosphère
+    icone: 📕
+    parent: 105
+    ordre: 1
+  - id: 106
+    titre: Reinventing Organisations
+    icone: 📕
+    parent: 107
+    ordre: 1
+    resume: Et si les organisations pouvaient évoluer comme des êtres vivants, guidées par la confiance, l’autonomie et une raison d’être partagée plutôt que par le contrôle et la hiérarchie ?
+  - id: 109
+    titre: Comment s'organiser ? Manuel pour l'action collective - Starhawk
+    icone: 📕
+    parent: 107
+    ordre: 2
+    resume: Un guide pratique et politique pour construire des groupes capables d’agir collectivement sans reproduire les logiques de pouvoir hiérarchiques. Starhawk y explore comment articuler efficacité de l’action et respect de l’humain à travers…
+  - id: 110
+    titre: La permaculture & Nous, Concevoir le bien petre personnel, collectif et planétaire - Looby Macnamara
+    icone: 📕
+    parent: 107
+    ordre: 3
+    resume: "La permaculture ne se limite pas au jardin : elle peut aussi s’appliquer à nos relations, nos organisations et notre développement intérieur. Looby Macnamara propose une approche systémique du bien-être, où la transformation du monde…"
+  - id: 111
+    titre: Réinventer le monde du travail avec l'Holacracy - Bernard Marie Chiquet
+    icone: 📕
+    parent: 107
+    ordre: 4
+    resume: Adapté en bande dessinée par Etienne Appert
+  - id: 112
+    titre: Réinventons le faire ensemble, l'intelligence collective et la gouvernance partagée au service d'une transformation individuelle et sociale - L'université du Nous
+    icone: 📕
+    parent: 107
+    ordre: 5
+    resume: Cet ouvrage explore comment l’intelligence collective et la gouvernance partagée peuvent devenir des leviers de transformation profonde, à la fois personnelle, organisationnelle et sociétale. Il s’agit d’apprendre à “faire ensemble…
+  - id: 115
+    titre: Gouvernance des biens communs, pour une nouvelle approches des ressources naturelles. - Elinor Ostrom
+    icone: 📕
+    parent: 107
+    ordre: 6
+    resume: Contrairement à l’idée reçue selon laquelle les ressources communes seraient inévitablement surexploitées (“tragédie des communs”), Elinor Ostrom démontre que des communautés locales sont capables de gérer durablement leurs ressources…
+  - id: 210
+    titre: Un petit livre rouge sur la source — Stefan Merckelbach
+    icone: 📕
+    parent: 107
+    ordre: 7
+  - id: 114
+    titre: Biosphère
+    icone: 📘
+    parent: 105
+    ordre: 2
+  - id: 140
+    titre: Créer un jardin-forêt - Patrick Whitefield
+    icone: 📘
+    parent: 114
+    ordre: 1
+    resume: Ce livre montre comment concevoir un jardin productif inspiré du fonctionnement des forêts naturelles. En imitant les strates végétales et les interactions du vivant, il est possible de créer un écosystème nourricier, résilient et autonome.
+  - id: 141
+    titre: Jardins-forêts. Un nouvel art de vivre et de produire - Fabrice Desjours
+    icone: 📘
+    parent: 114
+    ordre: 2
+    resume: "Le jardin-forêt est présenté comme une alternative globale à l’agriculture productiviste : un système nourricier, esthétique et social qui remet la forêt au cœur de notre culture alimentaire."
+  - id: 143
+    titre: La Forêt-jardin. Créer une forêt comestible en permaculture pour retrouver autonomie et abondance
+    icone: 📘
+    parent: 114
+    ordre: 3
+    resume: Ce livre explique comment concevoir une forêt comestible résiliente, inspirée des écosystèmes naturels. En associant arbres, arbustes, vivaces et couvre-sol, la forêt-jardin permet de produire nourriture, matériaux et biodiversité tout en…
+  - id: 142
+    titre: La méthode d’Eliot Coleman – Maraîchage biologique
+    icone: 📘
+    parent: 114
+    ordre: 4
+    resume: Un manuel complet sur le maraîchage à petite échelle, fondé sur la qualité du sol, la planification fine et la simplicité des outils. Il prouve qu’une production biologique locale peut être viable et durable.
+  - id: 144
+    titre: Purin d’ortie et Cie. 32 plantes pour le bonheur du jardin
+    icone: 📘
+    parent: 114
+    ordre: 5
+    resume: Un guide pratique pour préparer et utiliser les extraits fermentés, décoctions et macérations de plantes. Ces préparations naturelles remplacent avantageusement les produits chimiques du jardin et favorisent la santé globale du sol et des…
+  - id: 145
+    titre: La Santé à la pharmacie du Bon Dieu
+    icone: 📘
+    parent: 114
+    ordre: 6
+    resume: Un classique de la phytothérapie populaire européenne, qui répertorie les plantes médicinales les plus courantes et leurs usages thérapeutiques. Maria Trében y partage une vision spirituelle et empirique de la santé, fondée sur la…
+  - id: 147
+    titre: J’apprends à greffer mes arbres fruitiers et mes arbres d’ornement
+    icone: 📘
+    parent: 114
+    ordre: 7
+    resume: Alain Pontoppidan, photographies de Sylvain Moréteau
+  - id: 149
+    titre: Agroforesterie. Des arbres et des cultures
+    icone: 📘
+    parent: 114
+    ordre: 8
+    resume: Christian Dupraz et Fabien Liagre
+  - id: 150
+    titre: Haie si on plantait ? - Mahaie.be
+    icone: 🆓
+    parent: 114
+    ordre: 9
+    resume: AWAF asbl (Association wallonne pour l’agroforesterie)
+  - id: 151
+    titre: La permaculture en pratique. Pour votre jardin, votre environnement et la planète
+    icone: 📘
+    parent: 114
+    ordre: 10
+    resume: Jessie Bloom & Dave Boehnlein
+  - id: 152
+    titre: Plantes sauvages comestibles
+    icone: 📘
+    parent: 114
+    ordre: 11
+    resume: Une encyclopédie pratique des plantes sauvages comestibles d’Europe, invitant à renouer avec la cueillette et l’autonomie alimentaire. Couplan redonne leurs lettres de noblesse à des plantes oubliées et souvent considérées comme “mauvaises…
+  - id: 153
+    titre: Permaculture. Guérir la Terre, nourrir les hommes
+    icone: 📘
+    parent: 114
+    ordre: 12
+    resume: Perrine et Charles Hervé-Gruyer
+  - id: 154
+    titre: Vivre avec la Terre – Tomes 1, 2 et 3
+    icone: 📘
+    parent: 114
+    ordre: 13
+    resume: Perrine et Charles Hervé-Gruyer
+  - id: 113
+    titre: Technosphère
+    icone: 📗
+    parent: 105
+    ordre: 3
+  - id: 159
+    titre: Construction – Rénovation
+    icone: 📗
+    parent: 113
+    ordre: 1
+    resume: "Construire et rénover, c’est bien plus que bâtir des murs : c’est une manière d’habiter le monde. Cette section explore les pratiques et les savoirs qui relient l’acte de bâtir à une éthique du vivant, du soin et du temps long."
+  - id: 160
+    titre: Le photovoltaïque pour tous
+    icone: 📗
+    parent: 159
+    ordre: 1
+    resume: Falk Antony, Christian Dürrschner, Karl-Heinz Remmers
+  - id: 161
+    titre: L’énergie solaire et photovoltaïque pour le particulier
+    icone: 📗
+    parent: 159
+    ordre: 2
+    resume: Un guide pratique pour les particuliers souhaitant s’équiper en énergie solaire, du diagnostic du site à la pose des panneaux.
+  - id: 146
+    titre: Le tour de France des maisons écologiques
+    icone: 📗
+    parent: 159
+    ordre: 3
+    resume: Mathis Rager, Emmanuel Stern, Raphaël Walther
+  - id: 162
+    titre: La construction écologique – Matériaux et techniques
+    icone: 📗
+    parent: 159
+    ordre: 4
+    resume: Un panorama clair et technique des matériaux et procédés de construction écologiques, orienté vers la performance énergétique et la santé des habitants.
+  - id: 163
+    titre: L'architecte aux pieds nus, manuel d'autoconstruction
+    icone: 📗
+    parent: 159
+    ordre: 5
+    resume: Un manuel d’architecture vernaculaire pour les régions du monde cherchant à bâtir avec leurs propres ressources, dans une logique d’autonomie et de résilience.
+  - id: 164
+    titre: Manuel d’architecture naturelle
+    icone: 📗
+    parent: 159
+    ordre: 6
+    resume: Une synthèse des principes d’une architecture respectueuse des cycles naturels, fondée sur la relation entre habitat, climat et écosystèmes.
+  - id: 165
+    titre: Écologique et autonome – Concevoir autrement son habitat
+    icone: 📗
+    parent: 159
+    ordre: 7
+    resume: Un guide technique et stratégique pour concevoir un habitat sobre, productif et autonome en énergie, en eau et en ressources.
+  - id: 116
+    titre: Boîte à outils
+    icone: 🧰
+    parent: 103
+    ordre: 3
+  - id: 117
+    titre: Sociosphère
+    icone: 📕
+    parent: 116
+    ordre: 1
+  - id: 46
+    titre: Webinaire Vision/Mission
+    parent: 117
+    ordre: 1
+    resume: ▶ Voir la vidéo sur YouTube
+  - id: 118
+    titre: Dynamiques internes
+    icone: 📕
+    parent: 117
+    ordre: 2
+  - id: 119
+    titre: Language des signes en assemblée
+    icone: 🙌
+    parent: 118
+    ordre: 1
+  - id: 120
+    titre: Découvrir les biais cognitifs
+    icone: 🧠
+    parent: 118
+    ordre: 2
+    resume: Une façon ludique de sensibiliser aux biais dans le design de produits et de services
+  - id: 121
+    titre: Le cadre de sérénité
+    icone: 🧘
+    parent: 118
+    ordre: 3
+    resume: Un cadre de sérénité (ou cadre de sécurité) désigne l’ensemble des règles explicites qui permettent à un groupe de collaborer dans un climat de confiance, d’écoute et de respect mutuel.
+  - id: 122
+    titre: Médiation - gestion de conflit
+    icone: 🌩️
+    parent: 118
+    ordre: 4
+    resume: "Un conflit n’est pas un échec : c’est un signal."
+  - id: 123
+    titre: Gouvernance partagée
+    icone: 📕
+    parent: 117
+    ordre: 3
+    resume: La gouvernance partagée s’appuie sur une série d’outils et de processus conçus pour répartir le pouvoir d’agir, clarifier les responsabilités et fluidifier la prise de décision.
+  - id: 126
+    titre: Community Canvas Guidebook
+    parent: 123
+    ordre: 1
+    resume: Outil complet pour structurer et animer une communauté autour de sa raison d’être, de ses valeurs et de ses pratiques collaboratives.
+  - id: 127
+    titre: Construire la gouvernance d’une coopérative
+    parent: 123
+    ordre: 2
+    resume: — Manuel de référence pour concevoir une gouvernance coopérative équilibrant pouvoir économique, participation et engagement collectif.
+  - id: 128
+    titre: La Gouvernance dans les Oasis, le petit livret colibris
+    parent: 123
+    ordre: 3
+    resume: "— Synthèse des principes de gouvernance en usage dans les éco-lieux du réseau Oasis : cercles, rôles, consentement et communication."
+  - id: 129
+    titre: Fiche de réunion - Gouvernance / Triage
+    parent: 123
+    ordre: 4
+    resume: Fiche Réunion de Gouvernance — Support de facilitation pour animer efficacement une réunion de gouvernance en suivant les étapes et rôles définis.
+  - id: 130
+    titre: La contitution Holacracy
+    parent: 123
+    ordre: 5
+    resume: — Texte fondateur décrivant la structure, les règles et les processus de la méthode Holacracy, base juridique et organisationnelle des rôles et cercles.
+  - id: 131
+    titre: Les ingrédients de la Gouvernance Partagée
+    parent: 123
+    ordre: 6
+    resume: "— Schéma visuel synthétisant les grands principes et composantes d’une gouvernance partagée : posture, processus, outils et culture commune."
+  - id: 132
+    titre: Décider
+    icone: 📁
+    parent: 123
+    ordre: 7
+    resume: Décider collectivement, ce n’est pas chercher le consensus à tout prix, ni imposer la volonté d’une majorité.
+  - id: 133
+    titre: Gouvernance par Consentement vue par l'UdN
+    parent: 132
+    ordre: 1
+    resume: Document de base présentant le processus de décision par consentement, cœur de la gouvernance partagée. 👉 Sert à formuler une proposition, recueillir les questions de clarification, écouter les réactions, puis vérifier s’il existe des…
+  - id: 194
+    titre: Matrice d’impact et de faisabilité - Aider à prioriser les actions
+    parent: 132
+    ordre: 2
+    resume: La matrice d’impact et de faisabilité est un outil de discernement collectif, simple, visuel et concret, pour transformer la discussion en décision partagée et aligner le groupe sur ce qui est à la fois utile et faisable maintenant.
+  - id: 134
+    titre: Méthodes de votes pondérés
+    parent: 132
+    ordre: 3
+    resume: Méthode alternative de prise de décision où chaque participant dispose de plusieurs points (ou votes) à répartir entre différentes options. 👉 Sert à hiérarchiser les préférences collectives de manière plus nuancée qu’un simple vote…
+  - id: 135
+    titre: La prise de décision vue par le réseau transition
+    parent: 132
+    ordre: 4
+    resume: "Guide synthétique issu du Réseau Transition, présentant les principes, étapes et outils de la décision partagée. 👉 Sert d’introduction ou de support pédagogique pour former un collectif à la gouvernance participative. 💡 Objectif : rendre…"
+  - id: 136
+    titre: Prise de décision par consensus et consentement - d'aprés Frank Nathié
+    parent: 132
+    ordre: 5
+    resume: Selon Franck Nathié, le consensus et le consentement sont deux manières sœurs de décider ensemble, mais qui servent des logiques différentes. Le consensus cherche à réunir tout le monde autour d’un même “oui”. Il demande du temps, de…
+  - id: 137
+    titre: L'élection sans candidat
+    parent: 123
+    ordre: 8
+    resume: Dans la plupart des organisations, élire signifie choisir quelqu’un pour représenter, diriger ou décider à la place des autres. Ce geste, souvent associé à la compétition et au pouvoir, peut générer rivalités, jeux d’influence ou…
+  - id: 138
+    titre: Politique d’inclusion et de sortie des membres actifs
+    parent: 123
+    ordre: 9
+    resume: Dans une organisation vivante, les personnes entrent, participent, se transforment et parfois s’en vont. L’Université du Nous considère ces passages — inclusion, sortie, exclusion — non pas comme des gestes administratifs, mais comme des…
+  - id: 196
+    titre: Rédiger sa fiche de rôle
+    parent: 123
+    ordre: 10
+    resume: Clarifier sa place, ses responsabilités et sa zone d’autonomie au sein d’un collectif ou d’un projet.
+  - id: 221
+    titre: Comprendre la Démocratie profonde Deep Democracy
+    parent: 123
+    ordre: 11
+    resume: "La Démocratie Profonde, développée par Myrna et Greg Lewis à partir des travaux d'Arnold Mindell, repose sur un constat simple : une décision de groupe n'est viable que si toutes les voix ont été entendues, y compris celles qui disent…"
+  - id: 192
+    titre: La méthode ARCI (ou RACI) -Clarifier les rôles et responsabilités dans un collectif
+    parent: 117
+    ordre: 4
+    resume: La méthode ARCI est un outil simple pour clarifier les responsabilités dans un projet ou une organisation. Elle permet de savoir qui fait, qui valide, qui est consulté et qui doit être informé. C'est un outil de clarté collective qui aide…
+  - id: 101
+    titre: Questionner son ancrage territorial à l'aide de l'échelle d'Arnstein.
+    parent: 117
+    ordre: 5
+    resume: L'ancrage territorial, en résumé, désigne le sentiment d'appartenance et la relation de proximité entre une entité (individus, entreprises, organisations) et un territoire. Il s'agit d'un processus d'appropriation de l'espace, où l'entité…
+  - id: 125
+    titre: Biosphère
+    icone: 📘
+    parent: 116
+    ordre: 2
+  - id: 99
+    titre: Cartes resilience coaching - identifier les opportunités à saisir en intégrant durabilité et circularité.
+    parent: 125
+    ordre: 1
+    resume: Resilience Coaching est une méthodologie qui permet aux TPE et PME d’identifier les opportunités à saisir en intégrant durabilité et circularité dans leurs activités.
+  - id: 156
+    titre: Initiation au design – Créer un lieu en harmonie avec le vivant
+    icone: 📄
+    parent: 125
+    ordre: 2
+    resume: Cette ressource propose une approche systémique et sensible du design de lieu, inspirée de la permaculture.
+  - id: 157
+    titre: "Atelier : Techniques de Propagation - Graines, Boutures, Division, Marcottage, Greffage"
+    parent: 125
+    ordre: 3
+    resume: Pépinière Sème la Vie – 24/01/2022 – l'Arbre qui Pousse
+  - id: 158
+    titre: Choisir un porte-greffe adapté à son verger
+    parent: 125
+    ordre: 4
+    resume: Cette fiche technique détaille les critères essentiels pour choisir le porte-greffe le plus adapté aux conditions de sa parcelle et à ses objectifs de production.
+  - id: 193
+    titre: Organiser la préfiguration d’un tiers-lieu
+    parent: 125
+    ordre: 5
+    resume: La préfiguration est la phase où un projet collectif prend forme avant son ouverture effective. C’est le moment où l’on teste, apprend, ajuste — à la fois sur le plan humain, organisationnel, économique et spatial. L’objectif n’est pas…
+  - id: 124
+    titre: Technosphère
+    icone: 📗
+    parent: 116
+    ordre: 3
+  - id: 98
+    titre: Business modèle Canva
+    parent: 124
+    ordre: 1
+    resume: Le Business Model Canvas est un outil visuel en 9 cases conçu à l’origine pour les entrepreneurs.
+  - id: 167
+    titre: Étude sur les fermes partagées – SAW-B (2021)
+    icone: 📄
+    parent: 124
+    ordre: 2
+    resume: Cette étude explore les nouvelles formes de coopération agricole qui émergent en Wallonie et à Bruxelles. Les fermes partagées y sont définies comme des lieux communs de production où coexistent des activités autonomes (maraîchage…
+  - id: 139
+    titre: Référentiel Quartiers Durables – SPW TLPE
+    parent: 124
+    ordre: 3
+    resume: Ce référentiel propose une vision intégrée de l’aménagement durable du territoire, en articulant les dimensions environnementales, sociales, économiques et culturelles d’un quartier. Il vise à inspirer et à encadrer les projets d’urbanisme…
+  - id: 168
+    titre: Les montages juridiques dans l’habitat participatif en France
+    parent: 124
+    ordre: 4
+    resume: Livret\MontagesjuridiquesenFrance\AudreyGicquel.pdf
+  - id: 169
+    titre: Loi sur le bail à ferme – Belgique (1969)
+    parent: 124
+    ordre: 5
+    resume: Loi sur le bail à ferme.PDF
+  - id: 170
+    titre: Rapport d’expérimentation – Habitat Low-Tech
+    parent: 124
+    ordre: 6
+    resume: rapport-experimentation-habitat-low-tech-low-tech-lab.pdf
+  - id: 171
+    titre: Exposé sur les habitats alternatifs
+    parent: 124
+    ordre: 7
+    resume: Exposé habitats alternatifs.pdf
+  - id: 100
+    titre: Sources de financement
+    parent: 124
+    ordre: 8
+    resume: "Voici une mise en forme claire et professionnelle du texte que tu m’as fourni — adaptée pour une présentation PowerPoint, un document de synthèse, ou une fiche de capitalisation :"
+  - id: 102
+    titre: Communication des tiers-lieux
+    parent: 124
+    ordre: 9
+    resume: "Il peut y avoir des objectifs secondaires : lié au contexte, à l’institution qui soutient le projet, à une vision de communication à plus long terme. Les lister et en tenir compte au moment de l’élaboration des outils de communication."
+  - id: 197
+    titre: Mobiliser les financements européens pour les tiers-lieux
+    parent: 124
+    ordre: 10
+    resume: "Source : Julie Godfroid — Epiphytes"
+  - id: 191
+    titre: Transversal
+    icone: 📙
+    parent: 116
+    ordre: 4
+  - id: 190
+    titre: La cartographie sensible
+    parent: 191
+    ordre: 1
+    resume: La cartographie sensible est une approche qui vise à représenter non seulement « où » sont les choses, mais « comment » elles sont vécues. Contrairement à une carte traditionnelle qui montre des lieux, des frontières ou des infrastructures…
+  - id: 220
+    titre: '"Faire tiers-lieu" la fresque.'
+    parent: 191
+    ordre: 2
+    resume: La Fresque des Tiers-Lieux a été conçue comme un outil pédagogique et collaboratif, destiné à mieux comprendre les racines, les pratiques actuelles, et les enjeux des tiers-lieux. Elle reflète l'intention de favoriser la réflexion…
+  - id: 173
+    titre: Publications
+    icone: 📙
+    parent: 103
+    ordre: 4
+  - id: 179
+    titre: Lettre ouverte des tiers-lieux wallons
+    parent: 173
+    ordre: 1
+    resume: Aujourd’hui, la dynamique des tiers-lieux prend véritablement corps en Wallonie. Les porteur·euses de projets s’en revendiquent, un réseau se tisse, des acteurs de soutien émergent, des formations s’organisent… Leurs impacts sur le terrain…
+  - id: 176
+    titre: Les tiers-lieux, des labos venus du monde d’après ?
+    parent: 173
+    ordre: 2
+    resume: — Julie Flament (RCR²), Pierre-Alexandre Klein, Marie Godart, Romane Cloquet (Trois-Tiers).
+  - id: 175
+    titre: "Tiers-lieux et maisons de repos : deux concepts inconciliables ?"
+    parent: 173
+    ordre: 3
+    resume: —Thibault KOTEN, administrateur RCR2
+  - id: 177
+    titre: Le petit guide philosophique de la jachère
+    parent: 173
+    ordre: 4
+    resume: Yannick Vilain (Trois-tiers)
+  - id: 180
+    titre: Tiers-lieux, déborder des cases et redéfinir les possibles.
+    parent: 173
+    ordre: 5
+    resume: — Yannick Vilain (Trois-tiers)
+  - id: 181
+    titre: La gouvernance partagée, une démocratie plus authentique ?
+    parent: 173
+    ordre: 6
+    resume: — Yannick Vilain (Trois-tiers)
+  - id: 182
+    titre: "Le Familistère de Guise : une utopie sociale qui renaît avec force au XXIᵉ siècle"
+    parent: 173
+    ordre: 7
+    resume: — Yannick Vilain (Trois-tiers)
+  - id: 183
+    titre: "Badinage Artistique : Quand le cirque et l’écologie cherchent leur équilibre"
+    parent: 173
+    ordre: 8
+    resume: — Yannick Vilain (Trois-tiers)
+  - id: 184
+    titre: L’apologie du conflit
+    parent: 173
+    ordre: 9
+    resume: — Yannick Vilain (Trois-tiers)
+  - id: 185
+    titre: "Tiers-lieux : ces graines qui germent dans les fissures du système"
+    parent: 173
+    ordre: 10
+    resume: — Yannick Vilain (Trois-tiers)
+  - id: 186
+    titre: Ces Belges qui ont une plume dans le ventre…
+    parent: 173
+    ordre: 11
+    resume: Yannick VILAIN (Trois-Tiers)
+  - id: 187
+    titre: Quand l’État vend ses outils, les citoyens réapprennent à en fabriquer
+    parent: 173
+    ordre: 12
+    resume: Yannick Vilain (Trois-Tiers)
+  - id: 188
+    titre: Tiers-lieux et acteurs publics - Analyse d'une relation au service du territoire
+    parent: 173
+    ordre: 13
+    resume: "Aujourd’hui, les pouvoirs publics font face à un défi de taille : comment continuer à répondre aux besoins des citoyens dans un contexte budgétaire de plus en plus contraint ? Ce document propose une analyse systémique des tiers-lieux en…"
+  - id: 195
+    titre: Cahier d’inspiration Tiers-Lieux
+    parent: 173
+    ordre: 14
+    resume: Le Cahier d’inspiration Tiers-Lieux publié par le CRIJ Nouvelle-Aquitaine (2025) est un document ressource qui explore la rencontre entre l’Information Jeunesse et le mouvement des tiers-lieux.
+  - id: 199
+    titre: Retour du GSEF 2025 — Bordeaux, laboratoire mondial de l’économie sociale
+    parent: 173
+    ordre: 15
+    resume: Fin octobre, Bordeaux a accueilli le Global Social Economic Forum (GSEF), grand rendez-vous mondial de l’économie sociale et solidaire. Près de 7000 personnes venues de tous les continents s’y sont réunies pour partager leurs visions…
+    couverture: /savoirs/199/22a6f0ff1ffd.webp
+  - id: 209
+    titre: De la concurrence à la complémentarité
+    parent: 173
+    ordre: 16
+    resume: Yannick VILAIN — Trois-Tiers
+  - id: 224
+    titre: Ce qui fait tenir un collectif — et ce qui le fait tomber
+    parent: 173
+    ordre: 17
+    resume: 10 leviers, 10 pièges. Ce que 15 ans de recherche et de terrain nous apprennent sur les dynamiques collectives.
+  - id: 225
+    titre: "Decidim en Wallonie : un outil démocratique disponible, sous-utilisé, et que les tiers-lieux pourraient activer"
+    parent: 173
+    ordre: 18
+    resume: Une analyse critique constructive sur MonOpinion, la plateforme participative gratuite mise à disposition par le SPF BOSA aux communes belges — et sur ce que la communauté des tiers-lieux pourrait en faire.
+  - id: 178
+    titre: RCR² — Articles & Dossiers
+    icone: 🧩
+    ordre: 5
+    resume: Le RCR² propose des analyses solides et accessibles sur la résilience écologique et sociale. On y trouve des enquêtes ancrées dans le terrain, des retours d’expériences de collectifs, et des outils concrets pour passer de l’idée à l’action.

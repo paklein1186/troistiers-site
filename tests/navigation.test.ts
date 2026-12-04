@@ -10,7 +10,7 @@ describe("navigation en rubriques et onglets", () => {
     const cas: [string, string | null, string | null][] = [
       ["/carte", "lieux", "/carte"], ["/lieux/presenter", "lieux", "/lieux/presenter"], ["/lieux/abc-123", "lieux", "/carte"],
       ["/observatoire", "lieux", "/observatoire"], ["/projets/1f2e", "projets", "/projets"], ["/missions", "projets", "/projets"],
-      ["/association", "trois-tiers", "/association"], ["/agenda/", "apprendre", "/agenda"], ["/instruments", "accompagner", "/instruments"],
+      ["/association", "trois-tiers", "/association"], ["/agenda/", "apprendre", "/agenda"], ["/savoirs/106", "apprendre", "/savoirs"], ["/instruments", "accompagner", "/instruments"],
       ["/actualites/cp-20261126-52", "actualites", "/actualites"], ["/actualites/opportunites", "actualites", "/actualites/opportunites"],
       ["/", null, null], ["/membre", null, null], ["/adherer", null, null],
     ];
