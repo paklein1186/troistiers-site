@@ -32,7 +32,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO PUBLIC;
 
 SELECT pg_temp.ok('mission dans un lieu : accompagnement, taille 1, titre', pg_temp.f('99999999-0000-0000-0000-000000000001', 'type_quete') || ' '
   || pg_temp.f('99999999-0000-0000-0000-000000000001', 'taille') || ' | ' || pg_temp.f('99999999-0000-0000-0000-000000000001', 'titre'),
-  'accompagnement 1 | Accompagnement · Ferme de Bierges');
+  'accompagnement 1 | Ferme de Bierges');
 SELECT pg_temp.ok('marché public avec un lieu : pas accompagnement', pg_temp.f('99999999-0000-0000-0000-000000000002', 'type_quete'), 'autre');
 SELECT pg_temp.ok('région seule : pas un lieu', pg_temp.f('99999999-0000-0000-0000-000000000003', 'type_quete') || ' | '
   || pg_temp.f('99999999-0000-0000-0000-000000000003', 'titre'), 'autre | Réseau des GAL wallons');
@@ -44,10 +44,20 @@ SELECT pg_temp.ok('adhérente : ne règle pas', pg_temp.en('authenticated', '000
   $q$SELECT public.regler_presentation_quete('99999999-0000-0000-0000-000000000001', NULL, NULL, 'Ouverture habitants')::text$q$), 'refusé');
 SELECT pg_temp.ok('coordination : enjeu en 2 mots → titre', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
   $q$SELECT public.regler_presentation_quete('99999999-0000-0000-0000-000000000001', NULL, NULL, 'Ouverture habitants') ->> 'titre'$q$),
-  'Accompagnement · Ferme de Bierges · Ouverture habitants');
+  'Ferme de Bierges · Ouverture habitants');
 SELECT pg_temp.ok('coordination : GAL en groupe de travail, taille 3', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
   $q$SELECT (public.regler_presentation_quete('99999999-0000-0000-0000-000000000003', 'groupe_travail', NULL, NULL))::text$q$),
   '{"type": "groupe_travail", "titre": "Réseau des GAL wallons", "taille": 3}');
 SELECT pg_temp.ok('valeurs vides : retour au défaut', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
   $q$SELECT public.regler_presentation_quete('99999999-0000-0000-0000-000000000003', '', NULL, '') ->> 'type'$q$), 'autre');
 SELECT pg_temp.ok('la face garde ses autres champs', (public.face_ctg('99999999-0000-0000-0000-000000000001') ?& ARRAY['publiable', 'visibilite', 'niveau_fiche', 'lien_retour', 'titre_projet'])::text, 'true');
+
+-- Titre par le bénéficiaire (4/12) : l'entité liée passe devant.
+INSERT INTO projet_entites (projet_id, entite_ctg, entite_nom, role) VALUES
+  ('99999999-0000-0000-0000-000000000001', 'AUTRE', 'UCLouvain (AREC)', 'commanditaire'),
+  ('99999999-0000-0000-0000-000000000001', 'AUTRE', 'Le Delta', 'partenaire');
+SELECT pg_temp.ok('commanditaire en tête, puis l''enjeu', pg_temp.f('99999999-0000-0000-0000-000000000001', 'titre'), 'UCLouvain (AREC) · Ouverture habitants');
+UPDATE projets SET enjeu_court = NULL WHERE id = '99999999-0000-0000-0000-000000000001';
+SELECT pg_temp.ok('sans enjeu : commanditaire puis titre', pg_temp.f('99999999-0000-0000-0000-000000000001', 'titre'), 'UCLouvain (AREC) · Ferme de Bierges');
+UPDATE projets SET titre = 'Formation UCLouvain (AREC)' WHERE id = '99999999-0000-0000-0000-000000000001';
+SELECT pg_temp.ok('entité déjà dans le titre : pas répétée', pg_temp.f('99999999-0000-0000-0000-000000000001', 'titre'), 'Formation UCLouvain (AREC)');
