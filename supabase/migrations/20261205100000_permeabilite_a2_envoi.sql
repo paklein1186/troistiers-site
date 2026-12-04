@@ -1,6 +1,6 @@
 -- Perméabilité Pilote ↔ base ↔ ChangeTheGame, étape 2 : ce que la base laisse partir vers la quête d'un projet
 -- (décision de PA du 4/12). Le serveur du site lit contenu_ctg(), l'envoie à guild-quest-sync (classe, tasks_push,
--- register_push ; changethegame#86), puis note l'envoi. Rien ne part sans quête reliée par la publication automatique ni
+-- register_push : contrat de guild-quest-sync sur main de changethegame, commit 109cec87), puis note l'envoi. Rien ne part sans quête reliée par la publication automatique ni
 -- si la face du projet ne peut pas devenir une quête (sensible, réservé à l'équipe, plafond de l'étape) : c'est la même
 -- règle que pour la face et les besoins (visibilite_quete).
 -- Retour en arrière : supabase/rollbacks/20261205100000_permeabilite_a2_envoi.sql
@@ -41,18 +41,22 @@ BEGIN
 END;
 $$;
 
--- Mémoire du dernier envoi : empreinte du contenu, personnes inscrites par le site (pour retirer celles qui sortent).
+-- Mémoire du dernier envoi : empreinte du contenu, personnes inscrites et tâches envoyées par le site (pour retirer
+-- celles qui sortent : ChangeTheGame ne retire une tâche que si on le lui dit).
 ALTER TABLE public.projets
   ADD COLUMN ctg_contenu_empreinte text,
   ADD COLUMN ctg_registre_envoye uuid[] NOT NULL DEFAULT '{}',
+  ADD COLUMN ctg_taches_envoyees uuid[] NOT NULL DEFAULT '{}',
   ADD COLUMN ctg_contenu_le timestamptz,
   ADD COLUMN ctg_contenu_erreur text;
 
 -- Contenu d'un projet pour sa quête. NULL : rien à envoyer (pas de quête reliée, ou face qui ne peut pas être une quête).
 --   classe   : code chez ChangeTheGame (null = aucune classe) ;
---   taches   : toutes les tâches du projet (hors absences) : titre, visibilité, statut, échéance, ordre, responsables ;
+--   taches   : toutes les tâches du projet (hors absences) : id, titre, visibilité, statut (codes de CTG), échéance,
+--              ordre, assignes ;
 --              jamais les notes ni les sous-tâches. Une tâche interne ne se lit, chez CTG, qu'au niveau équipe (N4).
 --   registre : le registre du projet, sauf ce qui vient de ChangeTheGame (il le sait déjà) ;
+--   taches_retirees : tâches envoyées au dernier envoi qui n'existent plus (à effacer chez CTG) ;
 --   retires  : personnes inscrites par le site au dernier envoi qui n'y sont plus.
 CREATE FUNCTION public.contenu_ctg(p_projet uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -68,14 +72,17 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
     'classe', (SELECT c.code_ctg FROM classes_quete c WHERE c.code = public.classe_projet(p)),
     'taches', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
-          'ref', x.id, 'titre', x.titre, 'visibilite', x.visibilite, 'statut', x.statut, 'echeance', x.echeance,
-          'ordre', x.ordre, 'responsables', x.responsables) ORDER BY x.ordre)
+          'id', x.id, 'titre', x.titre, 'visibilite', x.visibilite,
+          'statut', CASE x.statut WHEN 'en_cours' THEN 'IN_PROGRESS' WHEN 'fait' THEN 'DONE' ELSE 'TODO' END,
+          'echeance', x.echeance, 'ordre', x.ordre, 'assignes', x.responsables) ORDER BY x.ordre)
       FROM (SELECT t.id, t.titre, t.visibilite, t.statut, t.echeance,
                    (row_number() OVER (ORDER BY t.echeance NULLS LAST, t.cree_le, t.id))::int AS ordre,
                    COALESCE((SELECT jsonb_agg(DISTINCT u) FROM unnest(array_append(t.responsables, t.responsable)) u
                              WHERE u IS NOT NULL AND EXISTS (SELECT 1 FROM personnes pe WHERE pe.id = u)), '[]'::jsonb) AS responsables
             FROM taches t WHERE t.projet_id = p.id AND NOT t.absence) x), '[]'::jsonb),
-    'registre', COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id', reg.personne_id, 'niveau', reg.niveau, 'fin', reg.fin)
+    'taches_retirees', COALESCE((SELECT jsonb_agg(u ORDER BY u) FROM unnest(p.ctg_taches_envoyees) u
+                                 WHERE u NOT IN (SELECT t.id FROM taches t WHERE t.projet_id = p.id AND NOT t.absence)), '[]'::jsonb),
+    'registre', COALESCE((SELECT jsonb_agg(jsonb_build_object('profil_id', reg.personne_id, 'niveau', reg.niveau, 'fin', reg.fin)
                                            ORDER BY reg.personne_id) FROM reg), '[]'::jsonb),
     'retires', COALESCE((SELECT jsonb_agg(u ORDER BY u) FROM unnest(p.ctg_registre_envoye) u
                          WHERE u NOT IN (SELECT personne_id FROM reg)), '[]'::jsonb),
@@ -90,14 +97,15 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
   WHERE p.ctg_lien_auto AND p.ctg_quete_id IS NOT NULL AND public.visibilite_quete(p) IS NOT NULL;
 $$;
 
--- Noter un envoi (ou son erreur). p_envoyes : les personnes du registre envoyées ; NULL = inchangé (erreur).
-CREATE FUNCTION public.noter_contenu_ctg(p_projet uuid, p_empreinte text, p_envoyes uuid[], p_erreur text DEFAULT NULL)
+-- Noter un envoi (ou son erreur). p_envoyes, p_taches : personnes du registre et tâches envoyées ; NULL = inchangé.
+CREATE FUNCTION public.noter_contenu_ctg(p_projet uuid, p_empreinte text, p_envoyes uuid[], p_taches uuid[], p_erreur text DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   PERFORM set_config('tt.publication_auto', 'on', true);
   UPDATE projets SET
     ctg_contenu_empreinte = CASE WHEN p_erreur IS NULL THEN p_empreinte ELSE ctg_contenu_empreinte END,
     ctg_registre_envoye = COALESCE(p_envoyes, ctg_registre_envoye),
+    ctg_taches_envoyees = COALESCE(p_taches, ctg_taches_envoyees),
     ctg_contenu_le = now(), ctg_contenu_erreur = left(p_erreur, 500)
   WHERE id = p_projet;
   PERFORM set_config('tt.publication_auto', 'off', true);
@@ -182,7 +190,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.contenu_ctg(uuid), public.projets_contenu_ctg(), public.noter_contenu_ctg(uuid, text, uuid[], text)
+REVOKE ALL ON FUNCTION public.contenu_ctg(uuid), public.projets_contenu_ctg(), public.noter_contenu_ctg(uuid, text, uuid[], uuid[], text)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.contenu_ctg(uuid), public.projets_contenu_ctg(), public.noter_contenu_ctg(uuid, text, uuid[], text)
+GRANT EXECUTE ON FUNCTION public.contenu_ctg(uuid), public.projets_contenu_ctg(), public.noter_contenu_ctg(uuid, text, uuid[], uuid[], text)
   TO service_role;

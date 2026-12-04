@@ -548,14 +548,15 @@ export const ecrireBesoin = (acteur: string, projet: string, besoin: string | nu
 /** Perméabilité, étape 2 (4/12) : ce que la base laisse partir vers la quête d'un projet (null = rien). */
 export interface ContenuCtg {
   projet: string; quete: string; classe: string | null; empreinte: string | null;
-  taches: { ref: string; titre: string; visibilite: "interne" | "ouverte"; statut: string; echeance: string | null; ordre: number; responsables: string[] }[];
-  registre: { user_id: string; niveau: "suivi" | "contributeur" | "equipe" | "lead"; fin: string | null }[];
+  taches: { id: string; titre: string; visibilite: "interne" | "ouverte"; statut: "TODO" | "IN_PROGRESS" | "DONE"; echeance: string | null; ordre: number; assignes: string[] }[];
+  taches_retirees: string[];
+  registre: { profil_id: string; niveau: "suivi" | "contributeur" | "equipe" | "lead"; fin: string | null }[];
   retires: string[];
 }
 export const projetsContenuCtg = () => rpc<string[]>("projets_contenu_ctg", {});
 export const contenuCtg = (projet: string) => rpc<ContenuCtg | null>("contenu_ctg", { p_projet: projet });
-export const noterContenuCtg = (projet: string, empreinte: string, envoyes: string[] | null, erreur: string | null = null) =>
-  rpc<null>("noter_contenu_ctg", { p_projet: projet, p_empreinte: empreinte, p_envoyes: envoyes, p_erreur: erreur });
+export const noterContenuCtg = (projet: string, empreinte: string, envoyes: string[] | null, taches: string[] | null, erreur: string | null = null) =>
+  rpc<null>("noter_contenu_ctg", { p_projet: projet, p_empreinte: empreinte, p_envoyes: envoyes, p_taches: taches, p_erreur: erreur });
 export const projetsBesoinsASynchroniser = () => rpc<{ projet: string; quete: string }[]>("projets_besoins_a_synchroniser", {});
 export const fusionnerBesoinsCtg = (projet: string, ctg: unknown) =>
   rpc<Record<string, unknown>[]>("fusionner_besoins_ctg", { p_projet: projet, p_ctg: ctg });

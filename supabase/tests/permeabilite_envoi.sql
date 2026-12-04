@@ -51,33 +51,39 @@ SELECT pg_temp.ok('relié à la main : rien ne part', COALESCE(pg_temp.c('666666
 SELECT pg_temp.ok('liste des projets à envoyer', public.projets_contenu_ctg()::text, '["66666666-0000-0000-0000-000000000001"]');
 SELECT pg_temp.ok('quête et classe (code ChangeTheGame)', (SELECT (c ->> 'quete') || ' ' || (c ->> 'classe') FROM pg_temp.c('66666666-0000-0000-0000-000000000001') c),
   'aaaaaaaa-0000-0000-0000-000000000001 missions');
-SELECT pg_temp.ok('tâches dans l''ordre des échéances, sans les absences', (SELECT string_agg((t ->> 'ordre') || ':' || (t ->> 'titre') || ':' || (t ->> 'visibilite'), ',')
-  FROM jsonb_array_elements(pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches') t), '1:Devis:interne,2:Atelier:ouverte');
+SELECT pg_temp.ok('tâches dans l''ordre des échéances, sans les absences', (SELECT string_agg((t ->> 'ordre') || ':' || (t ->> 'titre') || ':' || (t ->> 'visibilite') || ':' || (t ->> 'statut'), ',')
+  FROM jsonb_array_elements(pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches') t), '1:Devis:interne:TODO,2:Atelier:ouverte:TODO');
 SELECT pg_temp.ok('champs d''une tâche : jamais les notes', (SELECT string_agg(k, ',' ORDER BY k)
-  FROM jsonb_object_keys(pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches' -> 0) k), 'echeance,ordre,ref,responsables,statut,titre,visibilite');
-SELECT pg_temp.ok('responsables connus de la base seulement', (pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches' -> 1 -> 'responsables')::text,
+  FROM jsonb_object_keys(pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches' -> 0) k), 'assignes,echeance,id,ordre,statut,titre,visibilite');
+SELECT pg_temp.ok('responsables connus de la base seulement', (pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches' -> 1 -> 'assignes')::text,
   '["00000000-0000-0000-0000-0000000000c3"]');
-SELECT pg_temp.ok('registre sans ce qui vient de ChangeTheGame', (SELECT string_agg((r ->> 'user_id') || '=' || (r ->> 'niveau'), ',')
+SELECT pg_temp.ok('registre sans ce qui vient de ChangeTheGame', (SELECT string_agg((r ->> 'profil_id') || '=' || (r ->> 'niveau'), ',')
   FROM jsonb_array_elements(pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'registre') r), '00000000-0000-0000-0000-0000000000c3=lead');
 
--- Mémoire de l'envoi, puis une personne qui sort du registre.
+-- Mémoire de l'envoi, puis une personne qui sort du registre et une tâche effacée.
 SET ROLE service_role;
 SELECT public.regler_registre('66666666-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b2', 'suivi', NULL, 'site', '00000000-0000-0000-0000-0000000000a1');
 RESET ROLE;
 SELECT pg_temp.ok('noter l''envoi : navigateur refusé', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
-  $q$SELECT public.noter_contenu_ctg('66666666-0000-0000-0000-000000000001', 'e1', '{}')::text$q$), 'refusé');
+  $q$SELECT public.noter_contenu_ctg('66666666-0000-0000-0000-000000000001', 'e1', '{}', '{}')::text$q$), 'refusé');
 SELECT pg_temp.ok('noter l''envoi : serveur', pg_temp.en('service_role', NULL, $q$SELECT public.noter_contenu_ctg('66666666-0000-0000-0000-000000000001', 'e1',
-  '{00000000-0000-0000-0000-0000000000b2,00000000-0000-0000-0000-0000000000c3}')::text$q$), '∅');
+  '{00000000-0000-0000-0000-0000000000b2,00000000-0000-0000-0000-0000000000c3}',
+  '{77777777-0000-0000-0000-000000000001,77777777-0000-0000-0000-000000000002}')::text$q$), '∅');
 SELECT pg_temp.ok('empreinte gardée', pg_temp.c('66666666-0000-0000-0000-000000000001') ->> 'empreinte', 'e1');
 SET ROLE service_role;
 SELECT public.regler_registre('66666666-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b2', NULL, NULL, 'site', '00000000-0000-0000-0000-0000000000a1');
 RESET ROLE;
 SELECT pg_temp.ok('personne sortie : à retirer chez ChangeTheGame', (pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'retires')::text,
   '["00000000-0000-0000-0000-0000000000b2"]');
-SELECT pg_temp.en('service_role', NULL, $q$SELECT public.noter_contenu_ctg('66666666-0000-0000-0000-000000000001', 'e2', NULL, 'CTG 500')::text$q$);
-SELECT pg_temp.ok('erreur : empreinte et registre envoyés gardés', '∅'
-  || ' ' || (SELECT ctg_contenu_empreinte || ' ' || cardinality(ctg_registre_envoye) || ' ' || ctg_contenu_erreur FROM projets WHERE id = '66666666-0000-0000-0000-000000000001'),
-  '∅ e1 2 CTG 500');
+UPDATE taches SET statut = 'fait' WHERE id = '77777777-0000-0000-0000-000000000002';
+DELETE FROM taches WHERE id = '77777777-0000-0000-0000-000000000001';
+SELECT pg_temp.ok('tâche effacée : à retirer chez ChangeTheGame', (pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches_retirees')::text,
+  '["77777777-0000-0000-0000-000000000001"]');
+SELECT pg_temp.ok('statut fait : DONE chez ChangeTheGame', pg_temp.c('66666666-0000-0000-0000-000000000001') -> 'taches' -> 0 ->> 'statut', 'DONE');
+SELECT pg_temp.en('service_role', NULL, $q$SELECT public.noter_contenu_ctg('66666666-0000-0000-0000-000000000001', 'e2', NULL, NULL, 'CTG 500')::text$q$);
+SELECT pg_temp.ok('erreur : empreinte, registre et tâches envoyés gardés', '∅'
+  || ' ' || (SELECT ctg_contenu_empreinte || ' ' || cardinality(ctg_registre_envoye) || ' ' || cardinality(ctg_taches_envoyees) || ' ' || ctg_contenu_erreur FROM projets WHERE id = '66666666-0000-0000-0000-000000000001'),
+  '∅ e1 2 2 CTG 500');
 SELECT pg_temp.ok('contenu_ctg fermé au navigateur', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
   $q$SELECT public.contenu_ctg('66666666-0000-0000-0000-000000000001')::text$q$), 'refusé');
 
@@ -98,4 +104,4 @@ SELECT pg_temp.ok('devenu sensible : rien ne part', COALESCE(pg_temp.c('66666666
 SELECT pg_temp.ok('registre sans acteur : refusé', pg_temp.en('service_role', NULL,
   $q$SELECT public.regler_registre('66666666-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000b2', 'equipe')::text$q$), 'refusé');
 SELECT pg_temp.ok('heures sans acteur : refusé', pg_temp.en('service_role', NULL,
-  $q$SELECT public.declarer_heures('77777777-0000-0000-0000-000000000001', 2)::text$q$), 'refusé');
+  $q$SELECT public.declarer_heures('77777777-0000-0000-0000-000000000002', 2)::text$q$), 'refusé');

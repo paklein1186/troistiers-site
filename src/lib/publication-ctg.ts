@@ -279,7 +279,7 @@ export async function publierAutomatiques(fx: typeof fetch = fetch): Promise<{ p
 
 /** Empreinte de ce qui part vers la quête (classe, tâches, registre, retraits). */
 export const empreinteContenu = (c: ContenuCtg) =>
-  createHash("sha256").update(JSON.stringify([c.classe, c.taches, c.registre, c.retires])).digest("hex").slice(0, 32);
+  createHash("sha256").update(JSON.stringify([c.classe, c.taches, c.taches_retirees, c.registre, c.retires])).digest("hex").slice(0, 32);
 
 /**
  * Perméabilité, étape 2 (décision de PA du 4/12) : classe, tâches et registre de chaque projet relié à une quête,
@@ -296,13 +296,16 @@ export async function envoyerContenus(fx: typeof fetch = fetch): Promise<{ envoy
     if (e === c.empreinte) { bilan.inchanges++; continue; }
     try {
       const commun = { projet_id: c.projet, quest_id: c.quete };
-      await appeler({ action: "class", ...commun, classe: c.classe }, undefined, fx);
-      await appeler({ action: "tasks_push", ...commun, taches: c.taches }, undefined, fx);
-      await appeler({ action: "register_push", ...commun, registre: c.registre, retires: c.retires }, undefined, fx);
-      await noterContenuCtg(c.projet, e, c.registre.map((r) => r.user_id));
+      // Contrat de guild-quest-sync (changethegame, main) : une tâche retirée est signalée par `supprime` ; une personne
+      // sortie du registre, par `niveau: null` ; la classe part avec le registre.
+      const taches = [...c.taches, ...c.taches_retirees.map((id) => ({ id, supprime: true }))];
+      await appeler({ action: "tasks_push", ...commun, taches }, undefined, fx);
+      const personnes = [...c.registre, ...c.retires.map((profil_id) => ({ profil_id, niveau: null }))];
+      await appeler({ action: "register_push", ...commun, personnes, classe: c.classe }, undefined, fx);
+      await noterContenuCtg(c.projet, e, c.registre.map((r) => r.profil_id), c.taches.map((t) => t.id));
       bilan.envoyes++;
     } catch (err) {
-      await noterContenuCtg(c.projet, e, null, err instanceof Error ? err.message : String(err)).catch(() => {});
+      await noterContenuCtg(c.projet, e, null, null, err instanceof Error ? err.message : String(err)).catch(() => {});
       bilan.erreurs++;
     }
   }
