@@ -41,7 +41,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/lieux/presenter": "Présenter son tiers-lieu pour entrer dans le réseau et sur la carte.",
   "/communaute": "La communauté apprenante des tiers-lieux : formats, programmes en cours.",
   "/tiers-a-tiers": "Les rendez-vous mensuels Tiers à Tiers et leurs articles de synthèse.",
-  "/agenda": "Les prochains rendez-vous du réseau et les inscriptions.",
+  "/agenda": "Les rendez-vous du réseau, à venir et passés (relus sur la plateforme d'événements), et les inscriptions.",
   "/ressources": "Ressources publiées par la communauté, sous licence CC BY-SA 4.0.",
   "/projets": "Les projets, missions et groupes de travail du réseau.",
   "/actualites": "Les nouvelles du réseau Trois-Tiers.",
@@ -55,7 +55,7 @@ const DESCRIPTIONS: Record<string, string> = {
 };
 
 /** Préfixes des fiches publiques (pages dynamiques) qui ont aussi une version Markdown. */
-const PREFIXES_PUBLICS = ["/tiers-a-tiers/", "/actualites/", "/projets/", "/lieux/"];
+const PREFIXES_PUBLICS = ["/tiers-a-tiers/", "/actualites/", "/projets/", "/lieux/", "/agenda/"];
 const INTERDITS = /^\/(membre|admin|connexion|deconnexion|auth|outils|space2|proposer|code|adherer\/|api)(\/|$)/;
 
 /** Une adresse a-t-elle une version Markdown ? (liste blanche : jamais l'espace membre ni l'administration) */
@@ -146,7 +146,7 @@ export function pageEnMarkdown(html: string, chemin: string): { titre: string; d
   return { titre, description, markdown: `${entete}\n\n${corps}\n` };
 }
 
-/** Le sommaire llms.txt. `dynamiques` : fiches publiques (articles, nouvelles, projets, lieux). */
+/** Le sommaire llms.txt. `dynamiques` : fiches publiques (articles, nouvelles, projets, lieux, événements). */
 export function sommaireLlms(dynamiques: { titre: string; chemin: string; description?: string; groupe: string }[]): string {
   const u = urlSite();
   const lignes = [

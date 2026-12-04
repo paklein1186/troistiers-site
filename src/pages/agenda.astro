@@ -1,45 +1,86 @@
 ---
 import Base from "../layouts/Base.astro";
 import Liste from "../components/Liste.astro";
+import CarteEvenement from "../components/CarteEvenement.astro";
 import { chargerContenu } from "../lib/contenu";
-import { dateLisible, evenementsOdoo, lienEvenementsOdoo, lienLettre } from "../lib/odoo";
+import { anneeDe, lienEvenementsOdoo, lienLettre, lireFiches, listeOdoo } from "../lib/odoo";
 const k = chargerContenu();
-// Événements et inscriptions : sur Odoo pour l'instant (décision de PA du 1er décembre 2026), relus ici.
-const evenements = await evenementsOdoo();
+// Événements et inscriptions : sur Odoo pour l'instant (décision de PA du 1er décembre 2026), relus ici (src/lib/odoo.ts).
+// « À venir » (par défaut) ou « Passés » (?quand=passes) : tout se fait côté serveur, sans JavaScript.
+const passes = Astro.url.searchParams.get("quand") === "passes";
+const [avenir, anciens] = await Promise.all([listeOdoo("a-venir"), listeOdoo("passes")]);
+// Fiches (heures de fin, lieux) : on attend un peu pour les événements à venir ; pour les passés, elles arrivent en fond.
+if (!passes) await lireFiches(avenir.evenements, 2_500);
+else void lireFiches(anciens.evenements, 0);
+const courant = passes ? anciens : avenir;
+// Relue après les fiches : les cartes profitent des heures de fin et des lieux arrivés entre-temps.
+const liste = (await listeOdoo(passes ? "passes" : "a-venir")).evenements;
+
+// Passés : groupés par année, la plus récente d'abord ; filtre par année quand il y en a plusieurs.
+const annees = [...new Set(anciens.evenements.map((e) => anneeDe(e.debut)))];
+const anneeDemandee = Astro.url.searchParams.get("annee");
+const annee = passes && anneeDemandee && annees.includes(anneeDemandee) ? anneeDemandee : null;
+const groupes = annees.filter((a) => !annee || a === annee).map((a) => ({ annee: a, evenements: liste.filter((e) => anneeDe(e.debut) === a) }));
+
 const tousOdoo = lienEvenementsOdoo();
 const lettre = lienLettre();
 ---
-<Base titre="Agenda">
+<Base titre="Agenda" description="Les rendez-vous du réseau Trois-Tiers, à venir et passés, et les inscriptions.">
   <section class="hero">
     <p class="surtitre">Agenda et actualités</p>
-    <h1>Les prochains rendez-vous</h1>
+    <h1>{passes ? "Les rendez-vous passés" : "Les prochains rendez-vous"}</h1>
+    <p class="chapo">Rencontres Tiers à Tiers, journées collectives, assemblées et webinaires du réseau. L'inscription se fait sur la plateforme d'événements de Trois-Tiers.</p>
   </section>
 
-  {evenements.length > 0 && (
-    <section class="bloc">
-      <h2>Inscriptions ouvertes</h2>
-      <div class="t3">
-        {evenements.map((e) => (
-          <article class="cellule evt">
-            <p class="surtitre">{dateLisible(e.debut)}{e.ville && ` · ${e.ville}`}</p>
-            <h3>{e.titre}</h3>
-            {e.resume && <p>{e.resume}</p>}
-            <a class="bouton" href={e.inscription} rel="noopener">S'inscrire</a>
-          </article>
-        ))}
-      </div>
-      {tousOdoo && <p class="doux">L'inscription se fait sur la plateforme d'événements de Trois-Tiers. <a href={tousOdoo} rel="noopener">Tous les événements</a></p>}
-    </section>
+  <nav class="quand" aria-label="Période">
+    <a href="/agenda" aria-current={!passes ? "page" : undefined}>À venir{avenir.evenements.length > 0 && <span class="n">{avenir.evenements.length}</span>}</a>
+    <a href="/agenda?quand=passes" aria-current={passes ? "page" : undefined}>Passés{anciens.evenements.length > 0 && <span class="n">{anciens.evenements.length}</span>}</a>
+  </nav>
+
+  {courant.ancienne && <p class="avertissement">La plateforme d'événements ne répond pas pour l'instant : voici la dernière liste connue.</p>}
+  {courant.indisponible && (
+    <p class="avertissement">La plateforme d'événements ne répond pas pour l'instant. Réessayez dans quelques minutes{tousOdoo && <>, ou consultez-la directement : <a href={tousOdoo} rel="noopener">tous les événements</a></>}.</p>
   )}
 
-  <section class="bloc">
-    <h2>Le calendrier du réseau</h2>
-    <Liste elements={k.agenda.map((a) => ({ cle: a.quand, ...a }))} />
-    <div class="rangee">
-      <a class="bouton creux" href="/proposer/evenement">Proposer un événement</a>
-      <a class="bouton creux" href="/tiers-a-tiers">Les Tiers à Tiers passés</a>
-    </div>
-  </section>
+  {!passes && (
+    <>
+      {liste.length > 0 && (
+        <section class="bloc" aria-label="Événements à venir">
+          <div class="grille-evt">{liste.map((e) => <CarteEvenement e={e} />)}</div>
+        </section>
+      )}
+      {liste.length === 0 && !courant.indisponible && (
+        <p class="bloc doux">Aucun événement n'est annoncé pour l'instant. <a href="/agenda?quand=passes">Voir les rendez-vous passés</a>.</p>
+      )}
+
+      <section class="bloc">
+        <h2>Le calendrier du réseau</h2>
+        <Liste elements={k.agenda.map((a) => ({ cle: a.quand, ...a }))} />
+        <div class="rangee">
+          <a class="bouton creux" href="/proposer/evenement">Proposer un événement</a>
+          <a class="bouton creux" href="/tiers-a-tiers">Les articles Tiers à Tiers</a>
+        </div>
+      </section>
+    </>
+  )}
+
+  {passes && (
+    <>
+      {annees.length > 1 && (
+        <nav class="annees" aria-label="Année">
+          <a href="/agenda?quand=passes" aria-current={!annee ? "page" : undefined}>Toutes</a>
+          {annees.map((a) => <a href={`/agenda?quand=passes&annee=${a}`} aria-current={annee === a ? "page" : undefined}>{a}</a>)}
+        </nav>
+      )}
+      {groupes.map((g) => (
+        <section class="bloc">
+          <h2>{g.annee} <span class="doux nb">{g.evenements.length} rendez-vous</span></h2>
+          <div class="grille-evt">{g.evenements.map((e) => <CarteEvenement e={e} passe />)}</div>
+        </section>
+      ))}
+      {liste.length === 0 && !courant.indisponible && <p class="bloc doux">Aucun événement passé n'est publié.</p>}
+    </>
+  )}
 
   <section class="bloc">
     <h2>La lettre d'information</h2>
@@ -49,6 +90,15 @@ const lettre = lienLettre();
 </Base>
 
 <style>
-  .evt { display: grid; gap: 8px; align-content: start; }
-  .evt .bouton { justify-self: start; }
+  /* Onglets segmentés (même style que les onglets de rubrique) */
+  .quand, .annees { display: flex; gap: 2px; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; margin-top: 28px; padding: 4px; background: var(--discret); border: 1px solid var(--trait); border-radius: 14px; }
+  .quand a, .annees a { flex: none; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--doux); font-weight: 500; padding: 8px 16px; border-radius: 10px; min-height: 40px; }
+  .quand a:hover, .annees a:hover { color: var(--encre); }
+  .quand a[aria-current="page"], .annees a[aria-current="page"] { color: var(--encre); background: var(--surface); box-shadow: var(--ombre); font-weight: 600; }
+  .quand .n { font-family: var(--mono); font-size: .76rem; padding: 1px 7px; border-radius: 999px; background: var(--accent-doux); color: var(--accent); }
+  .annees { margin-top: 20px; }
+  .annees a { padding: 6px 14px; min-height: 36px; font-size: .94rem; }
+  .avertissement { margin-top: 20px; }
+  .grille-evt { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  h2 .nb { font-family: var(--corps); font-size: .95rem; font-weight: 500; letter-spacing: 0; margin-left: 8px; }
 </style>

@@ -1,0 +1,89 @@
+---
+import Base from "../../layouts/Base.astro";
+import { SLUG, adresseOdoo, court, ficheOdoo, finOuDebut, lienCarte, listeOdoo, periodeLisible } from "../../lib/odoo";
+
+// Fiche d'un événement relu sur Odoo (src/lib/odoo.ts). Seuls les événements publiés dans les listes d'Odoo (à venir ou
+// passés) ont une fiche ici ; la description est réduite à un HTML sûr ; l'inscription reste sur Odoo.
+const slug = Astro.params.slug ?? "";
+if (!SLUG.test(slug)) return new Response("Événement introuvable", { status: 404 });
+const [avenir, passes] = await Promise.all([listeOdoo("a-venir", { attente: 3_000 }), listeOdoo("passes", { attente: 3_000 })]);
+const connu = [...avenir.evenements, ...passes.evenements].find((e) => e.slug === slug);
+// Odoo injoignable et aucune copie : on tente quand même la fiche (l'adresse a la forme d'un événement d'Odoo).
+if (!connu && !(avenir.indisponible && passes.indisponible)) return new Response("Événement introuvable", { status: 404 });
+const fiche = await ficheOdoo(slug, { attente: 3_500 });
+if (!connu && !fiche) return new Response("Événement introuvable", { status: 404 });
+
+const titre = fiche?.titre ?? connu!.titre;
+const debut = fiche?.debut ?? connu?.debut ?? null;
+const fin = fiche?.fin ?? connu?.fin ?? null;
+const resume = fiche?.resume ?? connu?.resume ?? null;
+const image = fiche?.image ?? connu?.image ?? null;
+const lieu = fiche?.adresse ?? connu?.ville ?? null;
+const enLigne = fiche?.enLigne ?? connu?.enLigne ?? false;
+const aVenir = debut ? finOuDebut({ debut, fin }) > Date.now() : false;
+const inscription = `${adresseOdoo()}/event/${slug}/register`;
+const ics = `${adresseOdoo()}/event/${slug.split("-").at(-1)}/ics`;
+const ouvert = aVenir && !fiche?.inscriptionsCloses;
+---
+<Base titre={titre} description={resume ?? (fiche?.texte ? court(fiche.texte, 180) : "Un rendez-vous du réseau Trois-Tiers.")}>
+  <nav class="surtitre" aria-label="Retour"><a href={aVenir ? "/agenda" : "/agenda?quand=passes"}>← Agenda{aVenir ? "" : " · rendez-vous passés"}</a></nav>
+  <div class="tete" data-no-translate lang="fr">
+    <h1>{titre}</h1>
+    {resume && <p class="lead">{resume}</p>}
+  </div>
+
+  <div class="mise">
+    <div class="principal">
+      {image && <img class="couv" src={image} alt="" width="960" height="540" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true" />}
+      {fiche?.description
+        ? <article class="texte" set:html={fiche.description} data-no-translate lang="fr" />
+        : <p class="doux">La description de cet événement n'a pas pu être lue. Elle reste disponible sur la plateforme d'événements.</p>}
+    </div>
+
+    <aside class="panneau infos">
+      {!aVenir && debut && <p><span class="pastille attente">Événement passé</span></p>}
+      {debut && (
+        <div>
+          <p class="surtitre">Quand</p>
+          <p><time datetime={debut}>{periodeLisible(debut, fin)}</time></p>
+          <p class="doux petit">Heure de Bruxelles</p>
+        </div>
+      )}
+      {lieu && (
+        <div>
+          <p class="surtitre">Où</p>
+          <p data-no-translate lang="fr">{lieu}</p>
+          {!enLigne && lieu !== "En ligne" && <p class="petit"><a href={lienCarte(lieu)} rel="noopener">Voir sur OpenStreetMap</a></p>}
+          {enLigne && <p class="doux petit">Le lien de connexion est envoyé après l'inscription.</p>}
+        </div>
+      )}
+      <div class="actions">
+        {ouvert && <a class="bouton" href={inscription} rel="noopener">S'inscrire</a>}
+        {aVenir && fiche?.inscriptionsCloses && <p class="doux">Les inscriptions sont closes.</p>}
+        {aVenir && <a class="bouton creux" href={ics} rel="noopener">Ajouter à mon agenda</a>}
+        {!aVenir && <a class="bouton creux" href={inscription} rel="noopener">Voir l'événement</a>}
+      </div>
+      <p class="doux petit">Les inscriptions se gèrent sur la plateforme d'événements de Trois-Tiers.</p>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .tete { display: grid; gap: 8px; margin-top: 8px; }
+  .mise { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); align-items: start; margin-top: 28px; }
+  @media (max-width: 860px) { .mise { grid-template-columns: minmax(0, 1fr); } .infos { order: -1; } }
+  .principal { display: grid; gap: 24px; min-width: 0; }
+  .couv[hidden] { display: none; }
+  .couv { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--rayon); background: var(--discret); }
+  .infos { position: sticky; top: 96px; gap: 16px; }
+  @media (max-width: 860px) { .infos { position: static; } }
+  .infos .surtitre { margin-bottom: 2px; }
+  .petit { font-size: .88rem; }
+  .actions { display: grid; gap: 10px; }
+  .texte { max-width: 72ch; display: grid; gap: 14px; }
+  .texte :global(h3), .texte :global(h4) { margin-top: 10px; font-family: var(--titre); }
+  .texte :global(ul), .texte :global(ol) { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+  .texte :global(blockquote) { margin: 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--terracotta); color: var(--doux); font-style: italic; }
+  .texte :global(img) { max-width: 100%; height: auto; border-radius: 12px; }
+  .texte :global(a) { overflow-wrap: anywhere; }
+</style>
