@@ -6,3 +6,5 @@ DROP FUNCTION IF EXISTS public.creer_cle_service(text);
 DROP FUNCTION IF EXISTS public.empreinte_brouillon(public.projets);
 ALTER TABLE public.projets DROP COLUMN IF EXISTS brouillon_langue_vue;
 DROP TABLE IF EXISTS public.cles_service;
+DROP FUNCTION IF EXISTS public.diagnostic_cle_service();
+DROP FUNCTION IF EXISTS public.cle_recue();

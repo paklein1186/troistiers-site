@@ -56,3 +56,8 @@ SELECT pg_temp.ok('plus rien à lire',
 UPDATE projets SET enjeux = 'Changed by someone.' WHERE id = '77777777-0000-0000-0000-000000000003';
 SELECT pg_temp.ok('un brouillon modifié est relu',
   pg_temp.anon(current_setting('t.cle'), 'SELECT jsonb_array_length(public.brouillons_a_traduire())::text'), '1');
+SELECT pg_temp.ok('clé avec « Bearer » et espaces acceptée',
+  pg_temp.anon('Bearer ' || current_setting('t.cle') || ' ', 'SELECT jsonb_array_length(public.brouillons_a_traduire())::text'), '1');
+SELECT pg_temp.ok('diagnostic sans la clé',
+  pg_temp.anon('remplace-par-le-proxy', $$SELECT (public.diagnostic_cle_service() - 'longueur_brute' - 'longueur_nettoyee')::text$$),
+  '{"recue": true, "cle_creee": true, "correspond": false, "valeur_bidon": true, "commence_par_bearer": false}');
