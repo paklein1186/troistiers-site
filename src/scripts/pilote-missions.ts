@@ -18,8 +18,18 @@ const ST_RANK = { block: 0, doing: 1, todo: 2, done: 3 };
 const MSTAT = { active: "Active", veille: "En veille", cloturee: "Clôturée" };
 const S_LBL = { t: "Tâches", m: "Missions", j: "Journal et décisions" };
 const S_LIM = { t: 12, m: 6, j: 8 };
-const VIEWS = ["tableau", "missions", "planning", "attente", "journal"];
-const LABELS = { tableau: "Tableau", missions: "Missions", planning: "Planning", attente: "Salle d’attente", journal: "Agents & journal" };
+const VIEWS = ["tableau", "planning", "hebdo", "missions", "attente", "journal"];
+const LABELS = { tableau: "Tableau", planning: "Planning", hebdo: "Hebdo", missions: "Missions", attente: "Salle d’attente", journal: "Agents & journal" };
+/* Refonte de l'artefact (1/12) : les vues sont rangées en espaces, chacun avec ses sous-onglets. Seules les vues que la
+   copie peut remplir sont reprises (ni Ma journée, ni Com, ni Opportunités, ni Admin). Chaque vue garde son adresse (#hebdo…). */
+const SPACES = [
+  { k: "equipe", n: "Journal de bord", v: ["tableau", "planning", "hebdo"] },
+  { k: "reseau", n: "Projets", v: ["missions"] },
+  { k: "coulisses", n: "Coulisses", v: ["attente", "journal"] },
+];
+const viewSpace = (v) => SPACES.find((s) => s.v.includes(v)) || SPACES[0];
+const derniereVue = {};
+const reVue = new RegExp("^#(" + VIEWS.join("|") + ")$");
 
 const S = {
   tasks: new Map(DATA.taches.map((t) => [t.id, t])),
@@ -27,11 +37,12 @@ const S = {
   absences: DATA.absences,
   journal: DATA.journal,
   proposals: DATA.propositions,
+  hpoints: DATA.hebdo || [],
   config: { members: DATA.membres, chantiers: DATA.chantiers },
 };
-const vueInitiale = (location.hash.match(/^#(tableau|missions|planning|attente|journal)$/) || [])[1];
+const vueInitiale = (location.hash.match(reVue) || [])[1];
 const U = {
-  view: vueInitiale || DATA.vue || "tableau", fResp: "all", fCh: "all", fFam: "all", group: "chantier", hideDone: false,
+  view: vueInitiale || DATA.vue || "tableau", hbOld: false, fResp: "all", fCh: "all", fFam: "all", group: "chantier", hideDone: false,
   openSubs: new Set(), mfilter: "active", mtype: "all", jFilter: "all", q: "", sOpen: false, sType: "all", sMore: {}, fiche: null, mfocus: "",
 };
 
@@ -62,7 +73,7 @@ const chName = (k) => (chantiers().find((c) => c.k === k) || {}).n || (k || "San
 const missionById = (id) => S.missions.find((m) => m.id === id);
 const missionName = (id) => { const m = missionById(id); return m ? m.name : id || "—"; };
 const curTask = (id) => S.tasks.get(id);
-const AGENTS_N = { agent: "l’agent PV", "agent-missions": "l’agent Missions", "agent-coherence": "l’agent Cohérence", "agent-element": "l’agent Element", "agent-dispos": "l’agent Disponibilités", "agent-whatsapp": "l’agent WhatsApp", "agent-newsletter": "l’agent Newsletter", "agent-hebdo": "l’agent Hebdo", "agent-relances": "l’agent Relances" };
+const AGENTS_N = { agent: "l’agent PV", "agent-pv": "l’agent PV", "agent-missions": "l’agent Missions", "agent-coherence": "l’agent Cohérence", "agent-element": "l’agent Element", "agent-dispos": "l’agent Disponibilités", "agent-whatsapp": "l’agent WhatsApp", "agent-newsletter": "l’agent Newsletter", "agent-hebdo": "l’agent Hebdo", "agent-relances": "l’agent Relances" };
 const AUTHOR = (a) => AGENTS_N[a] || (members().some((m) => m.k === a) ? mName(a) : a ? a : "une analyse depuis la page");
 const whoName = (w) => (String(w || "").startsWith("agent") ? AUTHOR(w).replace(/^l’/, "") : mName(w));
 function sortTasks(a, b) { const r = (ST_RANK[a.status] ?? 2) - (ST_RANK[b.status] ?? 2); if (r) return r; const ea = toMs(a.end) ?? 9e15, eb = toMs(b.end) ?? 9e15; if (ea !== eb) return ea - eb; return a.id.localeCompare(b.id, "fr", { numeric: true }); }
@@ -99,11 +110,20 @@ const statutPill = (t) => `<span class="stsel ro" data-s="${esc(t.status || "tod
 /* ---------- En-tête, onglets, filtres, compteurs ---------- */
 function renderStatus() {
   const pend = S.proposals.filter((p) => p.status === "pending").length;
-  $("#statusline").innerHTML = `Copie synchronisée de l’artefact, en lecture · ${S.tasks.size} tâche${S.tasks.size > 1 ? "s" : ""} · ${pend} proposition${pend > 1 ? "s" : ""} en attente${DATA.racine.synchro_le ? " · synchronisée le " + esc(fmtDT(DATA.racine.synchro_le)) : ""}`;
+  const hb = hbOpen().length;
+  $("#statusline").innerHTML = `Copie synchronisée de l’artefact, en lecture · ${S.tasks.size} tâche${S.tasks.size > 1 ? "s" : ""} · ${pend} proposition${pend > 1 ? "s" : ""} en attente${hb ? ` · ${hb} point${hb > 1 ? "s" : ""} pour l’hebdo` : ""}${DATA.racine.synchro_le ? " · synchronisée le " + esc(fmtDT(DATA.racine.synchro_le)) : ""}`;
+}
+function navBadges() {
+  const pend = S.proposals.filter((p) => p.status === "pending").length;
+  const hb = hbOpen().length;
+  return { equipe: hb, reseau: 0, coulisses: pend, v: { hebdo: hb, attente: pend } };
 }
 function renderTabs() {
-  const pend = S.proposals.filter((p) => p.status === "pending").length;
-  $("#tabs").innerHTML = VIEWS.map((v) => `<button class="tab ${U.view === v ? "on" : ""}" role="tab" aria-selected="${U.view === v}" data-act="view" data-v="${v}">${LABELS[v]}${v === "attente" && pend ? `<span class="badge">${pend}</span>` : ""}</button>`).join("");
+  const cur = viewSpace(U.view); const b = navBadges();
+  derniereVue[cur.k] = U.view;
+  const titre = { equipe: "Points pour l’hebdo", coulisses: "Propositions en attente" };
+  $("#spaces").innerHTML = SPACES.map((s) => `<button class="space ${cur.k === s.k ? "on" : ""}" role="tab" aria-selected="${cur.k === s.k}" data-act="space" data-k="${s.k}">${esc(s.n)}${b[s.k] ? `<span class="badge ${s.k === "equipe" ? "soft" : ""}" title="${esc(titre[s.k] || "")}">${b[s.k]}</span>` : ""}</button>`).join("");
+  $("#subnav").innerHTML = cur.v.length > 1 ? cur.v.map((v) => `<button class="sub-t ${U.view === v ? "on" : ""}" data-act="view" data-v="${v}">${esc(LABELS[v])}${b.v[v] ? `<span class="badge ${v === "hebdo" ? "soft" : ""}">${b.v[v]}</span>` : ""}</button>`).join("") : "";
 }
 function renderFilters() {
   const el = $("#filters");
@@ -295,23 +315,113 @@ function renderPlanning() {
     <span class="lg">Clic sur une barre : ouvre la fiche</span></div>`;
   const tmS = todayStr();
   const absList = S.absences.filter((a) => (a.end || a.start || "") >= tmS).sort((a, b) => (a.start || "").localeCompare(b.start || ""))
-    .map((a) => `<div class="absitem"><b>${esc(a.who === "col" ? "Toute l’équipe" : mName(a.who))}</b><span>${a.start === a.end ? esc(fmtD(a.start)) : esc(fmtD(a.start)) + " → " + esc(fmtD(a.end))}</span><span>${esc(a.label || "")}</span></div>`).join("");
+    .map((a) => `<div class="absitem"><b>${esc(a.who === "col" ? "Toute l’équipe" : mName(a.who))}</b><span>${a.start === a.end ? esc(fmtD(a.start)) : esc(fmtD(a.start)) + " → " + esc(fmtD(a.end))}</span><span>${esc(a.label || "")}</span>${a.source === "grille" ? '<span class="srctag" title="Synchronisée depuis la grille des prestations">grille</span>' : ""}</div>`).join("");
   $("#view-planning").innerHTML = `<div class="board"><div class="pscroll"><div class="pchart" style="width:${L + W}px"><div class="pbg" style="left:${L}px;width:${W}px">${bg}</div><div class="prows">${rows}</div></div></div></div>
     ${legend}
-    <div class="section"><h2>Absences et indisponibilités</h2><p class="hint">Reprises de l’artefact (grille des prestations et absences saisies) à chaque synchronisation.</p>
+    <div class="section"><h2>Absences et indisponibilités</h2><p class="hint">Reprises de l’artefact à chaque synchronisation. Les congés de la grille des prestations portent l’étiquette « grille » : on les modifie dans la grille ; les autres absences, dans l’artefact.</p>
       <div class="abslist">${absList || '<span class="msg">Aucune absence à venir.</span>'}</div></div>`;
+}
+
+/* ---------- Hebdo : points inscrits dans l'artefact pour la réunion du lundi (en lecture) ---------- */
+const HB_KIND = { news: { l: "News", d: "2 à 5 min · une info à partager" }, deep: { l: "Deep dive", d: "10 à 15 min · on creuse ensemble" } };
+const HB_THEMES = ["Marché public SPW", "Erasmus+", "Gouvernance 3/3", "Autres projets", "Autres infos", "Recherches de financement - Stratégie avenir 3/3 - New développements"];
+const HB_SHORT = (t) => (String(t || "").startsWith("Recherches de financement") ? "Financements & stratégie" : String(t || ""));
+const ddmm = (ds) => (reDate.test(ds || "") ? ds.slice(8, 10) + "/" + ds.slice(5, 7) : "");
+const longDate = (ds) => new Date(toMs(ds)).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+function hbOpen() { return S.hpoints.filter((p) => p.status === "open"); }
+/* Prochaine réunion hebdo : le lundi qui vient (aujourd'hui si on est lundi), comme l'artefact par défaut. */
+function nextHebdo() { const tm = todayMs(); const wd = (new Date(tm).getUTCDay() + 6) % 7; return new Date(tm + ((7 - wd) % 7) * D).toISOString().slice(0, 10); }
+function hbItem(p) {
+  const t = p.task_id ? curTask(p.task_id) : null; const m = p.mission ? missionById(p.mission) : null;
+  const k = HB_KIND[p.kind] ? p.kind : "news";
+  return `<div class="hbitem"><span class="hbtag ${k}">${esc(HB_KIND[k].l)}</span>
+    <div><div class="hbt">${esc(p.title)}</div>${p.detail ? `<div class="hbd">${esc(p.detail)}</div>` : ""}
+      <div class="hbm"><span>${esc(whoName(p.who))}${p.created_at ? " · " + esc(fmtDT(p.created_at)) : ""}</span>${p.theme ? `<span>${esc(HB_SHORT(p.theme))}</span>` : ""}${t ? `<button class="mchip" data-act="fiche" data-k="t" data-id="${esc(t.id)}" title="${esc(t.title)}">${esc(t.id)}</button>` : p.task_id ? `<span class="tid">${esc(p.task_id)}</span>` : ""}${m ? `<button class="mchip" data-act="gomission" data-mid="${esc(m.id)}">${esc(m.name)}</button>` : ""}${p.status === "odj" && p.odj && p.odj.date ? `<span class="pill ok">À l’ODJ du ${esc(ddmm(p.odj.date))}</span>` : ""}${p.reported_from ? `<span>remis après l’hebdo du ${esc(ddmm(p.reported_from))}</span>` : ""}</div></div>
+    <div class="hbx"></div></div>`;
+}
+function renderHebdo() {
+  const rank = (p) => { const i = HB_THEMES.indexOf(p.theme); return i < 0 ? 99 : i; };
+  const open = hbOpen().sort((a, b) => rank(a) - rank(b) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+  const placed = S.hpoints.filter((p) => p.status === "odj").sort((a, b) => String((b.odj && b.odj.date) || "").localeCompare(String((a.odj && a.odj.date) || "")));
+  const lastDate = placed.length && placed[0].odj ? placed[0].odj.date : "";
+  const recent = placed.filter((p) => p.odj && p.odj.date === lastDate), older = placed.filter((p) => !(p.odj && p.odj.date === lastDate));
+  const nh = nextHebdo();
+  const absent = DATA.hebdo_lu ? "" : `<p class="pill warn">Les points pour l’hebdo ne sont pas encore repris par la base du site (mise à jour à appliquer) : ils apparaîtront à la synchronisation suivante.</p>`;
+  $("#view-hebdo").innerHTML = `<div class="section">
+      <h2>Prochaine hebdo · ${esc(longDate(nh))}</h2>
+      <p class="hint">Les sujets dont l’équipe veut parler en réunion : <b>News</b> pour une info à partager, <b>Deep dive</b> pour creuser ensemble. On les inscrit dans l’artefact (bouton « À l’hebdo » sur les tâches et les missions, ou onglet Hebdo) ; l’agent Hebdo les place à l’ordre du jour chaque lundi à 8 h 43. Cette copie les montre, en lecture, à chaque synchronisation.</p>
+      ${absent}
+    </div>
+    <div class="section"><h2>À inscrire · ${open.length}</h2>${open.length ? open.map(hbItem).join("") : '<p class="msg">Aucun point en attente.</p>'}
+      ${recent.length ? `<h3 class="hbh">Placés à l’ODJ du ${esc(ddmm(lastDate))} · ${recent.length}</h3>${recent.map(hbItem).join("")}` : ""}
+      ${older.length ? `<h3 class="hbh"><button class="lk" data-act="hbold" aria-expanded="${U.hbOld}">${U.hbOld ? "Masquer" : "Afficher"} les hebdos précédentes · ${older.length}</button></h3>${U.hbOld ? older.map(hbItem).join("") : ""}` : ""}
+    </div>`;
 }
 
 /* ---------- Salle d'attente ---------- */
 const KIND_L = { create: "Nouvelle tâche", update: "Mise à jour", decision: "Décision", merge: "Fusion" };
-const propTitle = (p) => (p.task_id ? p.task_id + " · " + ((curTask(p.task_id) || {}).title || "tâche") : p.reason || KIND_L[p.kind] || "Proposition");
+/* Comme dans l'artefact : titre, tableau des changements (avant / après), vue de fusion, extrait du PV, confiance.
+   La copie est en lecture : pas de Valider / Ajuster / Rejeter ici, on tranche dans l'artefact. */
+function propTitle(p) {
+  if (p.kind === "merge") return `Fusionner ${p.drop_id || "?"} dans ${p.keep_id || "?"}`;
+  if (p.kind === "create") return (p.task && p.task.title) || p.reason || "Nouvelle tâche";
+  if (p.kind === "decision") return p.text || p.reason || "Décision";
+  if (!p.task_id) return p.reason || KIND_L[p.kind] || "Proposition";
+  const t = curTask(p.task_id); return p.task_id + " · " + (t ? t.title : "tâche introuvable");
+}
+function fmtVal(k, v) {
+  if (v === null || v === undefined || v === "") return "—";
+  if (k === "mission") return missionName(v);
+  if (k === "status") return ST[v] || v;
+  if (k === "pilot") return mName(v);
+  if (k === "contributors") return (Array.isArray(v) ? v : []).map(mName).join(", ") || "—";
+  if (k === "start" || k === "end") return fmtD(v) || v;
+  if (k === "milestone") return v ? "oui" : "non";
+  if (k === "estimate_h") return v + " h";
+  if (k === "chantier") return v + " · " + chName(v);
+  if (k === "subtasks_add") return (Array.isArray(v) ? v : []).map((x) => "+ " + x).join("\n");
+  if (k === "deps") return (Array.isArray(v) ? v : []).join(", ") || "—";
+  if (k === "subtasks") return subsOf(v).join(" · ") || "—";
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+const FIELD_LABEL = { mission: "Mission", title: "Titre", status: "Statut", start: "Début", end: "Échéance", pilot: "Pilote", contributors: "Contributeur·rices", milestone: "Jalon", estimate_h: "Durée estimée", notes_append: "Note ajoutée", notes: "Notes", subtasks_add: "Sous-tâches ajoutées", subtasks: "Sous-tâches", deps: "Dépend de", chantier: "Chantier" };
+const subsOf = (arr) => (Array.isArray(arr) ? arr : []).map((x) => String(x && typeof x === "object" ? x.t || "" : x || "").trim()).filter(Boolean);
+function diffTable(p) {
+  let rows = "";
+  if (p.kind === "create") {
+    const t = p.task || {};
+    for (const k of ["title", "mission", "chantier", "pilot", "contributors", "start", "end", "milestone", "estimate_h", "notes", "subtasks"]) if (t[k] !== undefined && t[k] !== null && t[k] !== "" && !(Array.isArray(t[k]) && !t[k].length)) rows += `<tr><td>${FIELD_LABEL[k] || esc(k)}</td><td class="new" colspan="2">${esc(k === "subtasks" ? subsOf(t[k]).map((x) => "• " + x).join("\n") : fmtVal(k, t[k]))}</td></tr>`;
+    return rows ? `<div class="diffwrap"><table class="diff"><thead><tr><th>Champ</th><th colspan="2">Valeur proposée</th></tr></thead><tbody>${rows}</tbody></table></div>` : "";
+  }
+  const cur = curTask(p.task_id) || {};
+  for (const [k, v] of Object.entries(p.patch && typeof p.patch === "object" ? p.patch : {})) {
+    const old = k === "notes_append" || k === "subtasks_add" ? "" : fmtVal(k, cur[k]);
+    rows += `<tr><td>${FIELD_LABEL[k] || esc(k)}</td><td class="old">${esc(old)}</td><td class="new">${esc(fmtVal(k, v))}</td></tr>`;
+  }
+  return rows ? `<div class="diffwrap"><table class="diff"><thead><tr><th>Champ</th><th>Avant</th><th>Après</th></tr></thead><tbody>${rows}</tbody></table></div>` : "";
+}
+function mergeSide(id, keep) {
+  const t = curTask(id);
+  if (!t) return `<div class="mside"><span class="lab">${keep ? "Garder" : "Retirer"}</span><span class="msg err">${esc(id || "?")} introuvable</span></div>`;
+  return `<div class="mside ${keep ? "keep" : ""}"><span class="lab">${keep ? "Tâche gardée" : "Tâche fusionnée puis retirée"}</span><span><button class="tid lk" data-act="fiche" data-k="t" data-id="${esc(t.id)}">${esc(t.id)}</button>${esc(t.title)}</span><span class="msg">${esc(mName(t.pilot))} · ${esc(ST[t.status] || "")} · ${esc(fmtD(t.start) || "…")} → ${esc(fmtD(t.end) || "…")}</span><span class="msg">${(t.subtasks || []).length} sous-tâche(s)${t.mission ? " · " + esc(missionName(t.mission)) : ""}</span></div>`;
+}
+function mergeView(p) {
+  const t = p.patch && p.patch.title ? `<div class="msg">Titre retenu : <b>${esc(p.patch.title)}</b></div>` : "";
+  return `<div class="merge2">${mergeSide(p.keep_id, true)}${mergeSide(p.drop_id, false)}</div>${t}`;
+}
 function propCard(p) {
+  const missing = (p.kind === "update" && p.task_id && !curTask(p.task_id)) || (p.kind === "merge" && (!curTask(p.keep_id) || !curTask(p.drop_id)));
+  const raison = p.reason && p.reason !== propTitle(p) ? p.reason : "";
   return `<div class="pcard">
     <div class="phead2"><span class="kind ${esc(p.kind)}">${esc(KIND_L[p.kind] || p.kind)}</span><span class="ptitle">${esc(propTitle(p))}</span>${p.confidence ? `<span class="conf ${esc(p.confidence)}">confiance ${esc(p.confidence)}</span>` : ""}</div>
+    ${p.kind === "decision" ? "" : p.kind === "merge" ? mergeView(p) : diffTable(p)}
     ${p.mission ? `<div class="msg">Mission : <button class="mchip" data-act="gomission" data-mid="${esc(p.mission)}">${esc(missionName(p.mission))}</button></div>` : ""}
-    ${p.reason ? `<div class="reason">${esc(p.reason)}</div>` : ""}
+    ${raison ? `<div class="reason">${esc(raison)}</div>` : ""}
+    ${p.excerpt && p.excerpt !== raison ? `<p class="excerpt">${esc(p.excerpt)}</p>` : ""}
     <div class="pmeta"><span>Proposé par ${esc(AUTHOR(p.author))}</span><span>${esc(fmtDT(p.created_at))}</span>${lienSource(p.source)}</div>
-    <div class="msg">À valider, ajuster ou rejeter dans l’artefact.</div>
+    ${missing ? `<div class="msg err">${p.kind === "merge" ? "Une des deux tâches n’existe plus dans la copie." : "La tâche visée n’existe pas (ou plus) dans la copie."}</div>` : ""}
+    <div class="pacts"><span class="pill">En attente</span><span class="msg">À trancher dans l’artefact : valider, ajuster ou rejeter.</span>${lienSur(DATA.racine.artefact) ? `<a class="linkbtn" href="${esc(DATA.racine.artefact)}#attente" target="_blank" rel="noopener">Ouvrir l’artefact</a>` : ""}</div>
   </div>`;
 }
 function renderAttente() {
@@ -323,7 +433,7 @@ function renderAttente() {
       <div style="padding:14px 16px 0"><h2>En attente de validation · ${pend.length}</h2><p class="hint">Les agents tiennent le Gantt à jour eux-mêmes et consignent chaque changement dans le journal. Ici n’arrivent que les cas réservés : suppression, fusion, changement de titre ou de chantier, réouverture d’une tâche faite, conflit. Pendant la transition, on les valide dans l’artefact.</p>${autoWeek ? `<p class="autoline"><span>${autoWeek} changement${autoWeek > 1 ? "s" : ""} appliqué${autoWeek > 1 ? "s" : ""} par les agents ces 7 derniers jours.</span><button data-act="goauto">Les voir</button></p>` : ""}</div>
       ${pend.length ? pend.map(propCard).join("") : '<p class="empty">Aucune proposition en attente.</p>'}
     </div>
-    ${done.length ? `<details class="histo"><summary>Propositions traitées récemment (${done.length})</summary>${done.map((p) => `<div class="hrow"><span class="${p.status === "accepted" ? "st-ok" : "st-no"}">${p.status === "accepted" ? "Validée" : "Rejetée"}</span><span>${esc(KIND_L[p.kind] || p.kind)} · ${esc(propTitle(p))}</span><span>par ${esc(AUTHOR(p.author))}, ${esc(fmtDT(p.created_at))}</span>${p.reason && p.task_id ? `<span>${esc(p.reason)}</span>` : ""}</div>`).join("")}</details>` : ""}`;
+    ${done.length ? `<details class="histo"><summary>Propositions traitées récemment (${done.length})</summary>${done.map((p) => `<div class="hrow"><span class="${p.status === "accepted" ? "st-ok" : "st-no"}">${p.status === "accepted" ? "Validée" : "Rejetée"}</span><span>${esc(KIND_L[p.kind] || p.kind)} · ${esc(propTitle(p))}</span><span>par ${esc(p.decided_by ? mName(p.decided_by) : AUTHOR(p.author))}, ${esc(fmtDT(p.decided_at || p.created_at))}</span>${p.reason_reject ? `<span>motif : ${esc(p.reason_reject)}</span>` : ""}${p.result_task ? `<span>→ ${esc(p.result_task)}</span>` : ""}</div>`).join("")}</details>` : ""}`;
 }
 
 /* ---------- Agents & journal ---------- */
@@ -357,7 +467,17 @@ function renderJournal() {
   const typeL = { hebdo: "hebdo", auto: "agent", agent: "lancement", modif: "modif", creation: "création", validation: "validation", rejet: "rejet", decision: "décision", suppression: "suppression", absence: "absence", fusion: "fusion", mission: "mission" };
   $("#view-journal").innerHTML = `${syncBlock()}
     <div class="filters" style="margin-top:16px"><div class="fgroup">${types.map(([k, l]) => `<button class="fchip ${U.jFilter === k ? "on" : ""}" data-act="jf" data-k="${k}">${l}</button>`).join("")}</div></div>
-    <div class="board">${list.length ? list.map((j) => `<div class="jrow"><span class="jdate">${esc(fmtDT(j.ts))}</span><span class="jwho">${esc(whoName(j.who))}</span><span class="jtype ${esc(j.type)}">${esc(typeL[j.type] || j.type)}</span><span class="jsum">${j.task_id && curTask(j.task_id) ? `<button class="tid lk" data-act="fiche" data-k="t" data-id="${esc(j.task_id)}">${esc(j.task_id)}</button>` : j.task_id ? `<span class="tid">${esc(j.task_id)}</span>` : ""}${esc(j.summary)}${j.source && lienSur(j.source.url) ? ` · <a href="${esc(j.source.url)}" target="_blank" rel="noopener">${esc(j.source.label || "source")}</a>` : ""}</span></div>`).join("") : '<p class="empty">Le journal est vide pour ce filtre.</p>'}</div>`;
+    <div class="board">${list.length ? list.map((j) => `<div class="jrow"><span class="jdate">${esc(fmtDT(j.ts))}</span><span class="jwho">${esc(whoName(j.who))}</span><span class="jtype ${esc(j.type)}">${esc(typeL[j.type] || j.type)}</span><span class="jsum">${j.task_id && curTask(j.task_id) ? `<button class="tid lk" data-act="fiche" data-k="t" data-id="${esc(j.task_id)}">${esc(j.task_id)}</button>` : j.task_id ? `<span class="tid">${esc(j.task_id)}</span>` : ""}${esc(j.summary)}${j.source && lienSur(j.source.url) ? ` · <a href="${esc(j.source.url)}" target="_blank" rel="noopener">${esc(j.source.label || "source")}</a>` : ""}${j.undone_at ? `<span class="jdone">annulé le ${esc(fmtDT(j.undone_at))}</span>` : ""}${avantApres(j)}</span></div>`).join("") : '<p class="empty">Le journal est vide pour ce filtre.</p>'}</div>`;
+}
+/* Avant / après d'un changement consigné (changements appliqués par les agents, modifications à la main). */
+function avantApres(j) {
+  const av = j.before && typeof j.before === "object" && !Array.isArray(j.before) ? j.before : null;
+  const ap = j.after && typeof j.after === "object" && !Array.isArray(j.after) ? j.after : null;
+  if (!av && !ap) return "";
+  const cles = [...new Set([...Object.keys(av || {}), ...Object.keys(ap || {})])].filter((k) => !["updated_at", "updated_by", "maj_le", "maj_par"].includes(k));
+  if (!cles.length) return "";
+  const court = (x) => (x.length > 160 ? x.slice(0, 159) + "…" : x);
+  return `<span class="jdiff">${cles.slice(0, 8).map((k) => `<span class="jd"><b>${esc(FIELD_LABEL[k] || k)}</b> <s>${esc(court(fmtVal(k, av ? av[k] : null)))}</s> → <i>${esc(court(fmtVal(k, ap ? ap[k] : null)))}</i></span>`).join("")}</span>`;
 }
 
 /* ---------- Recherche ---------- */
@@ -453,12 +573,12 @@ function ficheTask(t) {
     ${m ? `<div class="cxlab">Mission</div><div class="flinked"><div class="cxrow"><button class="mchip" data-act="gomission" data-mid="${esc(m.id)}">${esc(m.name)}</button>${m.lieu ? `<span>${esc(m.lieu)}</span>` : ""}${m.referent ? `<span>référent·e ${esc(mName(m.referent))}</span>` : ""}</div>${(m.next_actions || []).length ? `<ul class="cxsubs">${m.next_actions.slice(0, 4).map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>` : ""}
     <div class="cxlab">Sous-tâches · ${nd}/${subs.length}</div>
     <div class="sublist">${subs.map((s, i) => `<div class="subitem ${s.d ? "done" : ""}"><input type="checkbox" id="fsub-${esc(t.id)}-${i}" ${s.d ? "checked" : ""} disabled aria-label="${esc(s.t)}"><span>${esc(s.t)}</span></div>`).join("") || '<span class="msg">Aucune sous-tâche.</span>'}</div>
-    ${t.notes ? `<div class="cxlab">Notes</div><div class="md fnotes">${mdLite(t.notes)}</div>` : ""}
+    ${Array.isArray(t.notes_liste) && t.notes_liste.length ? `<div class="cxlab">Notes · ${t.notes_liste.length}</div><ul class="fnliste">${t.notes_liste.map((n) => `<li><span class="jdate">${reDate.test(String(n.maj_le || "").slice(0, 10)) ? esc(fmtD(String(n.maj_le).slice(0, 10))) : ""}</span><span>${esc(n.texte)}</span></li>`).join("")}</ul>` : t.notes ? `<div class="cxlab">Notes</div><div class="md fnotes">${mdLite(t.notes)}</div>` : ""}
     ${(t.deps || []).length || rdeps.length ? `<div class="cxlab">Liens entre tâches</div><div class="cxrow">${(t.deps || []).length ? `<span>Dépend de</span>${t.deps.map(depBtn).join("")}` : ""}${rdeps.length ? `<span>Bloque</span>${rdeps.map((x) => depBtn(x.id)).join("")}` : ""}</div>` : ""}
     ${t.source && (t.source.url || t.source.label) ? `<div class="cxlab">Source</div><div class="cxrow">${lienSource(t.source, "Ouvrir la source")}</div>` : ""}
     ${hist.length ? `<div class="cxlab">Historique · ${hist.length} dernière${hist.length > 1 ? "s" : ""} entrée${hist.length > 1 ? "s" : ""}</div><div class="fhist">${hist.map((j) => `<div class="fhrow"><span class="jdate">${esc(fmtDT(j.ts))}</span><span class="jwho">${esc(whoName(j.who))}</span><span class="jsum">${esc(j.summary)}${j.source && lienSur(j.source.url) ? ` · <a href="${esc(j.source.url)}" target="_blank" rel="noopener">${esc(j.source.label || "source")}</a>` : ""}</span></div>`).join("")}</div>` : ""}`;
   const head = `<div class="fhead"><div class="fhl"><p class="eyebrow">${esc(t.chantier || "—")} · ${esc(chName(t.chantier))}</p><h2 id="fiche-t"><span class="tid">${esc(t.id)}</span>${esc(t.title || "Sans titre")}</h2></div><button class="fclose" data-act="ficheclose" aria-label="Fermer la fiche">×</button></div>`;
-  const foot = `<span class="msg">Copie en lecture : on modifie cette tâche dans l’artefact.</span>`;
+  const foot = `<span class="msg">${t.updated_by ? `Dernière modification dans l’artefact par ${esc(whoName(t.updated_by))}. ` : ""}Copie en lecture : on modifie cette tâche dans l’artefact.</span>`;
   return { head, body, foot };
 }
 function renderFiche() {
@@ -478,6 +598,7 @@ function renderAll() {
   if (U.view === "tableau") renderTableau();
   else if (U.view === "missions") renderMissions();
   else if (U.view === "planning") renderPlanning();
+  else if (U.view === "hebdo") renderHebdo();
   else if (U.view === "attente") renderAttente();
   else renderJournal();
   renderSearch(); renderFiche();
@@ -490,6 +611,8 @@ document.addEventListener("click", (ev) => {
   const a = el.dataset.act;
   const row = el.closest(".trow") as HTMLElement;
   if (a === "view") allerA(el.dataset.v);
+  else if (a === "space") { const s = SPACES.find((x) => x.k === el.dataset.k); if (s) allerA(derniereVue[s.k] || s.v[0]); }
+  else if (a === "hbold") { U.hbOld = !U.hbOld; renderHebdo(); }
   else if (a === "fresp") { U.fResp = el.dataset.k; renderAll(); }
   else if (a === "group") { U.group = el.dataset.k; renderAll(); }
   else if (a === "subs" && row) { const id = row.dataset.id; U.openSubs.has(id) ? U.openSubs.delete(id) : U.openSubs.add(id); renderTableau(); }
@@ -525,5 +648,7 @@ document.addEventListener("keydown", (ev) => {
 const h = location.hash;
 if (h.startsWith("#tache-")) U.fiche = { k: "t", id: decodeURIComponent(h.slice(7)) };
 else if (h.startsWith("#mission-")) { U.view = "missions"; U.mfilter = "all"; U.mfocus = decodeURIComponent(h.slice(9)); }
+// Retour arrière du navigateur ou lien vers une vue (#hebdo, #attente…).
+window.addEventListener("hashchange", () => { const v = (location.hash.match(reVue) || [])[1]; if (v && v !== U.view) { U.view = v; renderAll(); } });
 renderAll();
 export {};

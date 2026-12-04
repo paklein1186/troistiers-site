@@ -1,0 +1,54 @@
+---
+// Carte d'un événement relu sur Odoo (src/lib/odoo.ts) : couverture, bloc de date, heures, lieu, résumé, action.
+import { blocDate, dateCourte, heuresLisibles, type EvenementOdoo } from "../lib/odoo";
+interface Props { e: EvenementOdoo; passe?: boolean }
+const { e, passe = false } = Astro.props;
+const d = blocDate(e.debut, e.fin);
+const fiche = `/agenda/${e.slug}`;
+---
+<article class="evt" data-no-translate lang="fr">
+  <a class="couv" href={fiche} tabindex="-1" aria-hidden="true">
+    {e.image
+      ? <img src={e.image} alt="" width="640" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true" />
+      : <span class="sans-image"></span>}
+  </a>
+  <div class="date" aria-hidden="true">
+    <span class="j">{d.jour}{d.jourFin && `–${d.jourFin}`}</span>
+    <span class="m">{d.mois}{d.moisFin && `–${d.moisFin}`}</span>
+  </div>
+  <div class="corps">
+    <p class="meta">
+      <time datetime={e.debut}>{dateCourte(e.debut)} · {heuresLisibles(e.debut, e.fin)}</time>
+      {e.ville && <span> · {e.ville}</span>}
+    </p>
+    <h3><a href={fiche}>{e.titre}</a></h3>
+    {e.resume && <p class="resume">{e.resume}</p>}
+    {e.etiquettes.length > 0 && <p class="tags">{e.etiquettes.map((t) => <span class="pastille">{t}</span>)}</p>}
+    <div class="actions">
+      {passe
+        ? <a class="bouton creux" href={e.inscription} rel="noopener">Voir l'événement</a>
+        : <a class="bouton" href={e.inscription} rel="noopener">S'inscrire</a>}
+      <a class="detail" href={fiche}>Détails →</a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .evt { position: relative; display: grid; grid-template-rows: auto 1fr; min-width: 0; background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: var(--ombre); overflow: hidden; transition: box-shadow .2s, transform .2s; }
+  .evt:hover { box-shadow: var(--ombre-survol); transform: translateY(-2px); }
+  .couv { display: block; aspect-ratio: 16 / 9; background: var(--degrade), var(--discret); }
+  .couv img, .sans-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .sans-image { background: var(--degrade); }
+  .couv img[hidden] { display: none; }
+  .date { position: absolute; top: 12px; left: 12px; display: grid; justify-items: center; min-width: 54px; padding: 6px 8px; border-radius: 12px; background: var(--surface); color: var(--encre); box-shadow: var(--ombre); line-height: 1.05; }
+  .date .j { font-family: var(--titre); font-weight: 700; font-size: 1.35rem; }
+  .date .m { font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .corps { display: grid; gap: 8px; align-content: start; padding: 16px 18px 18px; min-width: 0; }
+  .meta { font-size: .86rem; color: var(--doux); font-variant-numeric: tabular-nums; }
+  h3 a { color: var(--encre); text-decoration: none; }
+  h3 a:hover { color: var(--accent); }
+  .resume { font-size: .95rem; color: var(--doux); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
+  .detail { font-size: .92rem; font-weight: 600; }
+</style>

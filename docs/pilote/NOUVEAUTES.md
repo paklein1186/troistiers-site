@@ -14,6 +14,18 @@ Un test vérifie que chaque paquet a son interrupteur dans `communaute.yaml`, et
 
 ---
 
+### `affichage-copie`
+- **Type** : socle
+- **Contrat** : 1.1
+- **Date** : 2026-12-04
+- **Description** : rattrapage de l'affichage de la copie du site sur la refonte de l'artefact du 1/12 (option A de
+  PA), sans aucun geste d'écriture (gel du 27/11) : navigation par espaces (Journal de bord, Projets, Coulisses) et
+  sous-onglets ; vue Hebdo en lecture (`hebdo_points`) ; carte complète des propositions dans la salle d'attente
+  (tableau des changements, vue de fusion, extrait du PV, confiance), sans Valider / Ajuster / Rejeter ; avant / après
+  dans le journal ; étiquette « grille » sur les absences ; notes datées (`notes_liste`) et « modifiée par » sur la fiche.
+- **Migration** : `20261208120000_pilote_affichage.sql`
+- **Par défaut pour les autres communautés** : actif (affichage seulement)
+
 ### `communications`
 - **Type** : paquet
 - **Contrat** : 1.2

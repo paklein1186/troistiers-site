@@ -61,9 +61,25 @@
 .p33 .mechip.on{color:#fff;border-color:transparent;background:var(--c)}
 .p33 .nudge{font-size:12px;color:var(--accent);font-weight:600}
 .p33 .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
-.p33 .tabs{display:inline-flex;flex-wrap:wrap;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
-.p33 .tab{border:0;background:transparent;font-size:13.5px;font-weight:600;color:var(--ink-soft);padding:7px 14px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
-.p33 .tab.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+/* Refonte de l'artefact (1/12) : espaces et sous-onglets. */
+.p33 .spaces{display:flex;gap:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:3px;flex:none}
+.p33 .space{border:0;background:transparent;font-size:14px;font-weight:700;color:var(--ink-soft);padding:7px 14px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.p33 .space:hover{color:var(--ink)}
+.p33 .space.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
+.p33 .subnav{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:12px 0 0}
+.p33 .subnav:empty{display:none}
+.p33 .sub-t{border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:600;color:var(--ink-soft);padding:5px 12px;border-radius:999px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.p33 .sub-t:hover{border-color:var(--ink-faint);color:var(--ink)}
+.p33 .sub-t.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.p33 .sub-t .badge{min-width:17px;height:17px;font-size:10.5px}
+@media (max-width:760px){.p33 .spaces{flex-wrap:wrap;max-width:100%}.p33 .space{padding:6px 10px;font-size:13px}}
+/* Journal : avant / après ; fiche : notes datées (copie en lecture). */
+.p33 .jdiff{display:flex;flex-direction:column;gap:2px;margin-top:4px;font-size:12px;color:var(--ink-soft)}
+.p33 .jd b{font-weight:700;color:var(--ink-faint);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.p33 .jd s{color:var(--ink-faint);text-decoration-color:var(--line)}
+.p33 .jd i{font-style:normal;font-weight:600;color:var(--ink)}
+.p33 .fnliste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.p33 .fnliste li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:baseline;overflow-wrap:anywhere}
 .p33 .badge{min-width:19px;height:19px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;font-variant-numeric:tabular-nums}
 .p33 .filters{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
 .p33 .fgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

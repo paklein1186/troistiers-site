@@ -16,12 +16,13 @@ import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import { etatSynchroPilote, synchroniserDepuisFichier } from "../../../lib/synchro-pilote";
 import {
-  baseConfiguree, historiquePilote, importerPiloteMissions, SOURCE_PILOTE, tableauPilote,
-  type BilanImport, type EntreeHistorique, type TableauPilote,
+  affichagePilote, baseConfiguree, historiquePilote, importerPiloteMissions, SOURCE_PILOTE, tableauPilote,
+  type AffichagePilote, type BilanImport, type EntreeHistorique, type TableauPilote,
 } from "../../../lib/base";
 
-// Le Pilote 3/3 sur troistiers.space, avec le design et les onglets de l'artefact (Tableau, Missions, Planning,
-// Salle d'attente, Agents & journal, recherche, fiches). Données : la copie synchronisée de la base Trois-Tiers,
+// Le Pilote 3/3 sur troistiers.space, avec le design et la navigation de l'artefact (refonte du 1/12 : espaces
+// Journal de bord, Projets, Coulisses ; vues Tableau, Planning, Hebdo, Missions, Salle d'attente, Agents & journal ;
+// recherche, fiches). Données : la copie synchronisée de la base Trois-Tiers,
 // en lecture seule pendant la transition (on modifie dans l'artefact, puis « Synchroniser »). Réservé à l'équipe.
 const u = Astro.locals.utilisateur;
 const source = Astro.params.source ?? "";
@@ -70,6 +71,7 @@ if (envoi) {
 
 let tableau: TableauPilote | null = null;
 let historique: EntreeHistorique[] = [];
+let complements: AffichagePilote | null = null;
 let erreur = "";
 try {
   tableau = await tableauPilote(source, acteur);
@@ -77,6 +79,12 @@ try {
 } catch (e) {
   console.error("Pilote (tableau) :", e);
   erreur = "Le Pilote n'a pas pu être chargé. Réessayez dans un instant.";
+}
+// Compléments d'affichage (points pour l'hebdo, notes datées, origine des absences) : facultatifs, la page
+// s'affiche sans eux tant que la migration 20261208120000_pilote_affichage.sql n'est pas appliquée.
+if (tableau) {
+  try { complements = await affichagePilote(source, acteur); }
+  catch (e) { console.warn("Pilote (compléments d'affichage) :", (e as Error)?.message ?? e); }
 }
 
 // Première synchronisation : le Pilote n'existe pas encore dans la base ; la page propose le dépôt de l'export.
@@ -100,11 +108,13 @@ if (tableau) {
       mission: t.mission ? codeMission.get(t.projet_id) ?? null : null,
       start: t.debut, end: t.echeance, milestone: t.jalon, deps: t.dependances ?? [], estimate_h: t.estimation_h ?? null,
       notes: t.notes ?? "", source: t.source ?? null, subtasks: t.sous_taches.map((s) => ({ t: s.texte, d: s.fait })),
+      notes_liste: complements?.taches[t.ref ?? ""]?.notes_liste ?? null, updated_by: complements?.taches[t.ref ?? ""]?.maj_par ?? null,
       famille: t.famille ?? null, famille_choisie: !!t.famille_choisie,
     };
   });
   const absences = tableau.taches.filter((t) => t.absence).map((t) => ({
     id: t.ref ?? t.id, who: t.porteur ?? t.responsables_alias[0] ?? null, start: t.debut, end: t.echeance, label: t.titre,
+    source: complements?.absences[(t.ref ?? "").replace(/^abs:/, "")]?.origine ?? null,
   }));
   const missions = tableau.missions.map((m) => ({
     id: codeMission.get(m.id), name: m.titre, type: m.fiche.type ?? "autre", statut: m.fiche.statut ?? "active",
@@ -113,12 +123,24 @@ if (tableau) {
     sources: m.fiche.sources ?? [], last_activity: m.fiche.derniere_activite ?? null,
     famille: m.famille ?? null, famille_choisie: !!m.famille_choisie,
   }));
+  const d = (h: EntreeHistorique) => (h.details ?? {}) as Record<string, any>;
   const journal = historique.filter((h) => h.genre === "journal").map((h) => ({
     id: h.ref, ts: h.quand, who: h.qui, type: h.type, summary: h.resume ?? "", task_id: h.tache, source: h.source ?? null,
+    op: d(h).op ?? null, before: d(h).avant ?? null, after: d(h).apres ?? null, undone_at: d(h).annule_le ?? null,
   }));
+  // Propositions des agents, au format de l'artefact (tableau des changements, vue de fusion, extrait du PV, confiance).
   const propositions = historique.filter((h) => h.genre === "proposition").map((h) => ({
     id: h.ref, kind: h.type, status: h.statut ?? "accepted", author: h.qui, created_at: h.quand, reason: h.resume ?? "",
     task_id: h.tache, mission: codeMission.get(h.projet_id) ?? null, source: h.source ?? null,
+    confidence: d(h).confiance ?? null, excerpt: d(h).extrait ?? null, patch: d(h).modification ?? null,
+    keep_id: d(h).garder ?? null, drop_id: d(h).retirer ?? null, task: d(h).tache_proposee ?? null, text: d(h).texte ?? null,
+    reason_reject: d(h).motif_rejet ?? null, decided_by: d(h).decide_par ?? null, decided_at: d(h).decide_le ?? null,
+    result_task: d(h).tache_resultat ?? null,
+  }));
+  const hebdo = (complements?.hebdo ?? []).map((p) => ({
+    id: p.id, kind: p.kind, title: p.titre, detail: p.detail ?? "", theme: p.theme ?? null, task_id: p.tache ?? null,
+    mission: p.mission ?? null, who: p.qui ?? null, status: p.statut, meeting: p.reunion ?? null,
+    odj: p.odj ? { date: p.odj } : null, reported_from: p.remis_depuis ?? null, created_at: p.cree_le ?? p.maj_le ?? null,
   }));
   const conges = parse(readFileSync(resolve(process.cwd(), "data/conges.yaml"), "utf8"));
   const periodes = (z: string, l?: { nom: string; debut: string; fin: string }[]) =>
@@ -129,7 +151,7 @@ if (tableau) {
     import: envoi ? { bilan, message } : null,
     auto: tableau.peut_importer ? etatSynchroPilote() : null,
     membres, chantiers: tableau.chantiers.map((c) => ({ k: c.code ?? c.nom, n: c.nom })),
-    taches, absences, missions, journal, propositions,
+    taches, absences, missions, journal, propositions, hebdo, hebdo_lu: !!complements,
     conges: [...periodes("be", conges?.belgique?.periodes), ...periodes("fr", conges?.france?.periodes)],
   }).replace(/</g, "\\u003c");
 }
@@ -150,19 +172,21 @@ const titre = tableau?.racine.titre ?? (source === "pilote-33" ? "Pilote 3/3" : 
       {tableau ? (
         <>
           <div class="toolbar">
-            <div class="tabs" id="tabs" role="tablist"></div>
+            <nav class="spaces" id="spaces" role="tablist" aria-label="Espaces du Pilote"></nav>
             <div class="search" role="search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5" stroke-linecap="round"/></svg><input type="search" id="q" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Rechercher : tâche, mission, note, décision, ID…" aria-label="Rechercher dans le Pilote" aria-controls="search-results" /><kbd>/</kbd></div>
           </div>
+          <div class="subnav" id="subnav" aria-label="Vues de l’espace"></div>
           <div id="search-results" hidden></div>
           <div class="filters" id="filters"></div>
           <div class="summary" id="summary"></div>
           <div id="view-tableau"></div>
           <div id="view-missions" hidden></div>
           <div id="view-planning" hidden></div>
+          <div id="view-hebdo" hidden></div>
           <div id="view-attente" hidden></div>
           <div id="view-journal" hidden></div>
           <div id="fiche"></div>
-          <p class="foot">Copie synchronisée de l'artefact Pilote : missions, tâches, absences, journal et propositions des agents. Les modifications, validations et analyses de PV se font encore dans l'artefact ; « Synchroniser » (onglet Agents &amp; journal) met cette copie à jour. Ce que l'équipe fait sur le site part à l'artefact par le <a href={`/membre/pilotes/${source}/retours`}>journal des retours</a> (coordination).</p>
+          <p class="foot">Copie synchronisée de l'artefact Pilote : missions, tâches, absences, points pour l'hebdo, journal et propositions des agents. Les modifications, validations et analyses de PV se font encore dans l'artefact ; « Synchroniser » (onglet Agents &amp; journal) met cette copie à jour. Ce que l'équipe fait sur le site part à l'artefact par le <a href={`/membre/pilotes/${source}/retours`}>journal des retours</a> (coordination).</p>
         </>
       ) : premiereFois && (
         <div class="section" style="margin-top:22px">
