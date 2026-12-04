@@ -218,3 +218,48 @@ pilote:
   fonctions:
     communications: true   # actualités du Pilote : accueil, rubrique Actualités (public / adhérents)
     opportunites: true     # appels à projets et événements externes ouverts : adhérents
+
+# Classes de quêtes (décision de PA du 4/12, perméabilité Pilote ↔ base ↔ ChangeTheGame ;
+# fiche https://claude.ai/artifact/QeYwiZKRp7Btcaacvabwr6, « Mise à jour du 4/12 »). Réglage de la guilde : une autre
+# communauté déclare les siennes. La base en garde une copie (table classes_quete, migration 20261204100000) ;
+# un test vérifie que les deux disent la même chose.
+#   sensibilite : sensibilité par défaut d'un projet de cette classe (transparent | semi_sensible | sensible)
+#   visibilite_ctg : qui voit la quête sur ChangeTheGame (publique | membres | equipe) ; « membres » = face filtrée par niveau
+#   quete_longue : quête au long cours (groupe de travail), pas une sous-guilde
+quetes:
+  classes:
+    mission:        { libelle: Missions en cours,     sensibilite: semi_sensible, visibilite_ctg: membres, quete_longue: false, ordre: 1 }
+    structurant:    { libelle: Projet structurant,    sensibilite: semi_sensible, visibilite_ctg: membres, quete_longue: false, ordre: 2 }
+    groupe_travail: { libelle: Groupe de travail,     sensibilite: transparent,   visibilite_ctg: publique, quete_longue: true,  ordre: 3 }
+    socle:          { libelle: Opérationnel du socle, sensibilite: sensible,      visibilite_ctg: equipe,   quete_longue: false, ordre: 4 }
+  # Classe d'un projet qui n'en a pas reçu : famille du Pilote, puis chantier, puis nature. « aucune » = pas une quête
+  # (les pistes ne deviennent des quêtes qu'une fois retenues par la coordination).
+  correspondances:
+    familles:
+      coordination-spw: mission
+      socle-strategie: socle
+      socle-admin: socle
+      socle-finances: socle
+      socle-animation: socle
+      socle-instruments: structurant
+      gt-sdc: groupe_travail
+      gt-amo: groupe_travail
+      gt-europe: groupe_travail
+      gt-maison-retraite: groupe_travail
+      gt-territoires: groupe_travail
+      gt-recherche: groupe_travail
+      gt-pistes: aucune
+    chantiers:
+      SPW: mission
+      EPLUS: structurant
+      INSTR: structurant
+      FIN: socle            # « une partie de FIN » est structurante : la coordination règle ces projets-là un par un
+      GOUV: socle
+      COM: socle
+      PROJ: aucune
+    natures:
+      mission: mission
+      projet: structurant
+      groupe_travail: groupe_travail
+      opportunite: aucune
+      idee: aucune

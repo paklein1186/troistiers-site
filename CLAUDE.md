@@ -393,6 +393,31 @@ recopié en badges (`lecteur_quete` N3, `membre_equipe`, `referent_mission`), bo
 Prévu au départ après le vote du 7 décembre :
 publication automatique, commentaires synchronisés, besoins dans les deux sens, tâches partagées, personnes sur la quête.
 
+## Perméabilité Pilote ↔ base ↔ ChangeTheGame (décision de PA du 4/12)
+
+Prolonge le palier 1 projets ↔ quêtes (fiche https://claude.ai/artifact/QeYwiZKRp7Btcaacvabwr6, « Mise à jour du 4/12 »).
+La base reste maîtresse des projets, de leur registre et des tâches ; en cas de conflit, la base l'emporte.
+- **Quatre classes de quêtes**, déclarées dans `communaute.yaml` › `quetes` (jamais en dur) : missions en cours
+  (semi-sensible), projet structurant (semi-sensible), groupe de travail (quête longue, souvent transparente), opérationnel
+  du socle (réservé à l'équipe). Correspondance avec les familles du Pilote, les chantiers et les natures ; les pistes ne
+  deviennent des quêtes qu'une fois retenues (`aucune`). La coordination peut régler la classe d'un projet à la main.
+- Les quêtes semi-sensibles vont sur CTG, filtrées par niveau (suivi = N2 : face autorisée seulement).
+- **Toutes les tâches vont sur CTG** : `interne` = équipe (N4) seulement ; `ouverte` = membres qui ont accès à la quête,
+  qui peuvent la prendre. CTG renvoie tâches prises ou cochées et heures déclarées (`provenance: ctg`).
+- Discussions, réunions, décisions et votes vivent sur CTG ; le site en montre un résumé hebdomadaire par quête (agent,
+  filtré par niveau).
+- Étapes (une branche et une PR chacune) : **1 base** (branche `permeabilite/1-base`, migration
+  `20261204100000_permeabilite_a1_base.sql` : `classes_quete`, `projets.classe` + `classe_projet()`, `taches.visibilite`
+  tenue d'accord avec `ouverte_contribution`, registre `projet_registre` + `registre_projet()` qui y ajoute les badges du
+  projet et la lecture des anciens, `projet_entites` (lieu concerné, partenaire, financeur, commanditaire ; GUILD, COMPANY ou
+  sans fiche), `heures_taches` ; tests `supabase/tests/permeabilite.sql`, cohérence yaml ↔ base `tests/classes-quete.test.ts`) ;
+  2 envoi vers CTG (réutilise `ctg_quete_id` et l'anti-doublon ; tâches, registre ; jamais au-delà du plafond de l'étape ;
+  **prérequis : changethegame #15 et #16 en production, sinon seulement les quêtes transparentes**) ; 3 retours depuis CTG
+  (vers la base puis le journal des retours du Pilote) ; 4 site (filtre par classe, résumé hebdomadaire et lien vers la
+  quête, « je prends » vers CTG, fil « Mes quêtes » sur `/membre`).
+- Pilote du site toujours gelé (option D) : ces ajouts servent la diffusion. Point avec PA à la fin de l'étape 1 et avant
+  le premier envoi réel vers CTG.
+
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
 CTG passe à des catégories cumulables : plusieurs rôles et plusieurs formules par personne, un niveau par rôle ou
