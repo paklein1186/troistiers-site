@@ -1339,3 +1339,29 @@ Adhérer sur ChangeTheGame: Join on ChangeTheGame
 Payer des sièges sur ChangeTheGame: Pay for seats on ChangeTheGame
 "Sur ChangeTheGame, vous vous connectez (ou vous créez un compte), vous choisissez de payer pour vous seul·e ou au nom d'une entité, combien de sièges, et si l'adhésion se renouvelle d'elle-même. Le paiement passe par Stripe, sur le compte de Trois-Tiers. Vous revenez ensuite ici.": "On ChangeTheGame, you sign in (or create an account), choose whether to pay for yourself or on behalf of an organisation, how many seats, and whether your membership renews automatically. Payment goes through Stripe, to Trois-Tiers' account. You then come back here."
 "Adhérer à Trois-Tiers : une seule adhésion par personne et par an, ou des sièges payés par votre organisation.": "Join Trois-Tiers: one membership per person per year, or seats paid for by your organisation."
+
+# Tarif solidaire, emplois de l'observatoire (4/12)
+'Tarif solidaire': 'Solidarity rate'
+'Le montant ne devrait pas être un obstacle : contactez-nous si vous désirez un tarif solidaire. Nous vous envoyons un code solidaire, à saisir au moment du paiement sur ChangeTheGame.': 'The amount should not be an obstacle: contact us if you would like a solidarity rate. We will send you a solidarity code to enter when you pay on ChangeTheGame.'
+'écrire à la guilde sur ChangeTheGame': 'write to the guild on ChangeTheGame'
+'Je n''ai pas les moyens de payer 100 €. Que faire ?': 'I cannot afford €100. What can I do?'
+'Écrivez-nous (hello@troistiers.space ou la messagerie de la guilde sur ChangeTheGame) : nous vous envoyons un code solidaire, qui réduit le montant au moment du paiement sur ChangeTheGame.': 'Write to us (hello@troistiers.space or the guild''s messaging on ChangeTheGame): we will send you a solidarity code that reduces the amount when you pay on ChangeTheGame.'
+'Cotisation exonérée de TVA.': 'Membership fee exempt from VAT.'
+'Les emplois dans les lieux': 'Jobs in the places'
+'Taille de l''équipe de gestion': 'Size of the management team'
+'Nombre de lieux par tranche d''équivalents temps plein (ETP).': 'Number of places per band of full-time equivalents (FTE).'
+'ETP de gestion par catégorie de lieu': 'Management FTEs by type of place'
+'Catégories comptant au moins 3 lieux qui ont répondu ; un lieu peut avoir plusieurs catégories.': 'Categories with at least 3 places that answered; a place can have several categories.'
+'Métiers exercés dans les équipes': 'Roles within the teams'
+'Nombre de lieux qui citent chaque métier.': 'Number of places that mention each role.'
+'ETP : équivalent temps plein. Chiffres déclarés par les lieux dans leur entretien Space2, donc sous-estimés : tous les lieux n''ont pas répondu.': 'FTE: full-time equivalent. Figures reported by the places in their Space2 interview, so underestimated: not every place has answered.'
+'Moins de 1 ETP': 'Less than 1 FTE'
+'1 à moins de 3 ETP': '1 to less than 3 FTE'
+'3 à moins de 10 ETP': '3 to less than 10 FTE'
+'10 ETP et plus': '10 FTE or more'
+'Accueil / conciergerie': 'Reception / concierge'
+'Facilitation / animation': 'Facilitation / hosting'
+'Fabmanager / atelier': 'Fab manager / workshop'
+'Entretien / maintenance': 'Upkeep / maintenance'
+'Médiation': 'Mediation'
+'Comptabilité / administratif': 'Accounting / administration'
