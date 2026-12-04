@@ -81,11 +81,11 @@ describe("profil étendu de ChangeTheGame (#52)", () => {
     expect(r.adhesion?.siege).toEqual({ destination: "tiers", paye_par: { nom: "Marie" } });
     expect(r.lien_rejoindre).toBeUndefined();
   });
-  it("lien d'un badge : fiche du lieu sur le site si le nom correspond, sinon ChangeTheGame", () => {
+  it("lien d'un badge : fiche du lieu sur le site si le nom correspond, sinon ChangeTheGame ; organisation : page Partenaires", () => {
     const [lieu, orga] = adhesionDuProfil(complet).appartenances!;
     expect(lienEntite(lieu, new Map([["la ferme du bois", "ferme-du-bois"]]))).toEqual({ href: "/lieux/ferme-du-bois", surSite: true });
     expect(lienEntite(lieu, new Map())).toEqual({ href: "https://changethegame.xyz/guilds/g-1?lang=fr", surSite: false });
-    expect(lienEntite(orga, new Map([["atelier dupont", "x"]])).href).toBe("https://changethegame.xyz/companies/c-2?lang=fr");
+    expect(lienEntite(orga, new Map([["atelier dupont", "x"]]))).toEqual({ href: "/partenaires/c-2", surSite: true });
   });
   it("recopie dans la base : un champ inconnu n'est pas touché", () => {
     const u = adhesionDuProfil(complet);

@@ -1,0 +1,86 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerContenu } from "../../lib/contenu";
+import { organisationsAdherentes } from "../../lib/organisations-adherentes";
+
+// Trois-Tiers › Partenaires : financements, organisations adhérentes (lues chez ChangeTheGame, demande de PA du 4/12),
+// partenaires territoriaux, réseaux (data/contenu.yaml, liste donnée par PA ; logos dans public/partenaires/).
+const p = chargerContenu().partenaires ?? {};
+const groupe = (id: string) => ({ id, ...p[id] });
+const avant = ["financements"].map(groupe).filter((g) => g.liste?.length);
+const apres = ["territoriaux", "reseaux"].map(groupe).filter((g) => g.liste?.length);
+const organisations = await organisationsAdherentes();
+---
+<Base titre="Partenaires" description="Les partenaires de Trois-Tiers : ceux qui financent ses actions, les organisations adhérentes, ses partenaires territoriaux et les réseaux de tiers-lieux avec lesquels il travaille.">
+  <section class="hero">
+    <p class="surtitre">Trois-Tiers</p>
+    <h1>Nos partenaires</h1>
+    <p class="lead">Trois-Tiers agit avec des institutions, des acteurs de terrain et des réseaux de tiers-lieux, en Belgique et en Europe.</p>
+  </section>
+
+  {avant.map((g) => (
+    <section class="bloc" id={g.id}>
+      <h2>{g.titre}</h2>
+      <ul class={`partenaires ${g.id}`}>
+        {g.liste!.map((x) => (
+          <li class="cellule">
+            {x.logo && <img class="logo" src={x.logo} alt="" loading="lazy" />}
+            <h3>{x.lien ? <a href={x.lien} rel="noopener">{x.nom}</a> : x.nom}</h3>
+            {x.precision && <p class="doux">{x.precision}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  {organisations && organisations.length > 0 && (
+    <section class="bloc" id="organisations">
+      <h2>Ils adhèrent avec leurs équipes</h2>
+      <p class="doux">Des organisations dont les membres ont rejoint Trois-Tiers. Leurs fiches et leurs membres viennent de ChangeTheGame.</p>
+      <ul class="partenaires organisations">
+        {organisations.map((o) => (
+          <li>
+            <a class="cellule tuile" href={`/partenaires/${o.id}`}>
+              {o.logo ? <img class="logo" src={o.logo} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="logo initiale" aria-hidden="true">{o.nom.slice(0, 1)}</span>}
+              <h3>{o.nom}</h3>
+              {o.categorie && <span class="pastille">{o.couleur && <span class="point" style={`background:${o.couleur}`} aria-hidden="true" />}{o.categorie}</span>}
+              {o.resume && <p class="doux resume">{o.resume}</p>}
+              <span class="doux">{o.membres} {o.membres > 1 ? "membres" : "membre"} de Trois-Tiers</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {apres.map((g) => (
+    <section class="bloc" id={g.id}>
+      <h2>{g.titre}</h2>
+      <ul class={`partenaires ${g.id}`}>
+        {g.liste!.map((x) => (
+          <li class="cellule">
+            {x.logo && <img class="logo" src={x.logo} alt="" loading="lazy" />}
+            <h3>{x.lien ? <a href={x.lien} rel="noopener">{x.nom}</a> : x.nom}</h3>
+            {x.precision && <p class="doux">{x.precision}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  <section class="bloc">
+    <p>Votre organisation veut adhérer pour plusieurs personnes ? <a href="/adherer">Adhérer à Trois-Tiers</a>. Vous souhaitez soutenir les tiers-lieux ou construire un partenariat ? <a href="/contact">Écrivez-nous</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .partenaires { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .partenaires.financements { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+  .partenaires .cellule { gap: 6px; height: 100%; }
+  .partenaires h3 a { color: inherit; }
+  .logo { display: block; height: 48px; width: auto; max-width: 160px; object-fit: contain; object-position: left center; margin-bottom: 4px; }
+  .logo.initiale { width: 48px; display: grid; place-items: center; border-radius: 12px; background: var(--discret); color: var(--accent); font-weight: 700; font-size: 1.4rem; }
+  .organisations .tuile { color: inherit; text-decoration: none; }
+  .organisations .resume { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+  .point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+</style>

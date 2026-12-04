@@ -326,5 +326,24 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
         )}
       </div>
     </footer>
+    <script is:inline>
+      // Tout lien vers un autre site s'ouvre dans un nouvel onglet (demande de PA du 4/12), y compris les liens ajoutés après coup.
+      (function () {
+        var ext = function (a) {
+          if (!a || !a.href || a.hasAttribute("download")) return false;
+          try { var u = new URL(a.href, location.href); return (u.protocol === "https:" || u.protocol === "http:") && u.origin !== location.origin; }
+          catch (e) { return false; }
+        };
+        var marquer = function (a) {
+          if (!ext(a)) return;
+          a.target = "_blank";
+          var rel = (a.getAttribute("rel") || "").split(/\s+/).filter(Boolean);
+          if (rel.indexOf("noopener") < 0) rel.push("noopener");
+          a.setAttribute("rel", rel.join(" "));
+        };
+        document.querySelectorAll("a[href]").forEach(marquer);
+        document.addEventListener("click", function (e) { marquer(e.target && e.target.closest ? e.target.closest("a[href]") : null); }, true);
+      })();
+    </script>
   </body>
 </html>

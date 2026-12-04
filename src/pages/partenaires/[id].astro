@@ -1,0 +1,91 @@
+---
+import Base from "../../layouts/Base.astro";
+import { ficheOrganisation } from "../../lib/organisations-adherentes";
+import { ficheCtg, profilCtg } from "../../lib/rejoindre";
+
+// Fiche d'une organisation adhérente (demande de PA du 4/12) : logo, description et membres lus chez ChangeTheGame.
+// Membres : seuls les profils visibles sur les sites publics sont nommés (décision de PA du 4/12), les autres comptés.
+const { id = "" } = Astro.params;
+const langue = Astro.locals.langue === "en" ? "en" : "fr";
+const o = await ficheOrganisation(id);
+if (!o) Astro.response.status = 404;
+const paragraphes = (t: string | null) => (t ?? "").split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+const phraseAutres = (vus: number, n: number) => {
+  const pl = n > 1;
+  return vus > 0
+    ? `Et ${n} ${pl ? "autres membres, qui ne s'affichent" : "autre membre, qui ne s'affiche"} pas publiquement.`
+    : `${n} ${pl ? "membres de Trois-Tiers, qui ne s'affichent" : "membre de Trois-Tiers, qui ne s'affiche"} pas publiquement.`;
+};
+const initiales = (nom: string) => nom.split(/\s+/).slice(0, 2).map((m) => m[0]).join("").toUpperCase();
+---
+<Base titre={o ? o.nom : "Organisation introuvable"} description={o ? (o.resume ?? `${o.nom}, organisation adhérente de Trois-Tiers.`).slice(0, 200) : undefined}>
+  {o ? (
+    <>
+      <p class="fil"><a href="/partenaires#organisations">← Nos partenaires</a></p>
+      <section class="hero fiche-orga">
+        {o.logo && <img class="logo" src={o.logo} alt={`Logo de ${o.nom}`} referrerpolicy="no-referrer" />}
+        <div>
+          <p class="surtitre">{o.categorie ?? "Organisation adhérente"}{o.territoire && <> · {o.territoire}</>}</p>
+          <h1>{o.nom}</h1>
+          {o.mission && <p class="lead">{o.mission}</p>}
+        </div>
+      </section>
+
+      {o.description && (
+        <section class="bloc texte">
+          {paragraphes(o.description).map((t) => <p>{t}</p>)}
+        </section>
+      )}
+
+      <section class="bloc">
+        <ul class="liens">
+          {o.liens.site && <li><a class="bouton creux" href={o.liens.site} rel="noopener">Site web</a></li>}
+          {o.liens.linkedin && <li><a class="bouton creux" href={o.liens.linkedin} rel="noopener">LinkedIn</a></li>}
+          {o.liens.instagram && <li><a class="bouton creux" href={o.liens.instagram} rel="noopener">Instagram</a></li>}
+          <li><a class="bouton creux" href={ficheCtg(o.ctg, o.id, langue)} rel="noopener">Sa fiche sur ChangeTheGame</a></li>
+        </ul>
+      </section>
+
+      <section class="bloc" id="membres">
+        <h2>Membres de Trois-Tiers</h2>
+        {o.visibles.length > 0 ? (
+          <ul class="membres">
+            {o.visibles.map((m) => (
+              <li>
+                <a class="cellule personne" href={profilCtg(m.id, langue)} rel="noopener">
+                  {m.photo ? <img src={m.photo} alt="" loading="lazy" referrerpolicy="no-referrer" /> : <span class="avatar" aria-hidden="true">{initiales(m.nom)}</span>}
+                  <span><strong>{m.nom}</strong>{m.accroche && <span class="doux">{m.accroche}</span>}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {o.autres > 0 && (
+          <p class="doux">{phraseAutres(o.visibles.length, o.autres)}</p>
+        )}
+        <p class="doux petit">Vous êtes membre et vous n'apparaissez pas ? Dans ChangeTheGame : Paramètres › Confidentialité › « Apparaître sur les sites publics ».</p>
+      </section>
+    </>
+  ) : (
+    <section class="hero">
+      <h1>Organisation introuvable</h1>
+      <p class="lead">Cette organisation n'est pas (ou plus) adhérente de Trois-Tiers, ou sa fiche n'a pas pu être lue pour l'instant.</p>
+      <p><a class="bouton" href="/partenaires">Voir nos partenaires</a></p>
+    </section>
+  )}
+</Base>
+
+<style>
+  .fil { margin: 0 0 12px; }
+  .fiche-orga { grid-template-columns: auto 1fr; align-items: center; }
+  .fiche-orga .logo { width: 112px; height: 112px; object-fit: contain; background: var(--surface); border-radius: 18px; padding: 10px; }
+  @media (max-width: 600px) { .fiche-orga { grid-template-columns: 1fr; } .fiche-orga .logo { width: 80px; height: 80px; } }
+  .texte p { max-width: 72ch; }
+  .liens { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .membres { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+  .personne { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; height: 100%; }
+  .personne img, .personne .avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
+  .personne .avatar { display: grid; place-items: center; background: var(--discret); color: var(--accent); font-weight: 700; }
+  .personne > span { display: grid; gap: 2px; min-width: 0; }
+  .petit { font-size: .88rem; }
+</style>

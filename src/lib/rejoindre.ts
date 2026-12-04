@@ -74,3 +74,7 @@ export function adresseCtgSure(adresse: unknown): string | null {
 /** La fiche d'une entité sur ChangeTheGame : /guilds/<id> (lieu, guilde) ou /companies/<id> (organisation). */
 export const ficheCtg = (ctg: "GUILD" | "COMPANY", id: string, langue: Langue = "fr"): string =>
   avecLangue(new URL(`${appCtg()}/${ctg === "GUILD" ? "guilds" : "companies"}/${encodeURIComponent(id)}`), langue);
+
+/** Profil d'une personne sur ChangeTheGame. */
+export const profilCtg = (id: string, langue: Langue = "fr"): string =>
+  avecLangue(new URL(`${appCtg()}/users/${encodeURIComponent(id)}`), langue);

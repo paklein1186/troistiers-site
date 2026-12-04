@@ -34,10 +34,12 @@ export async function fichesDesLieux(u: Utilisateur | null): Promise<Map<string,
 
 /**
  * Où mène un badge d'appartenance : un lieu, à sa fiche sur le site si elle existe (Space2), sinon à sa guilde sur
- * ChangeTheGame ; une organisation, à sa fiche sur ChangeTheGame.
+ * ChangeTheGame ; une organisation, à sa fiche sur le site (/partenaires/<id>), qui renvoie aussi vers ChangeTheGame.
  */
 export function lienEntite(e: Entite, fiches: Map<string, string>): { href: string; surSite: boolean } {
   const id = e.ctg === "GUILD" ? fiches.get(cle(e.nom)) : undefined;
   if (id) return { href: `/lieux/${encodeURIComponent(id)}`, surSite: true };
+  // Une organisation (ou un collectif, un réseau) : sa fiche sur le site, page Partenaires (demande de PA du 4/12).
+  if (e.ctg === "COMPANY" || (e.nature && e.nature !== "lieu")) return { href: `/partenaires/${encodeURIComponent(e.id)}`, surSite: true };
   return { href: ficheCtg(e.ctg, e.id), surSite: false };
 }
