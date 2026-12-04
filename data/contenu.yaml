@@ -177,28 +177,31 @@ partenaires:
   financements:
     titre: Ils financent nos actions
     liste:
-      - { nom: "Service public de Wallonie, SPW Ruralité", precision: "Marché public d'accompagnement des tiers-lieux ruraux wallons" }
-      - { nom: "Union européenne, programme Erasmus+", precision: "Projets européens de coopération et de mobilité" }
+      - { nom: "Service public de Wallonie, SPW Ruralité", logo: /partenaires/spw.png, precision: "Marché public d'accompagnement des tiers-lieux ruraux wallons" }
+      - { nom: "Union européenne, programme Erasmus+", logo: /partenaires/ue-cofinance.svg, precision: "Projets européens de coopération et de mobilité" }
   territoriaux:
     titre: Partenaires territoriaux
     liste:
       - { nom: "Les GAL", precision: "Groupes d'action locale" }
-      - { nom: "Institut Eco-Conseil" }
-      - { nom: "RCR²" }
-      - { nom: "TerraLab" }
-      - { nom: "Crédal" }
-      - { nom: "CERA" }
-      - { nom: "Groupe One" }
+      - { nom: "Institut Eco-Conseil", logo: /partenaires/eco-conseil.png, lien: "https://www.eco-conseil.be/" }
+      - { nom: "RCR²", logo: /partenaires/rcr.png, lien: "https://asblrcr.be/lasbl/" }
+      - { nom: "TerraLab", logo: /partenaires/terralab.png, lien: "https://www.terralab.be/" }
+      - { nom: "Crédal", logo: /partenaires/credal.png, lien: "https://www.credal.be/" }
+      - { nom: "CERA", logo: /partenaires/cera.svg, lien: "https://www.cera.coop/" }
+      - { nom: "Groupe One", logo: /partenaires/groupe-one.png, lien: "https://www.groupeone.be/" }
   reseaux:
     titre: Réseaux et compagnons de route
     liste:
-      - { nom: "Banque des Territoires" }
-      - { nom: "ACTED" }
-      - { nom: "Association nationale des tiers-lieux" }
-      - { nom: "Compagnie des tiers-lieux" }
-      - { nom: "Tiers-lieux.org" }
-      - { nom: "Movilab" }
+      - { nom: "Banque des Territoires", logo: /partenaires/banque-territoires.svg, lien: "https://www.banquedesterritoires.fr/" }
+      - { nom: "ACTED", logo: /partenaires/acted.png, lien: "https://www.acted.org/" }
+      - { nom: "Association nationale des tiers-lieux", precision: "France Tiers-Lieux", logo: /partenaires/france-tiers-lieux.png, lien: "https://francetierslieux.fr/" }
+      - { nom: "Compagnie des tiers-lieux", logo: /partenaires/compagnie-tiers-lieux.png, lien: "https://compagnie.tiers-lieux.org/" }
+      - { nom: "Tiers-lieux.org", logo: /partenaires/tiers-lieux-org.png, lien: "https://www.tiers-lieux.org/" }
+      - { nom: "Movilab", logo: /partenaires/movilab.png, lien: "https://movilab.org/" }
+      - { nom: "Université de Liège, LEPUR", precision: "Laboratoire d'études en planification urbaine et rurale", logo: /partenaires/uliege-lepur.svg, lien: "https://www.lepur.uliege.be/" }
 
+
+# Logos (public/partenaires/) repris des sites officiels des partenaires le 4/12 (accord de PA).
 
 # Adhésion simplifiée (décision de PA du 3/12/2026, handbook https://claude.ai/artifact/4MWn7P7p18FJviZvAUkeu8).
 # Page /adherer (une seule carte) et ses questions fréquentes. Le montant est fixé et encaissé par ChangeTheGame, et lu chez lui (jamais écrit ici).
