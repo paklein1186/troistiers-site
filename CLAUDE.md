@@ -454,7 +454,8 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   `mes_quetes`. Site : filtre par classe sur `/membre/projets` ; bloc « Cette semaine sur la quête » sur la fiche
   (`ResumeQuete.astro`, lien vers la quête, « Prendre une tâche sur ChangeTheGame ») ; « Je prends sur ChangeTheGame → » sur
   les tâches ouvertes (liste de l'équipe) ; « Mes quêtes » sur l'accueil de `/membre`. **Résumé factuel, sans agent** : le
-  site n'appelle aucun modèle ; un résumé rédigé par un agent demanderait une clé d'API et une décision de PA.
+  site n'appelle aucun modèle. **Décision de PA du 4/12 : option A**, on garde le résumé factuel (pas de clé d'API, aucun
+  contenu des quêtes envoyé à un fournisseur d'IA).
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
