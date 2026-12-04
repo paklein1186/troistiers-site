@@ -22,6 +22,8 @@ import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 interface Props { titre: string; description?: string }
 const { titre, description } = Astro.props;
 const u = Astro.locals.utilisateur;
+// Une personne en ordre d'adhésion ne voit plus le bouton « Adhérer » de l'en-tête (les sièges restent sur /adherer et /membre).
+const enOrdre = aLeBadge(u, "adherent");
 const bac = estBacASable();
 const chemin = Astro.url.pathname;
 // Version anglaise (/en/…) : la page est rendue en français puis traduite par le middleware (src/lib/traduction.ts).
@@ -254,7 +256,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
         <a class="marque" href="/"><svg class="symbole" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="9" y="2" width="21" height="21" /><rect x="5.5" y="5.5" width="21" height="21" /><rect x="2" y="9" width="21" height="21" /></g><rect x="10" y="18" width="6" height="6" fill="var(--terracotta)" /></svg>Trois-Tiers</a>
         <nav class="principale large" aria-label="Navigation principale">
           {RUBRIQUES.map((r) => <a class="rub" href={entree(r)} aria-current={ici?.rubrique.id === r.id ? "page" : undefined}>{r.libelle}</a>)}
-          <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
+          {!enOrdre && <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>}
           <a class="membre" href={u ? "/membre" : "/connexion"} aria-current={espaceMembre ? "page" : undefined}>Espace membre</a>
           {traduisible && (anglais ? <a class="langue" href={cheminPropre} hreflang="fr" lang="fr" data-no-translate title="Version française">FR</a> : <a class="langue" href={versionEn} hreflang="en" lang="en" data-no-translate title="English version">EN</a>)}
         </nav>
@@ -267,7 +269,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
                 {r.onglets.map((o) => <a href={o.href} aria-current={ici?.onglet === o.href ? "page" : undefined}>{o.libelle}</a>)}
               </div>
             ))}
-            <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>
+            {!enOrdre && <a class="adherer" href="/adherer" aria-current={actif("/adherer")}>Adhérer</a>}
             <a class="membre" href={u ? "/membre" : "/connexion"}>Espace membre</a>
             {traduisible && (anglais ? <a class="langue" href={cheminPropre} hreflang="fr" lang="fr" data-no-translate title="Version française">FR</a> : <a class="langue" href={versionEn} hreflang="en" lang="en" data-no-translate title="English version">EN</a>)}
           </nav>
