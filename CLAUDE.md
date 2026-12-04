@@ -419,8 +419,10 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   le premier envoi réel vers CTG.
 - **Socle et sensibilité (relu dans la fiche le 4/12)** : pas de contradiction ; la fiche du 26/11 prévoit déjà qu'un projet
   sensible n'a pas de quête publique, « tout au plus une quête réservée à son équipe, ou rien ». Le socle = quête réservée à
-  l'équipe ; la règle « sensible, jamais de quête publique » tient. FIN rangé dans le socle par défaut, la coordination
-  règle à la main les projets FIN structurants (`regler_classe`). **#15 et #16 en production : vérifié le 4/12** (fonctions
+  l'équipe ; la règle « sensible, jamais de quête publique » tient (PA : **1A**). **Finances : option C du 4/12** — le chantier
+  FIN du Pilote se partage : `FIN` = finances internes (famille socle-finances, classe socle) ; nouveau chantier `FONDS` =
+  recherche de financements (famille socle-instruments, classe structurant) ; fiche pour l'artefact
+  `docs/pilote/propositions/chantier-fonds.md` ; tant que le tri n'est pas fait, tout FIN reste au socle. **#15 et #16 en production : vérifié le 4/12** (fonctions
   `room_allows`, `decision_poll_allows`, `guild_audience_allows` présentes sur la base de CTG).
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)

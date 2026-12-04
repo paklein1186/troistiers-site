@@ -185,6 +185,12 @@ SELECT pg_temp.ok('heures du projet', (SELECT (h ->> 'total') || ' ' || (h ->> '
 SELECT pg_temp.ok('heures_projet fermé au navigateur', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
   $q$SELECT public.heures_projet('77777777-0000-0000-0000-000000000001')::text$q$), 'refusé');
 
+-- Décision C du 4/12 : FIN = finances internes (socle), FONDS = recherche de financements (structurant).
+SELECT pg_temp.ok('chantiers FIN et FONDS', (SELECT string_agg(ref || '→' || classe, ',' ORDER BY ref) FROM classes_correspondances
+  WHERE type = 'chantier' AND ref IN ('FIN', 'FONDS')), 'FIN→socle,FONDS→structurant');
+SELECT pg_temp.ok('familles du Pilote 3/3 pour FIN et FONDS', (SELECT string_agg(ref || '→' || famille, ',' ORDER BY ref) FROM pilote_classement
+  WHERE source = 'pilote-33' AND type = 'chantier' AND ref IN ('FIN', 'FONDS')), 'FIN→socle-finances,FONDS→socle-instruments');
+
 -- 6. Remplacer les classes depuis communaute.yaml (serveur seulement) ; une classe disparue libère les projets.
 SELECT pg_temp.ok('régler les classes : navigateur refusé', pg_temp.en('authenticated', '00000000-0000-0000-0000-0000000000a1',
   $q$SELECT public.regler_classes_quete('{"classes": {}}')::text$q$), 'refusé');

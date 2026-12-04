@@ -45,9 +45,16 @@ INSERT INTO public.classes_correspondances (type, ref, classe) VALUES
   ('famille', 'gt-maison-retraite', 'groupe_travail'), ('famille', 'gt-territoires', 'groupe_travail'),
   ('famille', 'gt-recherche', 'groupe_travail'), ('famille', 'gt-pistes', NULL),
   ('chantier', 'SPW', 'mission'), ('chantier', 'EPLUS', 'structurant'), ('chantier', 'INSTR', 'structurant'),
-  ('chantier', 'FIN', 'socle'), ('chantier', 'GOUV', 'socle'), ('chantier', 'COM', 'socle'), ('chantier', 'PROJ', NULL),
+  ('chantier', 'FIN', 'socle'), ('chantier', 'FONDS', 'structurant'), ('chantier', 'GOUV', 'socle'), ('chantier', 'COM', 'socle'), ('chantier', 'PROJ', NULL),
   ('nature', 'mission', 'mission'), ('nature', 'projet', 'structurant'), ('nature', 'groupe_travail', 'groupe_travail'),
   ('nature', 'opportunite', NULL), ('nature', 'idee', NULL);
+
+-- Décision C du 4/12 : le chantier FIN du Pilote se partage en deux. FIN = finances internes (comptabilité, budget,
+-- facturation) → famille « Finances et facturation » ; FONDS = recherche de financements → « Financements et instruments ».
+-- Tant que l'artefact n'a pas trié ses tâches, tout FIN reste au socle (réservé à l'équipe) : rien ne sort par erreur.
+UPDATE public.pilote_classement SET famille = 'socle-finances' WHERE source = 'pilote-33' AND type = 'chantier' AND ref = 'FIN';
+INSERT INTO public.pilote_classement (source, type, ref, famille) VALUES ('pilote-33', 'chantier', 'FONDS', 'socle-instruments')
+  ON CONFLICT (source, type, ref) DO NOTHING;
 
 -- Remplacer toutes les classes et correspondances depuis communaute.yaml (le serveur du site, ou une autre communauté).
 -- p : { classes: { code: {libelle, sensibilite, visibilite_ctg, quete_longue, ordre} },

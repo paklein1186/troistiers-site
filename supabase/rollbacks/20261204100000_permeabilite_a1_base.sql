@@ -22,4 +22,6 @@ ALTER TABLE public.projets DROP COLUMN IF EXISTS classe;
 DROP FUNCTION IF EXISTS public.regler_classes_quete(jsonb);
 DROP TABLE IF EXISTS public.classes_correspondances;
 DROP TABLE IF EXISTS public.classes_quete;
+DELETE FROM public.pilote_classement WHERE source = 'pilote-33' AND type = 'chantier' AND ref = 'FONDS';
+UPDATE public.pilote_classement SET famille = 'socle-instruments' WHERE source = 'pilote-33' AND type = 'chantier' AND ref = 'FIN';
 COMMIT;

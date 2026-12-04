@@ -253,7 +253,8 @@ quetes:
       SPW: mission
       EPLUS: structurant
       INSTR: structurant
-      FIN: socle            # « une partie de FIN » est structurante : la coordination règle ces projets-là un par un
+      FIN: socle            # finances internes : comptabilité, budget, facturation (décision C du 4/12)
+      FONDS: structurant    # recherche de financements : dossiers, appels, bailleurs (nouveau chantier du Pilote, 4/12)
       GOUV: socle
       COM: socle
       PROJ: aucune
