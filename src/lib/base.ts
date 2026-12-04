@@ -168,7 +168,7 @@ export class ErreurBase extends Error {
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
 const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
   "projets_visibles", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote",
-  "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
+  "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
 const estDelai = (e: unknown) => (e as { name?: string })?.name === "TimeoutError" || (e as { name?: string })?.name === "AbortError";
 
@@ -222,6 +222,8 @@ export interface ProjetVu {
   personnes?: { id: string | null; nom: string; role: string }[] | null;
   provenance?: Provenance | null; en_proposition?: boolean | null; ctg_quete_id?: string | null;
   famille?: { code: string; famille: "socle" | "coordination" | "groupe"; libelle: string; ordre: number } | null;
+  /** Classe de quête (perméabilité, étape 4) : mission, structurant, groupe_travail, socle… */
+  classe?: { code: string; libelle: string; ordre: number } | null;
 }
 export interface Droits {
   niveau: number; gerer: boolean; accorder: boolean; fixer_sensibilite: boolean; valider_diffusion: boolean;
@@ -559,6 +561,22 @@ export const noterCurseurCtg = (nom: string, depuis: string) => rpc<null>("noter
 export const integrerRetoursCtg = (projet: string, quete: string, retours: unknown) =>
   rpc<{ taches: number; nees_sur_ctg: number; heures: number; ignorees: number; evenements: number }>(
     "integrer_retours_ctg", { p_projet: projet, p_quete: quete, p: retours });
+/** Perméabilité, étape 4 : résumé des derniers jours d'une quête, filtré par le niveau de la personne. */
+export interface EvenementQuete {
+  type: "decision" | "nouvelle" | "message" | "reponse" | "tache" | "heures"; titre: string | null; auteur: string | null; quand: string;
+  details: { statut?: string; resultat?: string; cloture_le?: string; assignes?: string[] } | null;
+}
+export interface ResumeQuete {
+  quete: string; rang: number; depuis: string; compteurs: Partial<Record<EvenementQuete["type"], number>>;
+  heures: number | null; evenements: EvenementQuete[];
+}
+export const resumeQuete = (projet: string, acteur: string, jours = 7) =>
+  rpc<ResumeQuete | null>("resume_quete", { p_projet: projet, p_acteur: acteur, p_jours: jours });
+export interface MaQuete {
+  projet: string; titre: string; quete: string; classe: string | null; niveau: "suivi" | "contributeur" | "equipe" | "lead";
+  nouveautes: number; dernier: string | null;
+}
+export const mesQuetes = (acteur: string) => rpc<MaQuete[]>("mes_quetes", { p_acteur: acteur });
 export const projetsContenuCtg = () => rpc<string[]>("projets_contenu_ctg", {});
 export const contenuCtg = (projet: string) => rpc<ContenuCtg | null>("contenu_ctg", { p_projet: projet });
 export const noterContenuCtg = (projet: string, empreinte: string, envoyes: string[] | null, taches: string[] | null, erreur: string | null = null) =>

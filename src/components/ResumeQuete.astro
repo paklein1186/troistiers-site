@@ -1,0 +1,49 @@
+---
+// Perméabilité, étape 4 : ce qui s'est passé sur la quête ChangeTheGame ces derniers jours, filtré par le niveau de la
+// personne (la base ne renvoie que ce qu'elle peut lire). Discussions, réunions, décisions et votes vivent sur CTG.
+import type { ResumeQuete } from "../lib/base";
+interface Props { resume: ResumeQuete; lienQuete: string | null }
+const { resume, lienQuete } = Astro.props;
+const LIBELLES: Record<string, [string, string]> = {
+  decision: ["décision", "décisions"], nouvelle: ["nouvelle", "nouvelles"], message: ["message", "messages"],
+  reponse: ["réponse", "réponses"], tache: ["tâche avancée", "tâches avancées"],
+};
+const compte = (t: string) => resume.compteurs[t as keyof typeof resume.compteurs] ?? 0;
+const phrase = Object.keys(LIBELLES).filter((t) => compte(t) > 0)
+  .map((t) => `${compte(t)} ${LIBELLES[t][compte(t) > 1 ? 1 : 0]}`).join(", ");
+const heures = resume.heures !== null && resume.heures > 0 ? `${Number(resume.heures).toLocaleString("fr-BE")} h déclarées` : "";
+const quoi = (e: ResumeQuete["evenements"][number]) => {
+  if (e.type === "decision") return `Décision : ${e.titre ?? ""}${e.details?.resultat ? ` → ${e.details.resultat}` : e.details?.statut ? ` (${e.details.statut.toLowerCase()})` : ""}`;
+  if (e.type === "nouvelle") return `Nouvelle : ${e.titre ?? ""}`;
+  if (e.type === "tache") return `Tâche « ${e.titre ?? ""} »${e.details?.statut === "fait" ? " cochée" : e.details?.statut === "en_cours" ? " en cours" : " mise à jour"}`;
+  return `« ${e.titre ?? ""} »`;
+};
+const quand = (d: string) => new Date(d).toLocaleDateString("fr-BE", { weekday: "short", day: "numeric", month: "short" });
+---
+<section class="panneau bloc resume-quete" id="quete">
+  <h2>Cette semaine sur la quête</h2>
+  {phrase || heures ? (
+    <p>{[phrase, heures].filter(Boolean).join(" · ")}.</p>
+  ) : (
+    <p class="doux">Rien de nouveau ces 7 derniers jours sur ChangeTheGame.</p>
+  )}
+  {resume.evenements.length > 0 && (
+    <ul class="evenements">
+      {resume.evenements.slice(0, 10).map((e) => (
+        <li><span class="doux">{quand(e.quand)}{e.auteur ? ` · ${e.auteur}` : ""}</span> {quoi(e)}</li>
+      ))}
+    </ul>
+  )}
+  {lienQuete && (
+    <p class="rangee">
+      <a class="bouton" href={lienQuete} rel="noopener">Ouvrir la quête</a>
+      <a class="bouton creux" href={lienQuete} rel="noopener">Prendre une tâche sur ChangeTheGame</a>
+    </p>
+  )}
+  <p class="doux">Discussions, réunions, décisions et votes ont lieu sur ChangeTheGame. Vous ne voyez ici que ce que votre place dans le projet permet de lire.</p>
+</section>
+<style>
+  .evenements { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .35rem; }
+  .evenements li { line-height: 1.4; }
+  .rangee { display: flex; flex-wrap: wrap; gap: .5rem; }
+</style>

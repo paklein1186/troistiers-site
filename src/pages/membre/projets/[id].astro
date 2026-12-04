@@ -5,11 +5,12 @@ import ListeTaches from "../../../components/ListeTaches.astro";
 import FaceCtgBloc from "../../../components/FaceCtg.astro";
 import {
   apercuProjet, baseConfiguree, candidater, changerEtape, deverrouillerEtape, etapes, mesDroits, NATURES,
-  reglerDiffusion, reglerEnjeux, retoursProjet, reglerPresentationQuete, TYPES_QUETE, besoinsDuProjet, ecrireBesoin, peutDeciderPropositions, CATEGORIES_BESOIN, STATUTS_BESOIN, type BesoinsDuProjet, nouvellesProjet, reglerNouvelle, type NouvelleQuete, queteDuProjet, suppressionsProjet, type SuppressionPilote, reglerResume, publicationCtg, proposerPublicationCtg, enregistrerQueteCtg, adresseQueteCtg, changerNature, type FaceCtg, ROLES_CONTEXTUELS, rpc, SENSIBILITES, tachesProjet, typesContenu, validerDiffusion,
+  reglerDiffusion, reglerEnjeux, retoursProjet, reglerPresentationQuete, TYPES_QUETE, besoinsDuProjet, ecrireBesoin, peutDeciderPropositions, CATEGORIES_BESOIN, STATUTS_BESOIN, type BesoinsDuProjet, nouvellesProjet, reglerNouvelle, type NouvelleQuete, queteDuProjet, suppressionsProjet, type SuppressionPilote, reglerResume, publicationCtg, proposerPublicationCtg, enregistrerQueteCtg, adresseQueteCtg, resumeQuete, type ResumeQuete as Resume, changerNature, type FaceCtg, ROLES_CONTEXTUELS, rpc, SENSIBILITES, tachesProjet, typesContenu, validerDiffusion,
   type Droits, type Etape, type ProjetVu, type Tache, profilCtg,
 } from "../../../lib/base";
 import { chargerContenu } from "../../../lib/contenu";
 import DiscussionQuete from "../../../components/DiscussionQuete.astro";
+import ResumeQuete from "../../../components/ResumeQuete.astro";
 import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion } from "../../../lib/discussion-ctg";
 import { deciderProposition, propositionsAide, publicationAutoActive, type PropositionAide } from "../../../lib/publication-ctg";
 
@@ -116,6 +117,8 @@ let erreurDiscussion = false;
 let propositions: PropositionAide[] | null = null;
 // Projet relié à une quête CTG que la personne peut voir : « Rejoindre » mène à la quête (docs/quetes/visibilite.md).
 let quete: Awaited<ReturnType<typeof queteDuProjet>> = null;
+// Résumé des 7 derniers jours de la quête, filtré par le niveau de la personne (perméabilité, étape 4).
+let resume: Resume | null = null;
 const niveauApercu = Astro.url.searchParams.get("en_tant_que");
 try {
   [p, droits, listeEtapes, libellesTypes] = await Promise.all([
@@ -124,7 +127,10 @@ try {
     etapes().then((l) => l.sort((a, b) => a.ordre - b.ordre)),
     typesContenu().then((l) => Object.fromEntries(l.map((t) => [t.code, t.libelle]))),
   ]);
-  quete = await queteDuProjet(id, acteur).catch(() => null);
+  [quete, resume] = await Promise.all([
+    queteDuProjet(id, acteur).catch(() => null),
+    acteur ? resumeQuete(id, acteur).catch(() => null) : Promise.resolve(null),
+  ]);
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, await jetonDe(Astro.cookies)).catch((e) => {
       console.error("Discussion CTG :", e);
@@ -303,7 +309,8 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           {retours?.peut && (
             <p class="doux">Ce projet est une copie du Pilote : vos changements partent à l'artefact et s'appliquent ici au prochain import.</p>
           )}
-          <ListeTaches taches={taches} retour={ici} versArtefact={retours?.peut ? { projet: id, enAttente: retours.en_attente } : undefined} />
+          <ListeTaches taches={taches} retour={ici} versArtefact={retours?.peut ? { projet: id, enAttente: retours.en_attente } : undefined}
+            prendre={resume ? adresseQueteCtg(resume.quete, chargerContenu().liens.changethegame_guilde) : null} />
           {suppressions.length > 0 && (
             <details class="retires">
               <summary class="doux">Retiré dans l'artefact ces 60 derniers jours · {suppressions.length}</summary>
@@ -355,6 +362,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         </form>
       )}
       {droits?.candidature_en_attente && <p class="avertissement" id={droits?.candidater ? undefined : "rejoindre"}>Votre candidature est en attente de réponse de l'équipe.</p>}
+      {resume && <ResumeQuete resume={resume} lienQuete={adresseQueteCtg(resume.quete, chargerContenu().liens.changethegame_guilde)} />}
       {quete && discussionActive() && (
         <DiscussionQuete discussion={discussion} erreur={erreurDiscussion} connecte={true} ici={ici}
           lienQuete={adresseQueteCtg(quete.quete, chargerContenu().liens.changethegame_guilde)} />

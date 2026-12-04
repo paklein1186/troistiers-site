@@ -448,6 +448,13 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   « bloqué » n'est jamais défait (CTG ne le connaît pas) ; heures → `heures_taches` (provenance `ctg`, une seule fois, seulement
   sur une tâche de la base) ; décisions, nouvelles, messages, réponses et gestes sur les tâches → `evenements_ctg` avec leur
   niveau de lecture (gardés 92 jours, pour le résumé de l'étape 4). Les tâches nées sur CTG ne sont pas adoptées (comptées).
+- **Étape 4, site (branche `permeabilite/4-site`, 4/12)** : migration `20261207100000_permeabilite_a4_site.sql` :
+  `rang_quete` (rang au registre, niveau sur le projet s'il est N4+, coordination), `projets_visibles` renvoie la `classe`,
+  `resume_quete` (7 derniers jours, seulement ce que le rang permet de lire ; heures dès contributeur ; rien hors registre),
+  `mes_quetes`. Site : filtre par classe sur `/membre/projets` ; bloc « Cette semaine sur la quête » sur la fiche
+  (`ResumeQuete.astro`, lien vers la quête, « Prendre une tâche sur ChangeTheGame ») ; « Je prends sur ChangeTheGame → » sur
+  les tâches ouvertes (liste de l'équipe) ; « Mes quêtes » sur l'accueil de `/membre`. **Résumé factuel, sans agent** : le
+  site n'appelle aucun modèle ; un résumé rédigé par un agent demanderait une clé d'API et une décision de PA.
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
