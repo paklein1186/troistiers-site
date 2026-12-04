@@ -7,7 +7,7 @@ let cache: { quand: number; texte: string } | null = null;
 
 export const GET: APIRoute = async ({ url }) => {
   if (!cache || Date.now() - cache.quand > 3600_000) {
-    const chemins = [...pagesFixes().map((p) => p.chemin), ...(await fichesPubliques()).map((f) => f.chemin)].slice(0, 300);
+    const chemins = [...pagesFixes().map((p) => p.chemin), ...(await fichesPubliques()).map((f) => f.chemin)].slice(0, 600); // plafond relevé avec les savoirs (~130 articles)
     const morceaux: string[] = [];
     for (let i = 0; i < chemins.length; i += 6) {
       const lot = await Promise.all(chemins.slice(i, i + 6).map(async (c) => {

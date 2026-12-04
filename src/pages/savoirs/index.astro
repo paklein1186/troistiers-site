@@ -1,0 +1,87 @@
+---
+import Base from "../../layouts/Base.astro";
+import CarteSavoir from "../../components/CarteSavoir.astro";
+import { chargerSavoirs, chercherSavoirs, descendants, enfants, lienSavoir, sections } from "../../lib/savoirs";
+
+// Apprendre › Savoirs : la bibliothèque ouverte reprise de l'ancien site (data/savoirs/, scripts/importer-odoo-savoirs.mjs).
+const arbre = chargerSavoirs();
+const q = (Astro.url.searchParams.get("q") ?? "").slice(0, 120).trim();
+const trouvailles = q ? chercherSavoirs(arbre, q) : [];
+const liste = sections(arbre);
+const total = arbre.articles.length;
+const fil = (id: number) => {
+  const chemin: string[] = [];
+  let p = arbre.articles.find((a) => a.id === id)?.parent;
+  while (p) { const s = arbre.articles.find((a) => a.id === p); if (!s) break; chemin.unshift(s.titre); p = s.parent; }
+  return chemin.join(" › ");
+};
+---
+<Base titre="Savoirs" description="La bibliothèque ouverte de Trois-Tiers : fiches de capitalisation, boîte à outils, notes de lecture, publications et retours d'expérience sur les tiers-lieux.">
+  <section class="hero">
+    <p class="surtitre">Apprendre</p>
+    <h1>Bibliothèque ouverte</h1>
+    <p class="lead">Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, journées collectives, boîte à outils, notes de lecture et publications. {total} articles en libre accès.</p>
+    <form class="recherche" method="get" action="/savoirs" role="search">
+      <label class="visuellement-cache" for="q">Chercher dans les savoirs</label>
+      <input id="q" name="q" type="search" value={q} placeholder="Gouvernance, financement, jachère…" />
+      <button type="submit">Chercher</button>
+    </form>
+  </section>
+
+  {q && (
+    <section class="bloc" aria-live="polite">
+      <h2>{trouvailles.length === 0 ? `Aucun résultat pour « ${q} »` : `${trouvailles.length} résultat${trouvailles.length > 1 ? "s" : ""} pour « ${q} »`}</h2>
+      {trouvailles.length > 0 && (
+        <ol class="resultats">
+          {trouvailles.map((t) => (
+            <li>
+              <a href={lienSavoir(t.savoir)}><span aria-hidden="true">{t.savoir.icone ?? "📄"}</span> {t.savoir.titre}</a>
+              {fil(t.savoir.id) && <p class="surtitre">{fil(t.savoir.id)}</p>}
+              {t.extrait && <p class="doux">{t.extrait}</p>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p><a href="/savoirs">← Toutes les sections</a></p>
+    </section>
+  )}
+
+  <section class="bloc">
+    <h2>Les sections</h2>
+    <div class="sections">
+      {liste.map((s) => {
+        const sous = enfants(arbre, s.id).filter((e) => enfants(arbre, e.id).length > 0);
+        return (
+          <div class="section">
+            <CarteSavoir arbre={arbre} s={s} grande />
+            {sous.length > 0 && (
+              <ul class="puces" aria-label={`Rubriques de ${s.titre}`}>
+                {sous.map((e) => <li><a class="pastille" href={lienSavoir(e)}>{e.icone && <span aria-hidden="true">{e.icone} </span>}{e.titre} <span class="n">{descendants(arbre, e.id).length}</span></a></li>)}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="bloc">
+    <p class="doux">Repris de l'ancien site de Trois-Tiers (base de connaissances, mise à jour du {new Date(arbre.importe_le).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" })}). Un outil, une lecture, un retour d'expérience à partager ? <a href="/proposer/ressource">Proposez une ressource</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .recherche { display: flex; gap: 8px; max-width: 560px; flex-wrap: wrap; }
+  .recherche input { flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 8px 14px; font: inherit; color: var(--encre); background: var(--surface); border: 1px solid var(--trait); border-radius: 12px; }
+  .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sections { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+  .section { display: grid; gap: 10px; min-width: 0; }
+  .puces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .puces a { text-decoration: none; font-weight: 500; }
+  .puces .n { opacity: .7; font-variant-numeric: tabular-nums; margin-left: 2px; }
+  .resultats { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .resultats li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--trait); min-width: 0; }
+  .resultats a { font-family: var(--titre); font-weight: 700; font-size: 1.08rem; text-decoration: none; }
+  .resultats a:hover { text-decoration: underline; }
+  .resultats p { overflow-wrap: anywhere; margin: 0; }
+</style>

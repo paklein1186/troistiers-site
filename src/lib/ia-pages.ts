@@ -1,5 +1,6 @@
 /** Fiches publiques (pages dynamiques) annoncées aux IA et dans le plan du site : vues par un visiteur anonyme. */
 import { chargerTiersATiers } from "./accompagnement";
+import { ancetres, chargerSavoirs } from "./savoirs";
 import { comActive } from "./actualites";
 import { baseConfiguree, communicationsVisibles, projetsVisibles } from "./base";
 import { chargerLieux, idLieu, space2Configure } from "./space2";
@@ -13,6 +14,10 @@ export async function fichesPubliques(maintenant = Date.now()): Promise<FichePub
   const fiches: FichePublique[] = [];
   for (const r of chargerTiersATiers().rencontres.filter((x) => x.article)) {
     fiches.push({ titre: r.titre, chemin: `/tiers-a-tiers/${r.id}`, description: r.resume, groupe: "Articles Tiers à Tiers" });
+  }
+  const savoirs = chargerSavoirs();
+  for (const s of savoirs.articles.filter((x) => !x.tiers_a_tiers && !x.a_venir)) { // les Tiers à Tiers sont déjà listés au-dessus
+    fiches.push({ titre: s.titre, chemin: `/savoirs/${s.id}`, description: s.resume, groupe: `Savoirs · ${ancetres(savoirs, s.id)[0]?.titre ?? s.titre}` });
   }
   const essais = await Promise.allSettled([
     comActive() ? communicationsVisibles(null, 50) : Promise.resolve([]),
