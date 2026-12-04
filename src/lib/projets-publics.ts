@@ -7,7 +7,21 @@ import type { QueteCtg } from "./quetes-ctg";
  * de travail, rangés par leur classe de quête de communaute.yaml) et chaque quête publique de la guilde pas encore reliée
  * à un projet deviennent la même fiche, avec les mêmes trois repères : type, avancement, territoire.
  * Le socle (administration, finances) n'est jamais montré.
+ *
+ * 4/12 (PA) : ordre d'affichage projets structurants, groupes de travail, missions ; rien ne distingue ce qui vient de
+ * ChangeTheGame (une quête pas encore reliée est rangée d'après sa nature) ; les territoires sont de petites pastilles.
  */
+/** Types dans l'ordre d'affichage, avec leur intitulé de section. */
+export const TYPES_AFFICHAGE: { code: string; titre: string }[] = [
+  { code: "structurant", titre: "Projets structurants" },
+  { code: "groupe_travail", titre: "Groupes de travail" },
+  { code: "mission", titre: "Missions en cours" },
+  { code: "autre", titre: "Autres projets" },
+];
+const ORDRE_TYPE = new Map(TYPES_AFFICHAGE.map((t, i) => [t.code, i + 1]));
+const TITRE_TYPE = new Map(TYPES_AFFICHAGE.map((t) => [t.code, t.titre]));
+/** Nature d'une quête de la guilde → type d'affichage (CTG n'a que IDEA, PROJECT, MISSION). */
+const TYPE_DE_NATURE: Record<string, string> = { MISSION: "mission", PROJECT: "structurant", IDEA: "structurant" };
 export type Avancement = "idee" | "en_cours" | "realise";
 export const AVANCEMENTS: Record<Avancement, string> = { idee: "En préparation", en_cours: "En cours", realise: "Réalisé" };
 
@@ -48,11 +62,11 @@ const extrait = (t: string | null | undefined, n = 260) => (t && t.length > n ? 
 
 export function ficheDeProjet(p: ProjetVu, o: { connecte: boolean; profil?: (id: string) => string | null | undefined }): FicheProjet | null {
   if (p.famille?.famille === "socle" || p.classe?.code === "socle") return null;
-  const type = p.classe?.code ?? "autre";
+  const type = p.classe?.code && ORDRE_TYPE.has(p.classe.code) ? p.classe.code : "autre";
   const texte = [p.resume, p.enjeux].filter(Boolean).join(" ");
   const f: FicheProjet = {
     id: p.id, titre: p.titre, texte,
-    type, typeLibelle: p.classe?.libelle ?? "Autres projets", ordreType: p.classe?.ordre ?? 50,
+    type, typeLibelle: TITRE_TYPE.get(type)!, ordreType: ORDRE_TYPE.get(type)!,
     avancement: avancementEtape(p.etape), territoire: p.territoire?.trim() || null,
     lien: o.connecte ? `/membre/projets/${p.id}` : `/projets/${p.id}`,
     pied: p.lead?.id ? `Pilotage : ${p.lead.nom ?? "voir le profil"}` : undefined,
@@ -65,13 +79,14 @@ export function ficheDeProjet(p: ProjetVu, o: { connecte: boolean; profil?: (id:
 
 export function ficheDeQuete(q: QueteCtg): FicheProjet {
   const reservee = q.access === "teaser";
+  const type = TYPE_DE_NATURE[q.quest_nature ?? ""] ?? "autre";
   const f: FicheProjet = {
     id: q.id, titre: q.title, texte: extrait(q.description),
-    type: "ctg", typeLibelle: "Quêtes proposées sur ChangeTheGame", ordreType: 60,
+    type, typeLibelle: TITRE_TYPE.get(type)!, ordreType: ORDRE_TYPE.get(type)!,
     avancement: avancementQuete(q.status), territoire: null,
-    lien: reservee ? undefined : q.url,
-    pied: reservee ? "Demander à rejoindre" : "Voir la quête",
-    lienPied: reservee ? q.request_access_url ?? q.url : q.url,
+    // Présentée comme les autres projets : le titre mène à la quête, sans la nommer.
+    lien: reservee ? q.request_access_url ?? q.url : q.url,
+    pied: reservee ? "Accès réservé : demander à rejoindre" : undefined,
     cherche: "",
   };
   f.cherche = sansAccents([f.titre, f.texte, ...(q.web_tags ?? [])].join(" "));
@@ -99,11 +114,15 @@ export function filtrer(fiches: FicheProjet[], f: Filtres) {
     return m;
   };
   const types = new Map<string, { libelle: string; ordre: number }>();
-  for (const x of fiches) types.set(x.type, { libelle: x.typeLibelle, ordre: x.ordreType });
+  for (const t of TYPES_AFFICHAGE) if (fiches.some((x) => x.type === t.code)) types.set(t.code, { libelle: t.titre, ordre: ORDRE_TYPE.get(t.code)! });
   const resultat = fiches.filter((x) => garde(x))
     .sort((a, b) => a.ordreType - b.ordreType || a.titre.localeCompare(b.titre, "fr"));
+  // Sections dans l'ordre d'affichage (seulement celles qui ont des projets après filtre).
+  const sections = TYPES_AFFICHAGE.map((t) => ({ code: t.code, titre: t.titre, fiches: resultat.filter((x) => x.type === t.code) }))
+    .filter((g) => g.fiches.length > 0);
   return {
     resultat,
+    sections,
     types: [...types].sort((a, b) => a[1].ordre - b[1].ordre).map(([code, t]) => ({ code, libelle: t.libelle, n: compter("type", (x) => x.type).get(code) ?? 0 })),
     avancements: (Object.keys(AVANCEMENTS) as Avancement[]).map((code) => ({ code, libelle: AVANCEMENTS[code], n: compter("avancement", (x) => x.avancement).get(code) ?? 0 })),
     territoires: [...compter("territoire", (x) => x.territoire)].sort((a, b) => a[0].localeCompare(b[0], "fr")).map(([code, n]) => ({ code, libelle: code, n })),

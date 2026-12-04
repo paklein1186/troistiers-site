@@ -20,6 +20,15 @@ describe("liste unique des projets publics", () => {
   it("écarte le socle, par classe ou par famille", () => {
     expect(fiches.map((f) => f.id)).toEqual(["a", "b", "q"]);
   });
+  it("range une quête de la guilde d'après sa nature, sans la distinguer", () => {
+    const q = ficheDeQuete({ id: "m", title: "M", description: null, quest_nature: "MISSION", status: "OPEN", cover_image_url: null, website_url: null, web_tags: [], url: "https://ctg/m", updated_at: null });
+    expect([q.type, q.typeLibelle, q.pied]).toEqual(["mission", "Missions en cours", undefined]);
+  });
+  it("affiche les projets structurants, puis les groupes de travail, puis les missions", () => {
+    const s = ficheDeProjet(projet({ id: "s", classe: classe("structurant", 2) }), { connecte: false })!;
+    const v = filtrer([...fiches, s], lireFiltres(new URLSearchParams("")));
+    expect(v.sections.map((g) => g.code)).toEqual(["structurant", "groupe_travail", "mission", "autre"]);
+  });
   it("donne à tous les mêmes repères", () => {
     expect(avancementEtape("clos")).toBe("realise");
     expect(avancementEtape("en_pause")).toBe("en_cours");
@@ -29,7 +38,8 @@ describe("liste unique des projets publics", () => {
   it("filtre et compte (chaque compteur ignore son propre filtre)", () => {
     const v = filtrer(fiches, lireFiltres(new URLSearchParams("avancement=idee")));
     expect(v.resultat.map((f) => f.id)).toEqual(["a", "q"]);
-    expect(v.types.map((t) => `${t.code}:${t.n}`)).toEqual(["mission:1", "groupe_travail:0", "ctg:1"]);
+    expect(v.types.map((t) => `${t.code}:${t.n}`)).toEqual(["groupe_travail:0", "mission:1", "autre:1"]);
+    expect(v.sections.map((g) => g.code)).toEqual(["mission", "autre"]);
     expect(v.avancements.find((a) => a.code === "en_cours")!.n).toBe(1);
   });
   it("cherche sans accents dans le titre, le texte et le territoire", () => {

@@ -97,46 +97,55 @@ const modeDemo = !baseConfiguree();
       <form method="get" action="/projets#liste" class="recherche" role="search">
         <label for="q" class="visuellement-cache">Rechercher un projet</label>
         <input id="q" name="q" type="search" value={filtres.q} placeholder="Rechercher (titre, lieu, sujet…)" />
+        {vue.territoires.length > 0 && (
+          <>
+            <label for="territoire" class="visuellement-cache">Territoire</label>
+            <select id="territoire" name="territoire" class="petit-filtre">
+              <option value="">Tous les territoires</option>
+              {vue.territoires.map((t) => <option value={t.code} selected={filtres.territoire === t.code}>{t.libelle} ({t.n})</option>)}
+            </select>
+          </>
+        )}
         {filtres.type && <input type="hidden" name="type" value={filtres.type} />}
         {filtres.avancement && <input type="hidden" name="avancement" value={filtres.avancement} />}
-        {filtres.territoire && <input type="hidden" name="territoire" value={filtres.territoire} />}
-        <button type="submit">Rechercher</button>
+        <button type="submit">Filtrer</button>
       </form>
       <div class="rangs-filtres">
         <nav class="filtres" aria-label="Type">
-          <span class="nom-filtre">Type</span>
           <a href={lienAvec("type", "")} aria-current={!filtres.type ? "true" : undefined}>Tous</a>
           {vue.types.map((t) => <a href={lienAvec("type", t.code)} aria-current={filtres.type === t.code ? "true" : undefined}>{t.libelle} · {t.n}</a>)}
         </nav>
-        <nav class="filtres" aria-label="Avancement">
-          <span class="nom-filtre">Avancement</span>
-          <a href={lienAvec("avancement", "")} aria-current={!filtres.avancement ? "true" : undefined}>Tous</a>
+        <nav class="filtres discrets" aria-label="Avancement">
+          <a href={lienAvec("avancement", "")} aria-current={!filtres.avancement ? "true" : undefined}>Tout avancement</a>
           {vue.avancements.filter((a) => a.n > 0 || filtres.avancement === a.code).map((a) => <a href={lienAvec("avancement", a.code)} aria-current={filtres.avancement === a.code ? "true" : undefined}>{a.libelle} · {a.n}</a>)}
         </nav>
-        {vue.territoires.length > 0 && (
-          <nav class="filtres" aria-label="Territoire">
-            <span class="nom-filtre">Territoire</span>
-            <a href={lienAvec("territoire", "")} aria-current={!filtres.territoire ? "true" : undefined}>Tous</a>
-            {vue.territoires.map((t) => <a href={lienAvec("territoire", t.code)} aria-current={filtres.territoire === t.code ? "true" : undefined}>{t.libelle} · {t.n}</a>)}
-          </nav>
-        )}
       </div>
-      <p class="doux compte" role="status">
-        {vue.resultat.length} {vue.resultat.length > 1 ? "projets" : "projet"}{actif && <> · <a href="/projets#liste">effacer les filtres</a></>}
+      <p class="doux nb-projets" role="status">
+        {vue.resultat.length} {vue.resultat.length > 1 ? "projets" : "projet"}{filtres.territoire && <> · {filtres.territoire}</>}{actif && <> · <a href="/projets#liste">effacer les filtres</a></>}
       </p>
       {vue.resultat.length === 0 ? (
         <p class="doux">{fiches.length === 0 && !projetsLus ? "La liste n'a pas pu être chargée. Réessayez dans un instant." : "Aucun projet ne correspond."}</p>
       ) : (
-        <Liste elements={vue.resultat.map((f) => ({
-          cle: [f.typeLibelle, f.territoire].filter(Boolean).join(" · "),
-          titre: f.titre,
-          texte: f.texte,
-          etat: f.avancement ? AVANCEMENTS[f.avancement] : undefined,
-          lien: f.lien,
-          facultatif: true,
-          pied: f.pied,
-          lienPied: f.lienPied,
-        }))} />
+        vue.sections.map((g) => (
+          <div class="groupe-projets">
+            <h2 class="groupe-titre">{g.titre} <span class="nb">{g.fiches.length}</span></h2>
+            <ul class="fiches">
+              {g.fiches.map((f) => (
+                <li class="fiche">
+                  <h3>{f.lien ? <a href={f.lien}>{f.titre}</a> : f.titre}</h3>
+                  {(f.territoire || f.avancement) && (
+                    <p class="puces">
+                      {f.territoire && <a class="puce" href={lienAvec("territoire", f.territoire)} title={`Projets : ${f.territoire}`}>{f.territoire}</a>}
+                      {f.avancement && <span class="puce etat">{AVANCEMENTS[f.avancement]}</span>}
+                    </p>
+                  )}
+                  {f.texte && <p class="texte">{f.texte}</p>}
+                  {f.pied && <p class="pied doux">{f.lienPied ? <a href={f.lienPied} rel="noopener">{f.pied}</a> : f.pied}</p>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
       )}
     </section>
   )}
@@ -155,8 +164,22 @@ const modeDemo = !baseConfiguree();
   .recherche { display: flex; gap: 8px; flex-wrap: wrap; }
   .recherche input { flex: 1 1 240px; min-height: 44px; }
   .rangs-filtres { display: grid; gap: 10px; }
-  .nom-filtre { align-self: center; min-width: 7.5em; font: 500 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
-  .compte { margin: 0; }
+  .petit-filtre { min-height: 44px; max-width: 100%; flex: 0 1 260px; }
+  .filtres.discrets a { min-height: 36px; padding: 5px 12px; font-size: .92rem; font-weight: 500; }
+  .groupe-projets { display: grid; gap: 10px; margin-top: 18px; }
+  .groupe-titre { font-size: 1.35rem; margin: 10px 0 0; display: flex; align-items: center; gap: 10px; }
+  .groupe-titre .nb { font: 600 .8rem var(--mono); color: var(--doux); background: var(--discret); border-radius: 999px; padding: 2px 9px; }
+  .fiches { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .fiche { background: var(--surface); border: 1px solid var(--trait); border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .fiche h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+  .fiche h3 a { color: inherit; }
+  .fiche .texte { margin: 0; font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .fiche .pied { margin: 0; font-size: .88rem; }
+  .puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .puce { font-size: .78rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--accent-doux); color: var(--accent); text-decoration: none; }
+  a.puce:hover { text-decoration: underline; }
+  .puce.etat { background: var(--discret); color: var(--doux); }
+  .nb-projets { margin: 0; }
   .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .filtres { display: flex; flex-wrap: wrap; gap: 8px; }
   .filtres a { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--trait); background: var(--surface); color: var(--encre); font-weight: 600; text-decoration: none; }
