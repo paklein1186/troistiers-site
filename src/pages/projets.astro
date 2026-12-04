@@ -6,8 +6,9 @@ import { niveauAcces } from "../lib/acces";
 import { chargerContenu } from "../lib/contenu";
 import missions from "../../data/missions.exemple.json";
 import { acteurConnecte } from "../lib/acteur";
-import { baseConfiguree, etapes, profilCtg, projetsVisibles, quetesLiees, type ProjetVu } from "../lib/base";
-import { LIBELLE_STATUT, quetesPourPersonne, quetesPubliques, sansDoublon, type QueteCtg } from "../lib/quetes-ctg";
+import { baseConfiguree, profilCtg, projetsVisibles, quetesLiees } from "../lib/base";
+import { AVANCEMENTS, ficheDeProjet, ficheDeQuete, filtrer, lireFiltres, type FicheProjet } from "../lib/projets-publics";
+import { quetesPourPersonne, quetesPubliques, sansDoublon } from "../lib/quetes-ctg";
 import { jetonsValides } from "../lib/ctg";
 import { garderJetons, lireJetons } from "../lib/jetons";
 
@@ -16,37 +17,28 @@ const c = chargerCommunaute();
 const niveau = niveauAcces(c, Astro.locals.utilisateur, "missions_en_cours");
 const voitDetail = niveau === "filtre" || niveau === "complet";
 
-const NATURES: Record<string, string> = { tous: "Tous", encours: "Projet en cours", idee: "Idée", realisation: "Réalisation" };
-const filtre = NATURES[Astro.url.searchParams.get("nature") ?? ""] ? Astro.url.searchParams.get("nature")! : "tous";
-const projets = k.projets.filter((p) => filtre === "tous" || p.nature === filtre);
-const compte = (n: string) => k.projets.filter((p) => p.nature === n).length;
+// Sans base (mode démo) : la liste d'exemple de data/contenu.yaml.
+const NATURES: Record<string, string> = { encours: "Projet en cours", idee: "Idée", realisation: "Réalisation" };
 
-// Missions et groupes de travail de la base Trois-Tiers, selon le gradient : le public voit les projets transparents ;
-// une personne connectée voit aussi ceux réservés aux membres. Le socle (administration, finances) n'est jamais montré.
+// Une seule liste, homogénéisée par la base Trois-Tiers (src/lib/projets-publics.ts) : projets visibles selon le
+// gradient (le public voit les transparents ; une personne connectée aussi ceux réservés aux membres), plus les quêtes
+// de la guilde pas encore reliées à un projet. Le socle n'est jamais montré.
 const u = Astro.locals.utilisateur;
-let enCours: { groupe: string; ordre: number; projets: ProjetVu[] }[] = [];
-let libelles: Record<string, string> = {};
 let acteur: string | null = null;
+let fiches: FicheProjet[] = [];
+let projetsLus = false;
 if (baseConfiguree()) {
   try {
     acteur = u ? await acteurConnecte(Astro.cookies) : null;
-    const [liste, l] = await Promise.all([projetsVisibles(acteur), etapes()]);
-    libelles = Object.fromEntries(l.map((e) => [e.code, e.libelle]));
-    const GROUPES: Record<string, string> = { coordination: "Coordination", groupe: "Groupes de travail" };
-    const parGroupe = new Map<string, { groupe: string; ordre: number; projets: ProjetVu[] }>();
-    for (const p of liste) {
-      if (!p.famille || p.famille.famille === "socle") continue;
-      const cle = `${GROUPES[p.famille.famille] ?? ""} · ${p.famille.libelle}`;
-      if (!parGroupe.has(cle)) parGroupe.set(cle, { groupe: cle, ordre: p.famille.ordre, projets: [] });
-      parGroupe.get(cle)!.projets.push(p);
-    }
-    enCours = [...parGroupe.values()].sort((a, b) => a.ordre - b.ordre);
+    const liste = await projetsVisibles(acteur);
+    projetsLus = true;
+    const profil = (id: string) => profilCtg(id, k.liens.changethegame_guilde);
+    for (const p of liste) { const f = ficheDeProjet(p, { connecte: Boolean(acteur), profil }); if (f) fiches.push(f); }
   } catch (e) {
     console.error("Projets (base) :", e);
   }
 }
-// Quêtes publiques de la guilde sur ChangeTheGame qui ne sont pas déjà un projet ci-dessus (étape A5).
-let quetes: QueteCtg[] = [];
+// Quêtes de la guilde qui ne sont pas déjà un projet ci-dessus (étape A5).
 try {
   const [toutes, liees] = await Promise.all([
     // Connecté : la liste à son niveau (fiche seule pour les quêtes qu'il ne peut pas encore ouvrir) ; sinon les publiques.
@@ -58,15 +50,20 @@ try {
     baseConfiguree() ? quetesLiees().catch((e) => { console.error("Quêtes liées :", e); return null; }) : Promise.resolve([]),
   ]);
   // Sans la liste des liens, on ne montre rien plutôt que risquer un doublon.
-  if (liees) quetes = sansDoublon(toutes, new Set(liees.map((l) => l.quete)));
+  if (liees) fiches.push(...sansDoublon(toutes, new Set(liees.map((l) => l.quete))).map(ficheDeQuete));
 } catch (e) {
   console.error("Quêtes CTG :", e);
 }
-const extrait = (t: string | null) => (t && t.length > 260 ? `${t.slice(0, 257).trimEnd()}…` : t ?? "");
-const nbEnCours = enCours.reduce((n, g) => n + g.projets.length, 0);
-const resumeDe = (p: ProjetVu) => [p.resume, p.enjeux].filter(Boolean).join(" ");
-const piedDe = (p: ProjetVu) => (p.lead?.id ? `Pilotage : ${p.lead.nom ?? "voir le profil"}` : undefined);
-const lienPied = (p: ProjetVu) => (p.lead?.id ? profilCtg(p.lead.id, k.liens.changethegame_guilde) ?? undefined : undefined);
+const filtres = lireFiltres(Astro.url.searchParams);
+const vue = filtrer(fiches, filtres);
+const actif = Boolean(filtres.type || filtres.avancement || filtres.territoire || filtres.q);
+const lienAvec = (cle: keyof typeof filtres, valeur: string) => {
+  const p = new URLSearchParams();
+  for (const [c, v] of Object.entries({ ...filtres, [cle]: valeur })) if (v) p.set(c, v);
+  const q = p.toString();
+  return `/projets${q ? `?${q}` : ""}#liste`;
+};
+const modeDemo = !baseConfiguree();
 ---
 <Base titre="Projets">
   <section class="hero">
@@ -75,79 +72,73 @@ const lienPied = (p: ProjetVu) => (p.lead?.id ? profilCtg(p.lead.id, k.liens.cha
     <p class="lead">Chaque projet est une quête sur ChangeTheGame : on peut la suivre, y contribuer ou en proposer une nouvelle.</p>
   </section>
 
-  <section class="bloc">
-    <nav class="filtres" aria-label="Filtrer par type">
-      {Object.entries(NATURES).map(([n, lib]) => (
-        <a href={n === "tous" ? "/projets" : `/projets?nature=${n}`} aria-current={n === filtre ? "true" : undefined}>{lib}{n !== "tous" && ` · ${compte(n)}`}</a>
-      ))}
-    </nav>
-    <Liste elements={projets.map((p) => ({ cle: p.famille, titre: p.titre, texte: p.texte, etat: NATURES[p.nature] }))} />
-    <p class="doux">Liste d'exemple, tenue à la main pour l'instant. Elle sera lue depuis les quêtes de la guilde Trois-Tiers sur ChangeTheGame.</p>
-  </section>
-
-  {baseConfiguree() && (
-    <section class="bloc" id="en-cours">
-      <h2>Missions et groupes de travail en cours</h2>
+  {modeDemo ? (
+    <section class="bloc">
+      <Liste elements={k.projets.map((p) => ({ cle: p.famille, titre: p.titre, texte: p.texte, etat: NATURES[p.nature] }))} />
+      <p class="doux">Liste d'exemple : la base Trois-Tiers n'est pas branchée sur ce site.</p>
+      <div class="t3">
+        {missions.missions.map((m) => (
+          <div class="cellule">
+            <h3>{m.titre}</h3>
+            <p>{m.resume}</p>
+            <p class="doux" style="font-size:.92rem">{m.personnes.join(" · ")}</p>
+            {voitDetail && <p style="font-size:.94rem">{m.detail_membres}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  ) : (
+    <section class="bloc" id="liste">
       <p class="doux">
         {acteur
-          ? "Vous voyez aussi les projets réservés aux membres. Chaque titre ouvre sa fiche dans l'espace membres."
-          : <>Ce que le réseau peut montrer publiquement. <a href={`/connexion?suite=${encodeURIComponent("/projets#en-cours")}`}>Connectez-vous</a> pour voir aussi les projets réservés aux membres.</>}
+          ? "Vous voyez aussi les projets réservés aux membres. Chaque titre ouvre sa fiche."
+          : <>Ce que le réseau peut montrer publiquement. <a href={`/connexion?suite=${encodeURIComponent("/projets")}`}>Connectez-vous</a> pour voir aussi les projets réservés aux membres.</>}
       </p>
-      {nbEnCours === 0 ? (
-        <p class="doux">Aucun projet à montrer pour l'instant.</p>
+      <form method="get" action="/projets#liste" class="recherche" role="search">
+        <label for="q" class="visuellement-cache">Rechercher un projet</label>
+        <input id="q" name="q" type="search" value={filtres.q} placeholder="Rechercher (titre, lieu, sujet…)" />
+        {filtres.type && <input type="hidden" name="type" value={filtres.type} />}
+        {filtres.avancement && <input type="hidden" name="avancement" value={filtres.avancement} />}
+        {filtres.territoire && <input type="hidden" name="territoire" value={filtres.territoire} />}
+        <button type="submit">Rechercher</button>
+      </form>
+      <div class="rangs-filtres">
+        <nav class="filtres" aria-label="Type">
+          <span class="nom-filtre">Type</span>
+          <a href={lienAvec("type", "")} aria-current={!filtres.type ? "true" : undefined}>Tous</a>
+          {vue.types.map((t) => <a href={lienAvec("type", t.code)} aria-current={filtres.type === t.code ? "true" : undefined}>{t.libelle} · {t.n}</a>)}
+        </nav>
+        <nav class="filtres" aria-label="Avancement">
+          <span class="nom-filtre">Avancement</span>
+          <a href={lienAvec("avancement", "")} aria-current={!filtres.avancement ? "true" : undefined}>Tous</a>
+          {vue.avancements.filter((a) => a.n > 0 || filtres.avancement === a.code).map((a) => <a href={lienAvec("avancement", a.code)} aria-current={filtres.avancement === a.code ? "true" : undefined}>{a.libelle} · {a.n}</a>)}
+        </nav>
+        {vue.territoires.length > 0 && (
+          <nav class="filtres" aria-label="Territoire">
+            <span class="nom-filtre">Territoire</span>
+            <a href={lienAvec("territoire", "")} aria-current={!filtres.territoire ? "true" : undefined}>Tous</a>
+            {vue.territoires.map((t) => <a href={lienAvec("territoire", t.code)} aria-current={filtres.territoire === t.code ? "true" : undefined}>{t.libelle} · {t.n}</a>)}
+          </nav>
+        )}
+      </div>
+      <p class="doux compte" role="status">
+        {vue.resultat.length} {vue.resultat.length > 1 ? "projets" : "projet"}{actif && <> · <a href="/projets#liste">effacer les filtres</a></>}
+      </p>
+      {vue.resultat.length === 0 ? (
+        <p class="doux">{fiches.length === 0 && !projetsLus ? "La liste n'a pas pu être chargée. Réessayez dans un instant." : "Aucun projet ne correspond."}</p>
       ) : (
-        enCours.map((g) => (
-          <div class="groupe-projets">
-            <h3 class="groupe-titre">{g.groupe}</h3>
-            <Liste elements={g.projets.map((p) => ({
-              cle: p.territoire ?? "",
-              titre: p.titre,
-              texte: resumeDe(p),
-              etat: p.etape ? libelles[p.etape] ?? p.etape : undefined,
-              lien: acteur ? `/membre/projets/${p.id}` : `/projets/${p.id}`,
-              facultatif: true,
-              pied: piedDe(p),
-              lienPied: lienPied(p),
-            }))} />
-          </div>
-        ))
+        <Liste elements={vue.resultat.map((f) => ({
+          cle: [f.typeLibelle, f.territoire].filter(Boolean).join(" · "),
+          titre: f.titre,
+          texte: f.texte,
+          etat: f.avancement ? AVANCEMENTS[f.avancement] : undefined,
+          lien: f.lien,
+          facultatif: true,
+          pied: f.pied,
+          lienPied: f.lienPied,
+        }))} />
       )}
     </section>
-  )}
-
-  {quetes.length > 0 && (
-    <section class="bloc" id="quetes">
-      <h2>Quêtes ouvertes sur ChangeTheGame</h2>
-      <p class="doux">Proposées par les membres de la guilde Trois-Tiers : on peut les suivre ou y contribuer sur ChangeTheGame.</p>
-      <Liste elements={quetes.map((q) => ({
-        cle: q.web_tags?.slice(0, 2).join(" · ") ?? "",
-        titre: q.title,
-        texte: extrait(q.description),
-        etat: q.access === "teaser" ? "Réservée" : q.status ? LIBELLE_STATUT[q.status] ?? undefined : undefined,
-        lien: q.access === "teaser" ? undefined : q.url,
-        facultatif: true,
-        // Fiche seule : on demande l'accès sur ChangeTheGame, ses admins sont prévenus.
-        pied: q.access === "teaser" ? "Demander à rejoindre" : "Voir la quête",
-        lienPied: q.access === "teaser" ? q.request_access_url ?? q.url : q.url,
-      }))} />
-    </section>
-  )}
-
-  {!baseConfiguree() && (
-  <section class="bloc" id="missions">
-    <h2>Missions d'accompagnement en cours</h2>
-    <p class="doux">Quelques missions actuelles. {voitDetail ? "Vous voyez leur détail en tant que membre." : "Le détail de chaque mission est réservé aux membres."}</p>
-    <div class="t3">
-      {missions.missions.map((m) => (
-        <div class="cellule">
-          <h3>{m.titre}</h3>
-          <p>{m.resume}</p>
-          <p class="doux" style="font-size:.92rem">{m.personnes.join(" · ")}</p>
-          {voitDetail && <p style="font-size:.94rem">{m.detail_membres}</p>}
-        </div>
-      ))}
-    </div>
-  </section>
   )}
 
   <section class="bloc">
@@ -161,8 +152,12 @@ const lienPied = (p: ProjetVu) => (p.lead?.id ? profilCtg(p.lead.id, k.liens.cha
 </Base>
 
 <style>
-  .groupe-projets { display: grid; gap: 4px; margin-top: 8px; }
-  .groupe-titre { font: 500 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 18px 0 0; }
+  .recherche { display: flex; gap: 8px; flex-wrap: wrap; }
+  .recherche input { flex: 1 1 240px; min-height: 44px; }
+  .rangs-filtres { display: grid; gap: 10px; }
+  .nom-filtre { align-self: center; min-width: 7.5em; font: 500 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
+  .compte { margin: 0; }
+  .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .filtres { display: flex; flex-wrap: wrap; gap: 8px; }
   .filtres a { min-height: 44px; display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--trait); background: var(--surface); color: var(--encre); font-weight: 600; text-decoration: none; }
   .filtres a[aria-current="true"] { background: var(--encre); color: var(--fond); border-color: var(--encre); }
