@@ -14,7 +14,16 @@ describe("classes de quêtes", () => {
   it("les classes de la base sont celles de communaute.yaml", () => {
     const base = Object.fromEntries(tuples(bloc("INSERT INTO public.classes_quete")).map(([code, libelle, sensibilite, visibilite, longue, ordre]) =>
       [code, { libelle, sensibilite, visibilite_ctg: visibilite, quete_longue: longue === "true", ordre: Number(ordre) }]));
-    expect(base).toEqual(yaml.classes);
+    const sansCtg = Object.fromEntries(Object.entries(yaml.classes as Record<string, Record<string, unknown>>)
+      .map(([code, { ctg: _ctg, ...reste }]) => [code, reste]));
+    expect(base).toEqual(sansCtg);
+  });
+
+  it("les codes ChangeTheGame de la base sont ceux de communaute.yaml", () => {
+    const sql2 = readFileSync(new URL("../supabase/migrations/20261205100000_permeabilite_a2_envoi.sql", import.meta.url), "utf8");
+    const base = Object.fromEntries([...sql2.matchAll(/WHEN '([a-z_]+)' THEN '([a-z_]+)'/g)].map(([, code, ctg]) => [code, ctg]));
+    const attendu = Object.fromEntries(Object.entries(yaml.classes as Record<string, { ctg: string }>).map(([code, c]) => [code, c.ctg]));
+    expect(base).toEqual(attendu);
   });
 
   it("les correspondances de la base sont celles de communaute.yaml", () => {

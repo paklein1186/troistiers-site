@@ -12,6 +12,8 @@ let transparents: unknown[] = [];
 const enregistres: unknown[][] = [];
 const attentes: unknown[][] = [];
 const decisions: unknown[][] = [];
+let contenus: Record<string, unknown> = {};
+const envois: unknown[][] = [];
 vi.mock("../src/lib/base", () => ({
   baseConfiguree: () => true,
   facesASynchroniser: async () => faces,
@@ -26,6 +28,9 @@ vi.mock("../src/lib/base", () => ({
   appliquerDecisionCtg: async (...a: unknown[]) => { decisions.push(a); return true; },
   noterAttentePublication: async (...a: unknown[]) => { attentes.push(a); },
   noterNouvellePubliee: async (...a: unknown[]) => { publiees.push(a); },
+  projetsContenuCtg: async () => Object.keys(contenus),
+  contenuCtg: async (p: string) => contenus[p] ?? null,
+  noterContenuCtg: async (...a: unknown[]) => { envois.push(a); },
 }));
 vi.mock("../src/lib/ctg", () => ({ ctgConfiguree: () => true, urlFonctionsCtg: () => "https://ctg.test/functions/v1" }));
 
@@ -278,5 +283,46 @@ describe("publication automatique des quêtes (visibilité)", () => {
       { id: "qc", projet_id: "pc", decision: null }, { id: "qd", projet_id: null, decision: "validated" }] } })));
     await m.releverQuetesAClasser(fx as any);
     expect(decisions).toEqual([["qa", "validated"], ["qb", "private"]]);
+  });
+});
+
+describe("perméabilité, étape 2 : classe, tâches et registre", () => {
+  const contenu = (o: Record<string, unknown> = {}) => ({
+    projet: "p1", quete: "q1", classe: "missions", empreinte: null,
+    taches: [{ ref: "t1", titre: "Atelier", visibilite: "ouverte", statut: "a_faire", echeance: null, ordre: 1, responsables: [] }],
+    registre: [{ user_id: "u1", niveau: "lead", fin: null }], retires: ["u2"], ...o,
+  });
+  beforeEach(() => {
+    process.env.CTG_PUBLICATION_AUTO = "true";
+    process.env.CTG_SITE_SYNC_KEY = "k".repeat(40);
+    envois.length = 0;
+    contenus = { p1: contenu() };
+  });
+
+  it("envoie classe, tâches puis registre, et note les personnes inscrites", async () => {
+    const { fx, appels } = fauxCtg(true);
+    expect(await m.envoyerContenus(fx as any)).toEqual({ envoyes: 1, inchanges: 0, erreurs: 0 });
+    expect(appels.map((a) => a.corps.action)).toEqual(["class", "tasks_push", "register_push"]);
+    expect(appels[1].corps).toMatchObject({ projet_id: "p1", quest_id: "q1", taches: [{ ref: "t1", visibilite: "ouverte" }] });
+    expect(appels[2].corps).toMatchObject({ registre: [{ user_id: "u1", niveau: "lead" }], retires: ["u2"] });
+    expect(appels.every((a) => a.cle === "k".repeat(40) && !a.jeton)).toBe(true);
+    expect(envois[0]).toEqual(["p1", m.empreinteContenu(contenus.p1 as any), ["u1"]]);
+  });
+
+  it("n'envoie rien si rien n'a changé, ni interrupteur fermé", async () => {
+    contenus = { p1: contenu({ empreinte: m.empreinteContenu(contenu() as any) }) };
+    const { fx, appels } = fauxCtg(true);
+    expect((await m.envoyerContenus(fx as any)).inchanges).toBe(1);
+    process.env.CTG_PUBLICATION_AUTO = "false";
+    contenus = { p1: contenu() };
+    await m.envoyerContenus(fx as any);
+    expect(appels).toEqual([]);
+  });
+
+  it("une erreur de ChangeTheGame est notée, le registre envoyé reste celui d'avant", async () => {
+    const { fx } = fauxCtg(true, (c) => c.action === "class" ? { status: 422, body: { error: "unknown_class", detail: "classe inconnue : missions" } } : { status: 200, body: { quest_id: "q1" } });
+    expect((await m.envoyerContenus(fx as any)).erreurs).toBe(1);
+    expect(envois[0][2]).toBeNull();
+    expect(envois[0][3]).toContain("classe inconnue");
   });
 });

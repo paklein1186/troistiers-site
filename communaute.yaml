@@ -227,11 +227,12 @@ pilote:
 #   visibilite_ctg : qui voit la quête sur ChangeTheGame (publique | membres | equipe) ; « membres » = face filtrée par niveau
 #   quete_longue : quête au long cours (groupe de travail), pas une sous-guilde
 quetes:
+  # ctg : code de la classe dans la guilde ChangeTheGame (guild_quest_classes), où la quête est rangée.
   classes:
-    mission:        { libelle: Missions en cours,     sensibilite: semi_sensible, visibilite_ctg: membres, quete_longue: false, ordre: 1 }
-    structurant:    { libelle: Projet structurant,    sensibilite: semi_sensible, visibilite_ctg: membres, quete_longue: false, ordre: 2 }
-    groupe_travail: { libelle: Groupe de travail,     sensibilite: transparent,   visibilite_ctg: publique, quete_longue: true,  ordre: 3 }
-    socle:          { libelle: Opérationnel du socle, sensibilite: sensible,      visibilite_ctg: equipe,   quete_longue: false, ordre: 4 }
+    mission:        { libelle: Missions en cours,     sensibilite: semi_sensible, visibilite_ctg: membres, quete_longue: false, ordre: 1, ctg: missions }
+    structurant:    { libelle: Projet structurant,    sensibilite: semi_sensible, visibilite_ctg: membres, quete_longue: false, ordre: 2, ctg: projet_structurant }
+    groupe_travail: { libelle: Groupe de travail,     sensibilite: transparent,   visibilite_ctg: publique, quete_longue: true,  ordre: 3, ctg: groupe_de_travail }
+    socle:          { libelle: Opérationnel du socle, sensibilite: sensible,      visibilite_ctg: equipe,   quete_longue: false, ordre: 4, ctg: socle }
   # Classe d'un projet qui n'en a pas reçu : famille du Pilote, puis chantier, puis nature. « aucune » = pas une quête
   # (les pistes ne deviennent des quêtes qu'une fois retenues par la coordination).
   correspondances:
