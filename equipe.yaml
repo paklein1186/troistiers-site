@@ -50,7 +50,7 @@ contributions:
 organe_administration:
   titre: L'organe d'administration
   texte: "Il veille à la stratégie et supervise l'asbl. Ses membres sont élus par l'assemblée générale."
-  publie: false   # composition à confirmer par PA : rien ne s'affiche tant que ce n'est pas « true »
+  publie: true   # composition confirmée par PA le 4/12
   personnes:
     - { prenom: Marie, nom: Godart }
     - { prenom: Romane, nom: Cloquet }
