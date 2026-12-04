@@ -1,5 +1,6 @@
 import { defineMiddleware } from "astro:middleware";
 import { lireSession } from "./lib/session";
+import { oublierCompteurs } from "./lib/compteurs-coordination";
 import { demarrerSynchroPilote } from "./lib/synchro-pilote";
 import { demarrerSynchroQuetes } from "./lib/publication-ctg";
 import { verifierBacASable } from "./lib/bac-a-sable";
@@ -24,6 +25,8 @@ prechaufferSpace2(chargerContenu().carte?.pays ?? ["Belgique"]);
 // « /page.md » : la page publique, vue par un visiteur anonyme, convertie en Markdown (convention llms.txt, src/lib/ia.ts).
 // Tant que l'indexation n'est pas ouverte (INDEXATION_OUVERTE), chaque réponse demande aux robots de ne pas indexer.
 export const onRequest = defineMiddleware(async (ctx, next) => {
+  // Un formulaire envoyé dans l'espace membre peut changer ce qui attend la coordination (menu latéral).
+  if (ctx.request.method === "POST" && ctx.url.pathname.startsWith("/membre")) oublierCompteurs();
   // Version d'essai en ligne : mot de passe partagé sur tout le site (src/lib/essai.ts), sauf /sante.
   if (ctx.url.pathname !== "/sante" && !accesEssaiAccorde(ctx.request.headers.get("authorization"))) return reponseEssaiRefuse();
   const md = ctx.request.method === "GET" ? cheminDeMd(ctx.url.pathname) : null;
