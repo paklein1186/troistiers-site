@@ -553,6 +553,12 @@ export interface ContenuCtg {
   registre: { profil_id: string; niveau: "suivi" | "contributeur" | "equipe" | "lead"; fin: string | null }[];
   retires: string[];
 }
+/** Perméabilité, étape 3 : ce qui revient de ChangeTheGame, et jusqu'où on a lu. */
+export const curseurCtg = (nom: string) => rpc<string | null>("curseur_ctg", { p_nom: nom });
+export const noterCurseurCtg = (nom: string, depuis: string) => rpc<null>("noter_curseur_ctg", { p_nom: nom, p_depuis: depuis });
+export const integrerRetoursCtg = (projet: string, quete: string, retours: unknown) =>
+  rpc<{ taches: number; nees_sur_ctg: number; heures: number; ignorees: number; evenements: number }>(
+    "integrer_retours_ctg", { p_projet: projet, p_quete: quete, p: retours });
 export const projetsContenuCtg = () => rpc<string[]>("projets_contenu_ctg", {});
 export const contenuCtg = (projet: string) => rpc<ContenuCtg | null>("contenu_ctg", { p_projet: projet });
 export const noterContenuCtg = (projet: string, empreinte: string, envoyes: string[] | null, taches: string[] | null, erreur: string | null = null) =>
