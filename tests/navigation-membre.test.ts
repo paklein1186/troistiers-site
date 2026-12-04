@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sectionActive, sectionsMembre, sousActif } from "../src/lib/navigation-membre";
+import { avecCompteurs, sectionActive, sectionsMembre, sousActif } from "../src/lib/navigation-membre";
 
 const tout = { lieu: true, bibliotheque: true, projets: true, outils: true, coordination: true };
 
@@ -36,5 +36,21 @@ describe("barre latérale de l'espace membre", () => {
     expect(sousActif(biblio, "/membre/bibliotheque/1234")).toBe("/membre/bibliotheque");
     const projets = s.find((x) => x.id === "projets");
     expect(sousActif(projets, "/membre/projets/abc/pilote")).toBe("/membre/projets");
+  });
+});
+
+describe("compteurs de la coordination dans le menu", () => {
+  const files = { "/membre/projets/brouillons": "brouillons", "/membre/quetes/liaison": "aClasser" };
+  const sections = sectionsMembre({ lieu: false, bibliotheque: false, projets: true, outils: false, coordination: true });
+  it("pose le nombre sur chaque file et le total sur la section", () => {
+    const s = avecCompteurs(sections, { brouillons: 3, aClasser: 2 }, files);
+    const coord = s.find((x) => x.id === "coordination")!;
+    expect(coord.n).toBe(5);
+    expect(coord.sous!.find((l) => l.href === "/membre/projets/brouillons")!.n).toBe(3);
+    expect(coord.sous!.find((l) => l.href === "/membre/revue")!.n).toBeUndefined();
+    expect(s.find((x) => x.id === "projets")!.n).toBeUndefined();
+  });
+  it("ne change rien quand les compteurs sont inconnus", () => {
+    expect(avecCompteurs(sections, null, files)).toBe(sections);
   });
 });

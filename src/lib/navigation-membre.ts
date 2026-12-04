@@ -16,13 +16,28 @@ export interface DroitsMembre {
   coordination: boolean;
 }
 
-export interface LienMembre { href: string; libelle: string }
+export interface LienMembre {
+  href: string;
+  libelle: string;
+  /** Nombre d'éléments qui attendent dans cette file (coordination), affiché à côté du libellé. */
+  n?: number;
+}
 export interface SectionMembre extends LienMembre {
   id: string;
   /** Sous-pages affichées sous la section quand elle est ouverte. */
   sous?: LienMembre[];
   /** Préfixes d'adresse qui allument la section. */
   prefixes?: string[];
+}
+
+/** Pose les compteurs de la coordination sur les liens de ses files (rien quand ils sont inconnus). */
+export function avecCompteurs(sections: SectionMembre[], compteurs: Record<string, number> | null, files: Record<string, string>): SectionMembre[] {
+  if (!compteurs) return sections;
+  return sections.map((s) => s.id !== "coordination" ? s : {
+    ...s,
+    n: Object.values(files).reduce((t, k) => t + (compteurs[k] ?? 0), 0),
+    sous: s.sous?.map((l) => (files[l.href] ? { ...l, n: compteurs[files[l.href]] ?? 0 } : l)),
+  });
 }
 
 export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
