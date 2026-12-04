@@ -2,9 +2,8 @@
 import Base from "../../layouts/Base.astro";
 import { acteurConnecte } from "../../lib/acteur";
 import { aLeBadge } from "../../lib/acces";
-import {
-  baseConfiguree, brouillonsAValider, maRevue, nbMessagesNouveaux, nbQuetesAClasser, nbSalleAttente, pilotesVisibles, projetsAPublier, type PiloteVisible,
-} from "../../lib/base";
+import { baseConfiguree, pilotesVisibles, type PiloteVisible } from "../../lib/base";
+import { compteursFrais } from "../../lib/compteurs-coordination";
 import { publicationAutoActive } from "../../lib/publication-ctg";
 
 // Coordination (étape 3 de l'audit) : tout ce qui attend l'équipe, au même endroit, avec les compteurs.
@@ -16,17 +15,11 @@ const autorise = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
 const acteur = autorise && baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
 
 const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("Coordination :", e); return defaut; });
-const [enSalle, aClasser, revue, aPublier, brouillons, pilotes, messages] = acteur
-  ? await Promise.all([
-      zero(nbSalleAttente(acteur), 0),
-      zero(nbQuetesAClasser(acteur), 0),
-      zero(maRevue(acteur).then((l) => l.length), 0),
-      zero(projetsAPublier(acteur).then((l) => l.length), 0),
-      zero(brouillonsAValider(acteur).then((l) => l.length), 0),
-      zero(pilotesVisibles(acteur), [] as PiloteVisible[]),
-      zero(nbMessagesNouveaux(acteur), 0),
-    ])
-  : [0, 0, 0, 0, 0, [] as PiloteVisible[], 0];
+// Les mêmes compteurs que le menu latéral (src/lib/compteurs-coordination.ts), relus à chaque visite.
+const [c, pilotes] = acteur
+  ? await Promise.all([compteursFrais(acteur), zero(pilotesVisibles(acteur), [] as PiloteVisible[])])
+  : [null, [] as PiloteVisible[]];
+const { messages = 0, salle: enSalle = 0, revue = 0, aClasser = 0, aPublier = 0, brouillons = 0 } = c ?? {};
 
 const files = [
   { href: "/membre/coordination/messages", titre: "Messages reçus", n: messages, texte: "Contact, événements et Tiers à Tiers proposés, ressources partagées depuis le site." },

@@ -7,9 +7,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
 import { markdownEnHtml } from "./artefacts";
+import { profilCtg } from "./base";
 
 export interface Accompagnant {
   nom: string; role?: string; bio?: string; photo?: string; structure?: string;
+  /** Texte alternatif de la photo (facultatif ; par défaut « Portrait de <nom> »). */
+  photo_alt?: string;
+  /**
+   * Identifiant du profil ChangeTheGame (uuid), seulement si ce profil est visible sur les sites publics
+   * (réglage « public_visibility = public » de la personne sur ChangeTheGame). Jamais d'e-mail.
+   */
+  ctg_profil?: string;
   sphere?: "generaliste" | "sociosphere" | "technosphere" | "biosphere";
   /** reseau : membre du réseau ; expert : expert·e mobilisé·e ponctuellement. */
   groupe?: "reseau" | "expert";
@@ -67,4 +75,14 @@ export function initialesNom(nom: string): string {
 export function photoAccompagnant(a: Accompagnant, racines = [resolve(racine(), "public"), resolve(racine(), "dist/client")]): string | null {
   if (!a.photo || !/^[\w.-]+\.(jpe?g|png|webp)$/i.test(a.photo)) return null;
   return racines.some((r) => existsSync(resolve(r, "accompagnants", a.photo!))) ? `/accompagnants/${a.photo}` : null;
+}
+
+/** Texte alternatif de la photo : le champ « photo_alt », sinon « Portrait de <nom> » (« d’Adrien » devant une voyelle). */
+export const altPhoto = (a: Accompagnant): string =>
+  a.photo_alt?.trim() || `Portrait ${/^[aeiouyàâäéèêëîïôöûü]/i.test(a.nom) ? "d’" : "de "}${a.nom}`;
+
+/** Lien vers le profil ChangeTheGame (adresse de la guilde → /users/<id>), ou null si absent ou invalide. */
+export function lienProfilCtg(a: Accompagnant, lienGuilde: string | undefined): string | null {
+  if (!a.ctg_profil || !lienGuilde) return null;
+  return profilCtg(a.ctg_profil, lienGuilde);
 }

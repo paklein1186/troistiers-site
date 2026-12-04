@@ -51,5 +51,6 @@ lancer tt_test_perm_envoi supabase/tests/permeabilite_envoi.sql $(ls supabase/mi
 lancer tt_test_perm_retours supabase/tests/permeabilite_retours.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_perm_site supabase/tests/permeabilite_site.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_affichage supabase/tests/pilote_affichage.sql $(ls supabase/migrations/*.sql | sort)
+lancer tt_test_traduction supabase/tests/brouillons_traduction.sql $(ls supabase/migrations/*.sql | sort)
 echo "$(grep -c '^OK' <<<"$total") vérifications réussies, $(grep -c -E '^KO|ERROR' <<<"$total") en échec."
 ! grep -q -E '^KO|ERROR' <<<"$total"

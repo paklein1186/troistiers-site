@@ -72,18 +72,18 @@ const valid = Number(Astro.url.searchParams.get("valides") ?? 0);
         <button type="submit">Valider les projets cochés</button>
       </div>
       {brouillons.map((p) => (
-        <fieldset class="brouillon-projet">
-          <legend>
-            <label class="option"><input type="checkbox" name="valider" value={p.id} checked class="case" /> <strong>{p.titre}</strong></label>
-            {p.famille && <span class="doux"> · {p.famille}</span>}
-          </legend>
+        <article class="brouillon-projet">
+          <header class="entete">
+            <label class="option titre-projet"><input type="checkbox" name="valider" value={p.id} checked class="case" /> <strong>{p.titre}</strong></label>
+            {p.famille && <span class="doux petit">{p.famille}</span>}
+          </header>
           <input type="hidden" name={`titre-${p.id}`} value={p.titre} />
           <label for={`resume-${p.id}`}>Résumé</label>
-          <textarea id={`resume-${p.id}`} name={`resume-${p.id}`} rows="2" maxlength="600">{p.resume ?? ""}</textarea>
+          <textarea id={`resume-${p.id}`} name={`resume-${p.id}`} rows="4" maxlength="600" class="ajuste">{p.resume ?? ""}</textarea>
           <label for={`enjeux-${p.id}`}>Enjeux</label>
-          <textarea id={`enjeux-${p.id}`} name={`enjeux-${p.id}`} rows="3" maxlength="1200">{p.enjeux ?? ""}</textarea>
+          <textarea id={`enjeux-${p.id}`} name={`enjeux-${p.id}`} rows="3" maxlength="1200" class="ajuste">{p.enjeux ?? ""}</textarea>
           <p class="doux petit"><a href={`/membre/projets/${p.id}#resume`}>Ouvrir la fiche</a>{p.lead?.nom && <> · pilotage : {p.lead.nom}</>}</p>
-        </fieldset>
+        </article>
       ))}
       <div class="barre-actions"><button type="submit">Valider les projets cochés</button></div>
     </form>
@@ -93,13 +93,24 @@ const valid = Number(Astro.url.searchParams.get("valides") ?? 0);
 <style>
   .brouillons { display: grid; gap: 16px; }
   .barre-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-  .brouillon-projet { display: grid; gap: 6px; border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); padding: 14px 16px; margin: 0; min-width: 0; }
-  .brouillon-projet legend { padding: 0 6px; overflow-wrap: anywhere; }
-  .brouillon-projet textarea { width: 100%; }
+  .brouillon-projet { display: grid; gap: 6px; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface); padding: 16px 18px; margin: 0; min-width: 0; }
+  .entete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+  .titre-projet { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+  .titre-projet input { margin-top: .3em; flex: none; }
+  /* Le texte entier reste visible : la case grandit avec son contenu. */
+  .brouillon-projet textarea { width: 100%; box-sizing: border-box; resize: vertical; line-height: 1.5; field-sizing: content; min-height: 4.8em; }
   .petit { font-size: .88rem; margin: 0; }
 </style>
 
 <script>
   const tout = document.getElementById("tout") as HTMLInputElement | null;
   tout?.addEventListener("change", () => document.querySelectorAll<HTMLInputElement>("input.case").forEach((c) => (c.checked = tout.checked)));
+  // Navigateurs sans field-sizing (Safari, Firefox) : la case prend la hauteur de son texte.
+  if (!CSS.supports("field-sizing", "content")) {
+    const ajuster = (t: HTMLTextAreaElement) => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
+    document.querySelectorAll<HTMLTextAreaElement>("textarea.ajuste").forEach((t) => {
+      ajuster(t);
+      t.addEventListener("input", () => ajuster(t));
+    });
+  }
 </script>

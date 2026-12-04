@@ -1,9 +1,11 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { chargerAccompagnement, initialesNom, photoAccompagnant } from "../../lib/accompagnement";
+import { altPhoto, chargerAccompagnement, initialesNom, lienProfilCtg, photoAccompagnant } from "../../lib/accompagnement";
+import { chargerContenu } from "../../lib/contenu";
 
 // Accompagner › Accompagnant·es : le réseau (ancienne page « Accompagnateur·ice·s »), data/accompagnement.yaml.
 const { accompagnants } = chargerAccompagnement();
+const lienGuilde = chargerContenu().liens.changethegame_guilde;
 // Tri par nom de famille (« Ilona de Haas » → Haas). Deux groupes : le réseau, et les expert·es mobilisé·es ponctuellement
 // (choix de PA du 1er décembre 2026, liste construite depuis le Drive du réseau d'accompagnement).
 const nomDeFamille = (n: string) => n.replace(/\s+(de|van|De|Van)\s+/, " ").split(" ").at(-1)!;
@@ -31,11 +33,12 @@ const groupes = [
       <ul class="personnes">
         {g.liste.map((a) => {
           const photo = photoAccompagnant(a);
+          const ctg = lienProfilCtg(a, lienGuilde);
           return (
             <li class="personne">
-              <span class="portrait" aria-hidden="true">
-                <span class="initiales">{initialesNom(a.nom)}</span>
-                {photo && <img src={photo} alt="" loading="lazy" width="96" height="96" />}
+              <span class="portrait">
+                <span class="initiales" aria-hidden="true">{initialesNom(a.nom)}</span>
+                {photo && <img src={photo} alt={altPhoto(a)} loading="lazy" decoding="async" width="96" height="96" />}
               </span>
               <div class="fiche">
                 <h3>{a.nom}</h3>
@@ -46,6 +49,7 @@ const groupes = [
                   </p>
                 )}
                 {a.role && <p class="role">{a.role}</p>}
+                {ctg && <p class="ctg"><a href={ctg} rel="noopener">Profil ChangeTheGame <span aria-hidden="true">→</span></a></p>}
                 {a.bio && (
                   <details>
                     <summary>Parcours</summary>
@@ -84,6 +88,7 @@ const groupes = [
   .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .fiche { display: grid; gap: 4px; min-width: 0; }
   .role { color: var(--doux); }
+  .ctg a { font-weight: 600; font-size: .9rem; display: inline-flex; align-items: center; min-height: 32px; }
   .fiche summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
   .fiche details p { margin-top: 6px; }
 </style>

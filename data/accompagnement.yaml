@@ -2,8 +2,12 @@
 # Repris de l'ancien site (pages « Accompagnement sur mesure », « Champs d'intervention », « Accompagnateur·ice·s »)
 # le 1er décembre 2026. Ce fichier se modifie sans toucher au code.
 #
-# Accompagnant·es : nom, role (facultatif), bio, photo (facultatif : fichier de public/accompagnants/).
-# Sans photo, le site affiche les initiales. Photos de l'ancien site : en attente de l'accord des personnes.
+# Accompagnant·es : nom, role (facultatif), bio,
+#   photo (facultatif : fichier de public/accompagnants/, carré ~400 px), photo_alt (facultatif, « Portrait de <nom> » par défaut),
+#   ctg_profil (facultatif : identifiant du profil ChangeTheGame, seulement si la personne a rendu son profil visible
+#   sur les sites publics ; affiche le lien « Profil ChangeTheGame »).
+# Sans photo, le site affiche les initiales. Photos reprises de l'ancien site public (pages « Accompagnateur·ice·s » et
+# « Équipe Trois-Tiers ») le 4/12/2026, décision de PA.
 
 sur_mesure:
   pourquoi: >-
@@ -502,6 +506,7 @@ pour_qui:
 # (expert·es mobilisé·es ponctuellement). bio : texte de l'ancien site, s'il existe ; sinon le rôle seul.
 accompagnants:
 - nom: Adrien Basiliades
+  photo: adrien-basiliades.jpg
   role: Chargé de projet, occupation temporaire et urbanisme transitoire
   structure: Communa
   sphere: technosphere
@@ -511,6 +516,7 @@ accompagnants:
     et de l’urbanisme transitoire. Afin de se former sur les enjeux contemporains, il suit actuellement une formation en Europe sur
     les espaces communs.
 - nom: Nadia Bodart
+  photo: nadia-bodart.jpg
   role: Membre du tiers-lieu Forêt de Luhan, formatrice et facilitatrice
   sphere: sociosphere
   groupe: reseau
@@ -523,6 +529,7 @@ accompagnants:
   sphere: sociosphere
   groupe: reseau
 - nom: Olivier Cappelle
+  photo: olivier-cappelle.jpg
   role: Coordinateur de projet, appui en montage juridique & recherche de financement
   structure: Altera Projects
   sphere: technosphere
@@ -535,6 +542,7 @@ accompagnants:
     gestion de l’écolieu L'Arbre Qui Pousse et accompagne de nombreux collectifs avec l’équipe d'Altera. Olivier a également cofondé
     Katalpa, une société d’investissement à Bruxelles, pour soutenir financièrement des projets locaux et entrepreneuriaux.
 - nom: Olivier Chaput
+  photo: olivier-chaput.jpg
   role: Bio-ingénieur, facilitation et intelligence collective, prévention des conflits (démocratie profonde)
   structure: EcoRes
   sphere: sociosphere
@@ -572,6 +580,7 @@ accompagnants:
   sphere: sociosphere
   groupe: reseau
 - nom: Marie-Céline Godin
+  photo: marie-celine-godin.jpg
   role: Écologue et prospectiviste, résilience territoriale, coaching outillé, vision-missions-valeurs
   structure: Institut Éco-Conseil
   sphere: biosphere
@@ -584,6 +593,7 @@ accompagnants:
   sphere: technosphere
   groupe: expert
 - nom: Eveline Lambertz
+  photo: eveline-lambertz.jpg
   role: Chargée de projet, experte en alimentation durable
   sphere: biosphere
   groupe: reseau
@@ -603,6 +613,7 @@ accompagnants:
   sphere: technosphere
   groupe: reseau
 - nom: Christophe Nothomb
+  photo: christophe-nothomb.jpg
   role: Ingénieur en eau et assainissement – Expert en hydrologie régénérative et résilience hydrique des territoires
   sphere: biosphere
   groupe: reseau
@@ -617,6 +628,7 @@ accompagnants:
     des cycles hydrologiques. Il est cofondateur d’une association dédiée à la promotion de l’hydrologie régénérative en Belgique, en
     milieux ruraux comme urbains.
 - nom: Aurélie Portois
+  photo: aurelie-portois.jpg
   role: Coordinatrice de tiers-lieux, Accompagnante en design social dans l'asbl 11h22 et à la Maison du peuple à Seraing
   structure: 11h22
   sphere: generaliste
@@ -632,10 +644,12 @@ accompagnants:
     et accompagne des projets européens ou en réseau via son association 11H22. Son travail s’inscrit dans une dynamique de transition
     systémique vers des modèles plus durables, coopératifs et ouverts.
 - nom: Yannick Vilain
+  photo: yannick-vilain.jpg
   role: Facilitation, gouvernance partagée, coaching ; référent de missions dans l'équipe Trois-Tiers
   sphere: sociosphere
   groupe: reseau
 - nom: Dimitri Biot
+  photo: dimitri-biot.jpg
   role: Accompagnant senior en gouvernance partagée, facilitateur et formateur
   structure: Université du Nous
   sphere: sociosphere
@@ -652,6 +666,7 @@ accompagnants:
   sphere: sociosphere
   groupe: expert
 - nom: Thierry De Bie
+  photo: thierry-de-bie.jpg
   role: Urbaniste, médiateur, habitat groupé, montages juridiques et financiers
   sphere: technosphere
   groupe: reseau
@@ -665,6 +680,7 @@ accompagnants:
   sphere: technosphere
   groupe: expert
 - nom: Claire Feyens
+  photo: claire-feyens.jpg
   role: Cofondatrice de l’écolieu/tiers-lieu Les 4 Sources (Yvoir)
   sphere: sociosphere
   groupe: expert
@@ -673,6 +689,7 @@ accompagnants:
     entre projets existants ou en cours de création, elle impulse et participe également à la création de différents réseaux dont le
     Collectif de la Transition actif dans le Condroz et le réseau des écoles démocratiques belges.'
 - nom: Julie Flament
+  photo: julie-flament.jpg
   role: Équipière du RCR²
   structure: RCR²
   sphere: sociosphere
@@ -692,6 +709,7 @@ accompagnants:
   sphere: sociosphere
   groupe: reseau
 - nom: Eric Posocco
+  photo: eric-posocco.jpg
   role: Facilitateur en intelligence collective et gouvernance partagée / distribuée - Ingénieur Industriel - Médiateur
   sphere: sociosphere
   groupe: reseau
@@ -704,6 +722,7 @@ accompagnants:
   sphere: biosphere
   groupe: reseau
 - nom: Ute Sperrfechter
+  photo: ute-sperrfechter.jpg
   role: Intelligence collective, transformation d'une institution culturelle en tiers-lieu
   structure: Culture•Wapi
   sphere: sociosphere
@@ -712,6 +731,7 @@ accompagnants:
     du secteur culturel. Ute Sperrfechter peut mettre sa longue expérience de transformation d’une institution culturelle en tiers-lieu
     culturel (La Condition Publique à Roubaix, France), au profit des futurs tiers-lieux culturels en émergence ou en transformation.
 - nom: Justine Stalport
+  photo: justine-stalport.jpg
   role: Coordinatrice de projet, experte en illustration, conception collaborative, Architecte de formation
   structure: Altera Projects / Matière en main
   sphere: technosphere
