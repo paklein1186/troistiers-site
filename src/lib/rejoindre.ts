@@ -60,6 +60,12 @@ export function urlPortailCotisation(langue: Langue = "fr"): string | null {
   return avecLangue(u, langue);
 }
 
+/** Page de la guilde sur ChangeTheGame (pour lui écrire). null si la guilde manque. */
+export function urlGuilde(langue: Langue = "fr"): string | null {
+  const g = guilde();
+  return g ? avecLangue(new URL(`${appCtg()}/guilds/${g}`), langue) : null;
+}
+
 /** Une adresse de ChangeTheGame venue de sa réponse : gardée seulement si elle est bien sur ChangeTheGame. */
 export function adresseCtgSure(adresse: unknown): string | null {
   if (typeof adresse !== "string") return null;

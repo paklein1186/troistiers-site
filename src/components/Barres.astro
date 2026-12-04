@@ -2,8 +2,8 @@
 // Barres horizontales d'une seule série (nombre de lieux par valeur) : une seule couleur, le chiffre
 // écrit à côté de chaque barre (pas de légende, pas de couleur porteuse de sens), info-bulle au survol.
 import type { Effectif } from "../lib/space2";
-interface Props { titre: string; donnees: Effectif[]; note?: string; libelles?: Record<string, string> }
-const { titre, donnees, note, libelles = {} } = Astro.props;
+interface Props { titre: string; donnees: Effectif[]; note?: string; libelles?: Record<string, string>; unite?: [string, string] }
+const { titre, donnees, note, libelles = {}, unite = ["lieu", "lieux"] } = Astro.props;
 const max = Math.max(1, ...donnees.map((d) => d.n));
 const total = donnees.reduce((a, d) => a + d.n, 0);
 ---
@@ -16,7 +16,7 @@ const total = donnees.reduce((a, d) => a + d.n, 0);
       {donnees.map((d) => {
         const lib = libelles[d.valeur] ?? d.valeur;
         return (
-          <li title={`${lib} : ${d.n} lieu${d.n > 1 ? "x" : ""}`} tabindex="0">
+          <li title={`${lib} : ${d.n} ${d.n > 1 ? unite[1] : unite[0]}`} tabindex="0">
             <span class="lib">{lib}</span>
             <span class="piste"><span class="barre" style={`width:${Math.max(2, (d.n / max) * 100)}%`}></span></span>
             <span class="val">{d.n}</span>

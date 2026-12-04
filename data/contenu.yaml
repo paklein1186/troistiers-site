@@ -204,7 +204,9 @@ partenaires:
 # Page /adherer (une seule carte) et ses questions fréquentes. Le montant est fixé et encaissé par ChangeTheGame, et lu chez lui (jamais écrit ici).
 adhesion:
   texte: "La même pour tous, par personne et par an. Vous pouvez aussi payer pour plusieurs personnes au nom de votre organisation."
-  precision: "Cotisation exonérée de TVA. Tarif solidaire : demandez un code à la coordination, il se saisit au paiement."
+  precision: "Cotisation exonérée de TVA."
+  # Tarif solidaire (demande de PA du 4/12) : affiché sur /adherer avec un lien vers l'e-mail de contact et la guilde.
+  solidaire: "Le montant ne devrait pas être un obstacle : contactez-nous si vous désirez un tarif solidaire. Nous vous envoyons un code solidaire, à saisir au moment du paiement sur ChangeTheGame."
   statuts:
     - { nom: Observateur, texte: "Rejoindre la guilde Trois-Tiers sur ChangeTheGame, gratuitement : la vitrine, la carte, une première rencontre Tiers à Tiers, une question par mois à la bibliothèque." }
     - { nom: Adhérent·e, texte: "Payer son adhésion, ou occuper un siège offert : l'espace membre, la bibliothèque, les rencontres et les projets, pendant 12 mois." }
@@ -212,6 +214,7 @@ adhesion:
   sieges: "Une entité (entreprise, lieu, GAL, fondation, commune, ONG, réseau) peut payer pour plusieurs personnes : elle achète des sièges, et chaque siège donne un jeton d'accès à transmettre. Le référent commande au nom de l'entité et occupe lui-même un siège, sauf s'il est déjà adhérent à titre personnel."
   # Questions fréquentes : reprises du handbook.
   faq:
+    - { q: "Je n'ai pas les moyens de payer 100 €. Que faire ?", r: "Écrivez-nous (hello@troistiers.space ou la messagerie de la guilde sur ChangeTheGame) : nous vous envoyons un code solidaire, qui réduit le montant au moment du paiement sur ChangeTheGame." }
     - { q: "Puis-je partager mon accès avec un collègue ?", r: "Non. Chacun a son compte, et ce qu'il fait dans les groupes est à son nom. Pour un collègue, on achète un siège et on le lui envoie." }
     - { q: "Qui me retire d'un groupe quand je ne cotise plus ?", r: "Personne : l'expiration de l'adhésion ferme les accès, et un paiement les rouvre." }
     - { q: "Puis-je voir un projet sans y participer ?", r: "Oui, en tant qu'adhérent : la liste de tous les projets en cours, avec leurs enjeux et leur étape. Le détail se demande au lead du projet." }

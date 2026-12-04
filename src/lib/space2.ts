@@ -216,6 +216,15 @@ export interface Observatoire {
     annee_ouverture: Effectif[]; statut_juridique: Effectif[]; evolution_frequentation_3ans: Effectif[];
     mode_acces: Record<string, Effectif[]>; provenance: Record<string, Effectif[]>; mots_cles: Effectif[];
   };
+  /** Emplois des lieux (space2#16), absent tant que l'API n'est pas à jour ; seuil de 3 lieux par tranche ou catégorie. */
+  emploi?: {
+    etp_gestion: { total: number; n: number } | null;
+    etp_activites_hebergees: { total: number; n: number } | null;
+    benevoles_reguliers: { total: number; n: number } | null;
+    tranches_etp_gestion: Effectif[];
+    etp_gestion_par_categorie: { valeur: string; total: number; n: number }[];
+    metiers: Effectif[];
+  };
 }
 
 /** Agrégats de l'observatoire pour des pays (et éventuellement une région). Jamais une ligne par lieu. */

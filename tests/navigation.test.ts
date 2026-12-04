@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { RUBRIQUES, situer } from "../src/lib/navigation";
 
 describe("navigation en rubriques et onglets", () => {
-  it("six rubriques, la carte dans la rubrique Lieux", () => {
+  it("six rubriques, Faire réseau en premier dans la rubrique Lieux, puis la carte", () => {
     expect(RUBRIQUES.map((r) => r.libelle)).toEqual(["Accompagner", "Lieux", "Apprendre", "Projets", "Actualités", "Trois-Tiers"]);
-    expect(RUBRIQUES.find((r) => r.id === "lieux")!.onglets[0].href).toBe("/carte");
+    expect(RUBRIQUES.find((r) => r.id === "lieux")!.onglets.slice(0, 2).map((o) => o.href)).toEqual(["/faire-reseau", "/carte"]);
   });
   it("situe les pages : onglet exact, sous-page, fiche rattachée", () => {
     const cas: [string, string | null, string | null][] = [

@@ -22,6 +22,7 @@ try {
 const regions = national?.repartitions?.regions.map((r) => r.valeur) ?? [];
 const r = vue?.repartitions;
 const t = vue?.totaux;
+const em = vue?.emploi;
 const nombre = (n: number) => n.toLocaleString("fr-BE");
 const MODES: Record<string, string> = { voiture: "En voiture", velo: "À vélo", pied: "À pied", transport_commun: "En transport en commun" };
 const PROVENANCE: Record<string, string> = { commune: "De la commune", limitrophe: "Des communes voisines", plus_loin: "De plus loin" };
@@ -79,6 +80,22 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
               {Object.entries(PROVENANCE).map(([k, lib]) => <Barres titre={`Usagers venant ${lib.charAt(0).toLowerCase()}${lib.slice(1)}`} donnees={r.provenance[k] ?? []} />)}
             </div>
           </section>
+          {em && (em.etp_gestion || em.tranches_etp_gestion.length > 0 || em.metiers.length > 0) && (
+            <section class="bloc">
+              <h2>Les emplois dans les lieux</h2>
+              <div class="tuiles">
+                {em.etp_gestion && <div class="tuile"><span class="chiffre">{nombre(Math.round(em.etp_gestion.total))}</span><span>ETP pour faire tourner les lieux ({em.etp_gestion.n} lieux)</span></div>}
+                {em.etp_activites_hebergees && <div class="tuile"><span class="chiffre">{nombre(Math.round(em.etp_activites_hebergees.total))}</span><span>ETP dans les activités hébergées ({em.etp_activites_hebergees.n} lieux)</span></div>}
+                {em.benevoles_reguliers && <div class="tuile"><span class="chiffre">{nombre(Math.round(em.benevoles_reguliers.total))}</span><span>bénévoles réguliers ({em.benevoles_reguliers.n} lieux)</span></div>}
+              </div>
+              <div class="t2">
+                <Barres titre="Taille de l'équipe de gestion" donnees={em.tranches_etp_gestion} note="Nombre de lieux par tranche d'équivalents temps plein (ETP)." />
+                <Barres titre="ETP de gestion par catégorie de lieu" donnees={em.etp_gestion_par_categorie.map((c) => ({ valeur: c.valeur, n: Math.round(c.total) }))} unite={["ETP", "ETP"]} note="Catégories comptant au moins 3 lieux qui ont répondu ; un lieu peut avoir plusieurs catégories." />
+                <Barres titre="Métiers exercés dans les équipes" donnees={em.metiers} note="Nombre de lieux qui citent chaque métier." />
+              </div>
+              <p class="doux">ETP : équivalent temps plein. Chiffres déclarés par les lieux dans leur entretien Space2, donc sous-estimés : tous les lieux n'ont pas répondu.</p>
+            </section>
+          )}
           <section class="bloc">
             <h2>De quoi parlent les lieux ?</h2>
             <Barres titre="Les 20 mots-clés les plus fréquents" donnees={r.mots_cles} note="Nombre de lieux qui citent chaque mot-clé." />
