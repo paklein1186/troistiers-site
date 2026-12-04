@@ -20,7 +20,7 @@ export interface Contenu {
   contact: Record<string, string>;
   liens: Record<string, string>;
   carte?: { pays?: string[] };
-  partenaires?: Record<string, { titre: string; liste: { nom: string; precision?: string; lien?: string }[] }>;
+  partenaires?: Record<string, { titre: string; liste: { nom: string; precision?: string; lien?: string; logo?: string }[] }>;
   /** Adhésion simplifiée (3/12) : la carte unique de /adherer, les statuts, les sièges et les questions fréquentes. */
   adhesion?: { texte: string; precision?: string; statuts: { nom: string; texte: string }[]; sieges?: string; faq: { q: string; r: string }[] };
   /** Page « Faire réseau » (/faire-reseau) : les mutualisations entre lieux. */
