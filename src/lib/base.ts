@@ -167,7 +167,7 @@ export class ErreurBase extends Error {
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
 const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
-  "projets_visibles", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote",
+  "projets_visibles", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
 const estDelai = (e: unknown) => (e as { name?: string })?.name === "TimeoutError" || (e as { name?: string })?.name === "AbortError";
@@ -391,12 +391,25 @@ export interface TableauPilote {
 export interface EntreeHistorique {
   ref: string; quand: string | null; genre: "journal" | "proposition"; type: string | null; qui: string | null; resume: string | null;
   tache: string | null; statut: string | null; projet: string; projet_id: string; source?: { label?: string; url?: string } | null;
+  /** Détails gardés à l'import : avant / après (journal), extrait, confiance, modification, fusion (propositions)… */
+  details?: Record<string, unknown> | null;
+}
+/** Point inscrit pour la réunion hebdomadaire dans l'artefact (export `hebdo_points`), en lecture. */
+export interface PointHebdo {
+  id: string; kind: "news" | "deep"; titre: string; detail?: string; theme?: string; tache?: string; mission?: string; qui?: string;
+  statut: string; reunion?: string; odj?: string; remis_depuis?: string; cree_le?: string; maj_le?: string; maj_par?: string;
+}
+/** Compléments d'affichage de la copie du Pilote (migration 20261208120000_pilote_affichage.sql). */
+export interface AffichagePilote {
+  hebdo: PointHebdo[];
+  taches: Record<string, { maj_par?: string; notes_liste?: { id?: string; texte: string; maj_le?: string }[] }>;
+  absences: Record<string, { origine?: string; maj_par?: string }>;
 }
 export interface PiloteVisible { source: string; titre: string; id: string; synchro_le: string | null; missions: number }
 export interface BilanImport {
   racine: string; cree: boolean; missions: number; taches: number; sous_taches: number; absences: number; retirees: number;
   /** Contrat de données (docs/pilote/contrat-donnees.md) : version lue (« 0 » = export d'avant le contrat). */
-  version?: string; avertissements?: string[]; champs_ignores?: string[]; missions_closes?: number;
+  version?: string; avertissements?: string[]; champs_ignores?: string[]; missions_closes?: number; points_hebdo?: number;
   historique: number; alias_non_relies: string[];
 }
 export const SOURCE_PILOTE = /^[a-z0-9-]{3,40}$/;
@@ -404,6 +417,8 @@ export const pilotesVisibles = (acteur: string) => rpc<PiloteVisible[]>("pilotes
 export const tableauPilote = (source: string, acteur: string) => rpc<TableauPilote | null>("tableau_pilote", { p_source: source, p_acteur: acteur });
 export const historiquePilote = (projet: string, acteur: string, limite = 300) =>
   rpc<EntreeHistorique[]>("historique_pilote", { p_projet: projet, p_acteur: acteur, p_limite: limite });
+export const affichagePilote = (source: string, acteur: string) =>
+  rpc<AffichagePilote | null>("affichage_pilote", { p_source: source, p_acteur: acteur });
 export const importerPiloteMissions = (source: string, exportJson: unknown, acteur: string) =>
   rpc<BilanImport>("importer_pilote_missions", { p_source: source, p_export: exportJson, p_acteur: acteur });
 export const FAMILLE_PILOTE = /^[a-z0-9-]{3,40}$/;
