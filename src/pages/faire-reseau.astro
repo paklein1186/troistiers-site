@@ -27,7 +27,7 @@ const hausse = part(r?.evolution_frequentation_3ans, (v) => v.includes("hausse")
 const categories = [...(r?.categories ?? [])].sort((a, b) => b.n - a.n).slice(0, 4).map((x) => x.valeur.toLowerCase());
 const ETATS: Record<string, string> = { "En cours": "encours", "En préparation": "preparation", "À construire": "construire" };
 ---
-<Base titre="Faire réseau" description="L'impact des tiers-lieux en Belgique, et ce que les lieux mettent en commun : emplois partagés, activation territoriale, portes ouvertes, financements.">
+<Base titre="Faire réseau" description="L'impact des lieux à haute valeur ajoutée territoriale en Belgique, et ce que les lieux mettent en commun : emplois partagés, activation territoriale, portes ouvertes, financements.">
   <section class="hero">
     <p class="surtitre">Lieux</p>
     <h1>Faire réseau</h1>

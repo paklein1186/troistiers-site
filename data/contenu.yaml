@@ -59,7 +59,7 @@ profils_accueil:
 
 programmes:
   - { ou: Wallonie, titre: Tiers-lieux ruraux wallons, texte: "Accompagnement des lieux lauréats de l'appel à projets du plan de relance, pour la Région wallonne, et capitalisation de leurs apprentissages. Clôture au printemps 2027." }
-  - { ou: "Europe · Erasmus+", titre: AGORA2030, texte: "Partenariat européen sur les tiers-lieux, jusqu'en 2027, avec Pour la Solidarité et des partenaires en Grèce et en Roumanie." }
+  - { ou: "Europe · Erasmus+", titre: AGORA2030, texte: "Partenariat européen sur les lieux à haute valeur ajoutée territoriale, jusqu'en 2027, avec Pour la Solidarité et des partenaires en Grèce et en Roumanie." }
   - { ou: Fédération Wallonie-Bruxelles, titre: Tiers-lieux et éducation des adultes, texte: "Avec la coordination nationale EPALE : reconnaître les lieux comme espaces d'éducation informelle. Visites de lieux, étude et rencontres en 2027.", etat: En préparation }
   - { ou: "France · Wallonie · Flandre", titre: Tiers-lieux culturels et économie sociale, texte: "Micro-projet Interreg porté par Culture·Wapi et La Compagnie des Tiers-Lieux. Trois-Tiers y co-anime le parcours de professionnalisation." }
   - { ou: Europe, titre: Spaces for Life, texte: "Un réseau européen de lieux hybrides à fort impact, avec Acted. Expéditions apprenantes prévues en 2027." }
@@ -80,11 +80,11 @@ parcours:
 ressources:
   - { type: Étude, titre: Tiers-lieux et pouvoirs publics, texte: "Comment collectivités et lieux travaillent ensemble, et à quelles conditions." }
   - { type: Analyse, titre: La place des enfants dans le collectif, texte: "Ce que la présence des enfants change à la vie et à l'organisation d'un lieu." }
-  - { type: Outil, titre: Outil d'animation sur les tiers-lieux, texte: "Un support pour faire découvrir et débattre ce qu'est un tiers-lieu." }
+  - { type: Outil, titre: Outil d'animation sur les lieux, texte: "Un support pour faire découvrir et débattre ce qu'est un lieu à haute valeur ajoutée territoriale." }
   - { type: Outil, titre: Fresque des Tiers-Lieux, texte: "L'atelier pour structurer un projet : gouvernance, activités, modèle économique." }
   - { type: Article, titre: Les lieux, système nerveux des territoires, texte: "Notre texte de fond, disponible en français et en anglais." }
   - { type: Article, titre: Des lieux qui font tenir les territoires, texte: "Pourquoi les lieux hybrides ancrés comptent pour leur bassin de vie." }
-  - { type: Carte, titre: Cartographie des tiers-lieux, texte: "Les lieux du réseau, partout en Wallonie.", lien: /carte }
+  - { type: Carte, titre: Cartographie des lieux, texte: "Les lieux du réseau, partout en Wallonie.", lien: /carte }
 
 agenda:
   - { quand: 27 novembre 2026, titre: "Tiers-lieux culturels et économie sociale : première rencontre", texte: "À La Veilleuse (Communa). Rencontre d'acculturation à l'économie sociale pour les lieux culturels." }
@@ -98,7 +98,7 @@ agenda:
 # Projets : nature = encours | idee | realisation. Liste d'exemple ; viendra des quêtes de la guilde sur ChangeTheGame.
 projets:
   - { nature: encours, titre: Tiers-lieux ruraux wallons, texte: "Accompagnement des lieux lauréats pour la Région wallonne et capitalisation de leurs apprentissages.", famille: Communauté apprenante }
-  - { nature: encours, titre: AGORA2030, texte: "Partenariat Erasmus+ sur les tiers-lieux européens, jusqu'en 2027.", famille: Communauté apprenante }
+  - { nature: encours, titre: AGORA2030, texte: "Partenariat Erasmus+ sur les lieux à haute valeur ajoutée territoriale en Europe, jusqu'en 2027.", famille: Communauté apprenante }
   - { nature: encours, titre: Tiers-lieux culturels et économie sociale, texte: "Micro-projet Interreg : parcours de professionnalisation des lieux culturels.", famille: Communauté apprenante }
   - { nature: encours, titre: Expéditions Spaces for Life, texte: "Expéditions apprenantes entre lieux hybrides de plusieurs pays, en 2027.", famille: Communauté apprenante }
   - { nature: encours, titre: Faire lien, texte: "Nouveaux lieux, nouveaux liens au service des territoires, avec des acteurs français.", famille: Communauté apprenante }
@@ -130,7 +130,7 @@ carte:
 # préparation » ou « À construire » ; ne rien annoncer comme acquis qui ne l'est pas. Les chiffres d'impact viennent de
 # l'observatoire Space2 (agrégats seulement).
 faire_reseau:
-  intro: "Un tiers-lieu seul porte beaucoup : un bâtiment, une équipe, une programmation, des financements à renouveler. Ensemble, les lieux peuvent partager ce qui coûte cher à chacun et peser davantage sur leur territoire. Voici les chantiers de mutualisation que Trois-Tiers ouvre avec les lieux du réseau."
+  intro: "Un lieu seul porte beaucoup : un bâtiment, une équipe, une programmation, des financements à renouveler. Ensemble, les lieux peuvent partager ce qui coûte cher à chacun et peser davantage sur leur territoire. Voici les chantiers de mutualisation que Trois-Tiers ouvre avec les lieux du réseau."
   mutualisations:
     - id: employeurs
       titre: Partager des emplois
@@ -146,7 +146,7 @@ faire_reseau:
       lien_texte: Le scan de territoire
     - id: portes-ouvertes
       titre: Ouvrir ses portes ensemble
-      texte: "Une journée où les lieux du réseau ouvrent leurs portes en même temps, sous une même bannière : une communication commune, un parcours de visite, et une occasion de faire connaître les tiers-lieux au grand public."
+      texte: "Une journée où les lieux du réseau ouvrent leurs portes en même temps, sous une même bannière : une communication commune, un parcours de visite, et une occasion de faire connaître les lieux à haute valeur ajoutée territoriale au grand public."
       exemples: [Une date commune dans l'année, Un programme et une carte des lieux ouverts, Des visites entre lieux pour les équipes]
       etat: À construire
     - id: financements

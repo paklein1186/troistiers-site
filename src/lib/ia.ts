@@ -28,25 +28,25 @@ export function pagesFixes(): PagePublique[] {
 }
 
 const DESCRIPTIONS: Record<string, string> = {
-  "/accompagner": "Démarrer un projet de tiers-lieu : premier appel gratuit, Fresque des Tiers-Lieux, accompagnement sur mesure.",
+  "/accompagner": "Démarrer un projet de lieu : premier appel gratuit, Fresque des Tiers-Lieux, accompagnement sur mesure.",
   "/accompagner/sur-mesure": "Comment se passe un accompagnement sur mesure : étapes, formes, approche co-construite, partenariat avec la Wallonie.",
   "/accompagner/360": "Le portefeuille d'accompagnement 360° : sociosphère, technosphère, biosphère.",
-  "/accompagner/accompagnants": "Le réseau des accompagnant·es de tiers-lieux de Trois-Tiers, leurs rôles et parcours.",
-  "/instruments": "Financer un tiers-lieu (plan de financement croisé), sécuriser son foncier, et les outils ouverts aux lieux.",
+  "/accompagner/accompagnants": "Le réseau des accompagnant·es des lieux de Trois-Tiers, leurs rôles et parcours.",
+  "/instruments": "Financer un lieu (plan de financement croisé), sécuriser son foncier, et les outils ouverts aux lieux.",
   "/services": "L'offre de services de Trois-Tiers, à part de l'adhésion : autodiagnostic, diagnostic accompagné, scan de territoire, accompagnement, expéditions, questions supplémentaires à la bibliothèque.",
-  "/carte": "La carte et la liste des tiers-lieux du réseau en Belgique.",
-  "/lieux-a-soutenir": "Les tiers-lieux qui cherchent un soutien, et ce dont ils ont besoin.",
-  "/observatoire": "L'observatoire des tiers-lieux : chiffres agrégés par région.",
-  "/faire-reseau": "L'impact des tiers-lieux en Belgique en quelques chiffres, et les mutualisations entre lieux : emplois partagés, activation territoriale, journées portes ouvertes, financements communs.",
-  "/lieux/presenter": "Présenter son tiers-lieu pour entrer dans le réseau et sur la carte.",
-  "/communaute": "La communauté apprenante des tiers-lieux : formats, programmes en cours.",
+  "/carte": "La carte et la liste des lieux du réseau en Belgique.",
+  "/lieux-a-soutenir": "Les lieux qui cherchent un soutien, et ce dont ils ont besoin.",
+  "/observatoire": "L'observatoire des lieux : chiffres agrégés par région.",
+  "/faire-reseau": "L'impact des lieux à haute valeur ajoutée territoriale en Belgique en quelques chiffres, et les mutualisations entre lieux : emplois partagés, activation territoriale, journées portes ouvertes, financements communs.",
+  "/lieux/presenter": "Présenter son lieu pour entrer dans le réseau et sur la carte.",
+  "/communaute": "La communauté apprenante des lieux à haute valeur ajoutée territoriale : formats, programmes en cours.",
   "/tiers-a-tiers": "Les rendez-vous mensuels Tiers à Tiers et leurs articles de synthèse.",
-  "/savoirs": "La bibliothèque ouverte de Trois-Tiers : fiches de capitalisation, journées collectives, boîte à outils, notes de lecture et publications sur les tiers-lieux.",
+  "/savoirs": "La bibliothèque ouverte de Trois-Tiers : fiches de capitalisation, journées collectives, boîte à outils, notes de lecture et publications sur les lieux à haute valeur ajoutée territoriale.",
   "/agenda": "Les rendez-vous du réseau, à venir et passés (relus sur la plateforme d'événements), et les inscriptions.",
   "/ressources": "Ressources publiées par la communauté, sous licence CC BY-SA 4.0.",
   "/projets": "Les projets, missions et groupes de travail du réseau.",
   "/actualites": "Les nouvelles du réseau Trois-Tiers.",
-  "/actualites/opportunites": "Appels à projets et opportunités pour les tiers-lieux (liste réservée aux membres).",
+  "/actualites/opportunites": "Appels à projets et opportunités pour les lieux (liste réservée aux membres).",
   "/actualites/capitalisation": "Les fiches de capitalisation de Trois-Tiers, en libre accès.",
   "/trois-tiers": "La mission, le cap et l'origine de Trois-Tiers.",
   "/association": "L'équipe de Trois-Tiers asbl et comment la rejoindre.",
@@ -127,7 +127,7 @@ const entites = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodeP
 /** Convertit une page HTML du site en Markdown (contenu de <main>, sans menus, formulaires ni images). */
 export function pageEnMarkdown(html: string, chemin: string): { titre: string; description: string; markdown: string } {
   const titreBrut = entites(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/^\[Bac à sable\]\s*/, "").replace(/\s*·\s*Trois-Tiers$/, "").trim();
-  const titre = chemin === "/" ? "Trois-Tiers, réseau et communauté apprenante des tiers-lieux" : titreBrut;
+  const titre = chemin === "/" ? "Trois-Tiers, réseau et communauté apprenante des lieux à haute valeur ajoutée territoriale" : titreBrut;
   const description = entites(html.match(/<meta name="description" content="([^"]*)"/i)?.[1] ?? "").trim();
   const main = html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? "";
   const nettoye = main
@@ -153,7 +153,7 @@ export function sommaireLlms(dynamiques: { titre: string; chemin: string; descri
   const lignes = [
     "# Trois-Tiers",
     "",
-    "> Trois-Tiers est une association belge (asbl) : réseau et communauté apprenante des tiers-lieux. Elle accompagne la création et le développement de tiers-lieux, relie celles et ceux qui les font vivre, les aide à trouver des ressources (foncier, financement, compétences) et porte leur voix auprès des pouvoirs publics. Prestataire officiel de la Région wallonne pour l'accompagnement des tiers-lieux du Plan de relance.",
+    "> Trois-Tiers est une association belge (asbl) : réseau et communauté apprenante des lieux à haute valeur ajoutée territoriale. Elle accompagne la création et le développement de ces lieux, relie celles et ceux qui les font vivre, les aide à trouver des ressources (foncier, financement, compétences) et porte leur voix auprès des pouvoirs publics. Prestataire officiel de la Région wallonne pour l'accompagnement des tiers-lieux du Plan de relance.",
     "",
     "Chaque page du site existe en Markdown : ajouter « .md » à son adresse (« /index.md » pour l'accueil). Contenus sous licence CC BY-SA 4.0 : citez « Trois-Tiers » et la page source. Tout le contenu public en un fichier : " + `${u}/llms-full.txt`,
     "",

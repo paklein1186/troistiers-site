@@ -56,3 +56,11 @@ sont vides, avec la même clé, par deux fonctions (migration `20261209100000_re
   de commanditaire (son résumé ne s'affiche que là où son titre est visible).
 - Consigne de rédaction : aucun nom de personne ni montant, rien d'interne, rien d'inventé ; abstention si la fiche est
   trop maigre. Chaque rédaction est notée au journal (`resume_redige_auto`).
+
+## Vocabulaire (décision de PA du 7/12)
+
+La tâche corrige aussi le vocabulaire des brouillons non validés et l'applique à ses premiers jets : « lieux à haute valeur
+ajoutée territoriale » (ou « lieux »), jamais « tiers-lieux » au sens générique. Exceptions : maisons de repos, noms propres,
+intitulés officiels. Un brouillon déjà vu n'est relu que s'il change ; pour faire relire tous les brouillons non validés :
+`UPDATE projets SET brouillon_langue_vue = NULL WHERE (resume_public IS NOT NULL AND NOT resume_valide) OR (enjeux IS NOT NULL AND NOT enjeux_valide);`
+Les textes déjà validés ne sont jamais touchés : à corriger à la main sur la fiche du projet.

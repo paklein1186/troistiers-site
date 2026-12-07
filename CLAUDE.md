@@ -175,6 +175,14 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
   `docs/synchro-artefacts.md`. Pilotes : restent sur claude.ai (données vivantes). Lien du « Cadre de coordination
   des missions » erroné (page étrangère « Slides ») : à fournir par PA.
 
+## Vocabulaire (décision de PA du 7/12)
+
+On parle de **lieux à haute valeur ajoutée territoriale** (ou « lieux » quand c'est clair), jamais de « tiers-lieux » au sens
+générique ou global. Restent : maisons de repos / de retraite (mot du porteur de projet), noms propres (lieux, réseaux,
+partenaires : France Tiers-Lieux, Compagnie des Tiers-Lieux…), intitulés officiels (appel « Tiers-lieux ruraux », Fresque des
+Tiers-Lieux, études et programmes), biographies des accompagnant·es et archives (savoirs, Tiers à Tiers). La tâche planifiée
+« Traduction et rédaction des brouillons » applique la règle aux résumés et enjeux non validés.
+
 ## Navigation (audit du 1er décembre 2026)
 
 Audit et maquette : https://claude.ai/artifact/4RKGz9iUfSZ7Cm9XwLfBfY (ancien site Odoo comparé, manques, plan en six

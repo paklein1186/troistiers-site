@@ -14,7 +14,7 @@ const { etapes_projet } = chargerAccompagnement();
 const financer = etapes_projet.liste.find((e) => e.id === "P6")?.competences ?? [];
 const veille = etapes_projet.liste.find((e) => e.id === "P0")?.competences.find((c) => c.nom.startsWith("Veille"));
 ---
-<Base titre="Financer et outiller" description="Financer un tiers-lieu, sécuriser son foncier, et les outils ouverts aux lieux du réseau.">
+<Base titre="Financer et outiller" description="Financer un lieu, sécuriser son foncier, et les outils ouverts aux lieux du réseau.">
   <section class="hero">
     <p class="surtitre">Accompagner</p>
     <h1>Financer et outiller votre lieu</h1>
@@ -80,11 +80,11 @@ const veille = etapes_projet.liste.find((e) => e.id === "P0")?.competences.find(
     <p>Des outils numériques communs, pour se faire connaître, se comparer et coopérer.</p>
     <div class="t3">
       <a class="cellule outil" href="/lieux/presenter"><h3>Présenter votre lieu</h3><p>Un entretien de quelques minutes dresse le profil de votre lieu : il entre sur la carte et dans la base commune.</p><span class="pour">Ouvert à tous</span></a>
-      <a class="cellule outil" href="/carte"><h3>La carte des lieux</h3><p>Les tiers-lieux du réseau, leurs activités et ceux qui cherchent un soutien.</p><span class="pour">Ouvert à tous</span></a>
+      <a class="cellule outil" href="/carte"><h3>La carte des lieux</h3><p>Les lieux du réseau, leurs activités et ceux qui cherchent un soutien.</p><span class="pour">Ouvert à tous</span></a>
       <a class="cellule outil" href="/observatoire"><h3>L'observatoire</h3><p>Ce que les lieux produisent sur leur territoire, en chiffres agrégés par région.</p><span class="pour">Ouvert à tous</span></a>
       <a class="cellule outil" href={k.liens.changethegame_guilde} rel="noopener"><h3>ChangeTheGame</h3><p>La plateforme de coopération : talents, ressources, quêtes et besoins, pour rapprocher ce qui manque à un lieu et ce que d'autres peuvent apporter.</p><span class="pour">Gratuit, sur inscription</span></a>
       <a class="cellule outil" href="/membre/bibliotheque"><h3>La bibliothèque</h3><p>Posez vos questions : un assistant cherche dans ce que les lieux et les membres ont partagé, et cite ses sources.</p><span class="pour">Membres</span></a>
-      <a class="cellule outil" href="/actualites/opportunites"><h3>Appels et opportunités</h3><p>Les appels à projets et rendez-vous utiles aux tiers-lieux, repérés et tenus à jour par l'équipe.</p><span class="pour">Membres</span></a>
+      <a class="cellule outil" href="/actualites/opportunites"><h3>Appels et opportunités</h3><p>Les appels à projets et rendez-vous utiles aux lieux, repérés et tenus à jour par l'équipe.</p><span class="pour">Membres</span></a>
     </div>
     <div class="rangee"><a class="bouton" href="/adherer">Devenir membre</a></div>
   </section>
