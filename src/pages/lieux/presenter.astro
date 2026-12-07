@@ -9,7 +9,7 @@ const u = Astro.locals.utilisateur;
 const peut = u ? niveauAcces(chargerCommunaute(), u, "nourrir_lieu") !== "aucun" : false;
 const vers = "/membre/entretien";
 ---
-<Base titre="Présenter mon lieu" description="Un entretien de quelques minutes pour présenter votre tiers-lieu et rejoindre la carte du réseau.">
+<Base titre="Présenter mon lieu" description="Un entretien de quelques minutes pour présenter votre lieu et rejoindre la carte du réseau.">
   <section class="hero">
     <p class="surtitre">Lieux</p>
     <h1>Présenter mon lieu</h1>

@@ -11,7 +11,7 @@
 
 sur_mesure:
   pourquoi: >-
-    Votre projet de tiers-lieu présente des caractéristiques uniques ou des défis spécifiques que des formations générales
+    Votre projet de lieu présente des caractéristiques uniques ou des défis spécifiques que des formations générales
     ne suffisent pas à résoudre. Affiner une idée, surmonter des obstacles de lancement, traverser une phase de croissance :
     l'accompagnement personnalisé prend en compte le contexte local, vos objectifs et les complexités propres à votre
     initiative, en respectant vos valeurs et votre vision.
@@ -27,18 +27,18 @@ sur_mesure:
     - "Formation interne adaptée aux besoins rencontrés."
     - "Soutien opérationnel à la mise en œuvre."
   approche: >-
-    Les processus de mise en œuvre de tiers-lieux sont complexes, mouvants, et demandent souvent une approche expérimentale.
+    Les processus de mise en œuvre de ces lieux sont complexes, mouvants, et demandent souvent une approche expérimentale.
     Nous considérons les équipes accompagnées comme des partenaires d'exploration plutôt que comme des clients : pas
     d'expertise « descendante » et ponctuelle, mais une co-construction évolutive au départ de la réalité du terrain.
     Le programme peut être adapté en cours de route, et il vise l'autonomie des équipes.
   wallonie: >-
-    Reconnue pour son expertise, Trois-Tiers a été choisie comme prestataire officielle pour accompagner les 23 tiers-lieux
+    Reconnue pour son expertise, Trois-Tiers a été choisie comme prestataire officielle pour accompagner les 23 lieux lauréats
     soutenus par le Plan de relance de la Wallonie : accompagnement personnalisé, renforcement des capacités collectives,
-    partage d'expériences et tissage du réseau des tiers-lieux wallons.
+    partage d'expériences et tissage du réseau des lieux à haute valeur ajoutée territoriale en Wallonie.
 
 spheres:
   intro: >-
-    Pour se développer dans la durée, les tiers-lieux font face à des besoins très divers. Nous les regroupons en trois
+    Pour se développer dans la durée, ces lieux font face à des besoins très divers. Nous les regroupons en trois
     sphères complémentaires et reliées entre elles. Trois-Tiers assure la coordination générale et confie chaque mission
     selon les expertises, l'implantation géographique et la connaissance du terrain des accompagnant·es du réseau.
   liste:
@@ -79,7 +79,7 @@ portefeuille:
   - titre: Sociosphère
     sphere: sociosphere
     texte: >-
-      Le facteur humain est une clé de la pérennité des tiers-lieux, projets collaboratifs par essence. Le soin apporté aux
+      Le facteur humain est une clé de la pérennité des lieux, projets collaboratifs par essence. Le soin apporté aux
       dynamiques de groupe et une gouvernance claire, adoptée par toutes les parties prenantes, évitent bien des écueils.
     volets:
       - titre: Design de gouvernance
@@ -160,7 +160,7 @@ portefeuille:
 # rattachée à une sphère : generaliste, sociosphere, technosphere, biosphere) et typologies de projets et de porteurs.
 # Sans tarifs, sans durées, sans noms de clients.
 etapes_projet:
-  intro: 'Un projet de tiers-lieu passe par des étapes, du premier coup de sonde au déploiement. À chaque étape, des compétences précises,
+  intro: 'Un projet de lieu passe par des étapes, du premier coup de sonde au déploiement. À chaque étape, des compétences précises,
     mobilisées seulement si elles servent votre projet : certaines tout de suite, d''autres une fois le cap posé ou le financement trouvé.'
   source: Configurateur AMO de Trois-Tiers (copie du 19/11/2026), sans tarifs ni durées.
   liste:
@@ -417,7 +417,7 @@ etapes_projet:
       contenu: Suivi d'impact annuel sur la grille posée dès l'amorce, mise en récit pour les partenaires
       livrable: Rapport d'impact
       sphere: generaliste
-    - nom: Mise en réseau tiers-lieux
+    - nom: Mise en réseau des lieux
       contenu: Visites apprenantes, pairs, formations et communauté Trois-Tiers
       livrable: Visites et échanges
       sphere: sociosphere
@@ -444,7 +444,7 @@ etapes_projet:
       livrable: Grille et tableau de bord
       sphere: generaliste
 pour_qui:
-  intro: 'Communes, fondations, associations, collectifs citoyens, propriétaires : chaque projet de tiers-lieu part d''une situation
+  intro: 'Communes, fondations, associations, collectifs citoyens, propriétaires : chaque projet de lieu part d''une situation
     différente. L''accompagnement s''adapte à qui porte le projet, au lieu, à sa maturité et à ses vocations.'
   porteurs:
     titre: Qui porte le projet
@@ -487,7 +487,7 @@ pour_qui:
   situations:
     titre: Des situations typiques
     liste:
-    - Une commune qui fait naître un tiers-lieu dans un bâtiment communal, avec un accompagnement centré sur la communauté et la gouvernance.
+    - Une commune qui fait naître un lieu à haute valeur ajoutée territoriale dans un bâtiment communal, avec un accompagnement centré sur la communauté et la gouvernance.
     - Une commune qui réhabilite une friche et crée une coopérative pour la porter.
     - Une fondation propriétaire d'un grand domaine rural, aux vocations multiples (agricole, nourricière, habitat, accueil, culture).
     - Une association propriétaire dont des bâtiments se libèrent, à réaffecter à l'habitat, au social, à l'économie ou à l'éducation.

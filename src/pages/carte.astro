@@ -20,7 +20,7 @@ lieux = lieux.filter((l) => dansLesPays(l, pays));
 const points = pointsCarte(lieux);
 const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_lieu));
 ---
-<Base titre="Carte des lieux" description="Les tiers-lieux du réseau Trois-Tiers sur une carte, à partir des profils Space2.">
+<Base titre="Carte des lieux" description="Les lieux du réseau Trois-Tiers sur une carte, à partir des profils Space2.">
   <section class="hero">
     <p class="surtitre">Cartographie</p>
     <h1>Carte des lieux</h1>

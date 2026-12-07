@@ -32,7 +32,7 @@ export async function fichesPubliques(maintenant = Date.now()): Promise<FichePub
     fiches.push({ titre: p.titre, chemin: `/projets/${p.id}`, description: p.resume ?? p.phrase ?? undefined, groupe: "Projets" });
   }
   if (lieux.status === "fulfilled" && !lieux.value.exemple) for (const l of lieux.value.lieux) {
-    fiches.push({ titre: l.tiers_lieu, chemin: `/lieux/${idLieu(l)}`, description: [l.commune, l.region].filter(Boolean).join(", ") || undefined, groupe: "Tiers-lieux du réseau" });
+    fiches.push({ titre: l.tiers_lieu, chemin: `/lieux/${idLieu(l)}`, description: [l.commune, l.region].filter(Boolean).join(", ") || undefined, groupe: "Lieux du réseau" });
   }
   if (evenements.status === "fulfilled") { // événements relus sur Odoo (src/lib/odoo.ts) : à venir puis passés
     const [avenir, passes] = evenements.value;

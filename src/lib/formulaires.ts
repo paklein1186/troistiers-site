@@ -21,12 +21,12 @@ export const FORMULAIRES: Record<TypeMessage, Formulaire> = {
   contact: {
     type: "contact",
     titre: "Nous écrire",
-    intro: "Une idée de tiers-lieu, un lieu à faire grandir, une question de territoire ? Décrivez votre situation : nous vous orientons vers la bonne personne, et vous proposons un premier appel gratuit de 30 minutes si c'est utile.",
+    intro: "Une idée de lieu, un lieu à faire grandir, une question de territoire ? Décrivez votre situation : nous vous orientons vers la bonne personne, et vous proposons un premier appel gratuit de 30 minutes si c'est utile.",
     envoyer: "Envoyer",
     merci: "Merci, votre message est bien arrivé. L'équipe vous répond par e-mail.",
     champs: [
       { id: "sujet", libelle: "Votre demande concerne", genre: "choix", requis: true,
-        choix: ["Un premier appel (projet de tiers-lieu)", "Un accompagnement sur mesure", "Adhésion et réseau", "Partenariat, presse", "Autre"] },
+        choix: ["Un premier appel (projet de lieu)", "Un accompagnement sur mesure", "Adhésion et réseau", "Partenariat, presse", "Autre"] },
       { id: "projet", libelle: "Votre projet, lieu ou organisation", genre: "texte", max: 200 },
       { id: "telephone", libelle: "Téléphone (si vous préférez être rappelé·e)", genre: "tel", max: 40 },
       { id: "demande", libelle: "Votre message", genre: "long", requis: true, max: 4000 },
@@ -63,7 +63,7 @@ export const FORMULAIRES: Record<TypeMessage, Formulaire> = {
   ressource: {
     type: "ressource",
     titre: "Partager une ressource",
-    intro: "Un guide, une étude, un outil, un article utile aux tiers-lieux ? Partagez-le : l'équipe le relit avant de l'ajouter aux ressources du site.",
+    intro: "Un guide, une étude, un outil, un article utile aux lieux ? Partagez-le : l'équipe le relit avant de l'ajouter aux ressources du site.",
     envoyer: "Partager",
     merci: "Merci ! L'équipe relit la ressource avant de l'ajouter.",
     champs: [
