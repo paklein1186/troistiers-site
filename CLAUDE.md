@@ -607,6 +607,10 @@ projet qualifié, cadre publié, visibilité jamais plus ouverte que le gradient
 écran : suspendre (`withdraw`, brouillon privé, réversible), reprendre (`update` avec la face du projet), archiver (définitif) ;
 pendant un veto, plus aucun geste vers la quête. `qui_active_quete`, `chantiers.active_comme`, `quete_veto*`, `veto_quete`,
 `quetes_activees`, `coordination_a_prevenir`. Migration `20261210130000_activation_referent.sql`, tests `supabase/tests/activation_referent.sql`.
+**Clé du site posée le 8/12 (PA)** : `SITE_SYNC_KEY`, `SITE_SYNC_GUILD_ID` et `SITE_SYNC_ORIGINS` (`https://new.troistiers.space,
+https://troistiers.space,http://localhost:4321`) côté ChangeTheGame ; `CTG_SITE_SYNC_KEY` et `SITE_URL=https://new.troistiers.space`
+sur la version d'essai (Infomaniak). Activation, gestes vers la quête et rappels du lundi ouverts sur l'essai ; la version d'essai
+crée de **vraies** quêtes dans la guilde (toujours sur un clic après relecture). `CTG_PUBLICATION_AUTO` reste `false`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
