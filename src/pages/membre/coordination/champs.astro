@@ -1,0 +1,222 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { acteurConnecte, messageBase } from "../../../lib/acteur";
+import {
+  baseConfiguree, capterMissionsPilote, champsEcartes, qualifierChamp, reprendreChamp, salleChamps, traiterChamp,
+  type Champ, type NiveauAffichage, type SalleChamps, type TypeChantier,
+} from "../../../lib/base";
+
+// Salle d'attente des Champs (parcours Champs → Projets → Quêtes, décision de PA du 8/12). Un champ est ce que le Pilote
+// détecte : chaque mission de sa copie qui n'a pas encore de projet, et les signaux (comptes rendus, apports « Nourrir le
+// Pilote »). Visible de la coordination seule. La coordination en fait un projet, le rattache à un projet existant ou
+// l'écarte. Rien n'est publié ici : un projet sort au niveau choisi (par défaut « parties prenantes »).
+const u = Astro.locals.utilisateur;
+const ici = "/membre/coordination/champs";
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+if (!baseConfiguree()) return Astro.redirect("/membre");
+const acteur = await acteurConnecte(Astro.cookies);
+if (!acteur) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+
+const TYPES: Record<TypeChantier, string> = {
+  gt: "Groupe de travail", mission_interne: "Mission interne", mission_accompagnants: "Mission avec accompagnant·es",
+  piste: "Piste", opportunite: "Opportunité",
+};
+const NIVEAUX: Record<NiveauAffichage, string> = {
+  sensible: "Sensible (coordination seule)", parties_prenantes: "Parties prenantes", membres: "Membres", public: "Public",
+};
+const SOURCES: Record<string, string> = {
+  import: "Mission du Pilote", compte_rendu: "Compte rendu", transcription: "Transcription", mail: "Mail",
+  document: "Document", canal: "Canal", apport_direct: "Nourrir le Pilote", ctg: "ChangeTheGame",
+};
+const FAITS: Record<string, string> = {
+  projet: "Projet créé. Il est visible au niveau choisi ; la désignation du référent viendra à l'étape suivante.",
+  rattache: "Champ rattaché au projet.", ecarte: "Champ écarté. Vous pouvez le remettre dans la salle en bas de page.",
+  repris: "Champ remis dans la salle d'attente.",
+};
+
+let message = "";
+if (Astro.request.method === "POST") {
+  const origine = Astro.request.headers.get("origin");
+  if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
+  const f = await Astro.request.formData();
+  const action = String(f.get("action") ?? "");
+  const signal = String(f.get("signal") ?? "");
+  try {
+    if (action === "projet") {
+      const type = String(f.get("type") ?? "");
+      const niveau = String(f.get("niveau") ?? "");
+      if (!(type in TYPES)) throw Object.assign(new Error("Choisissez le type du projet."), { code: "choix" });
+      if (!(niveau in NIVEAUX)) throw Object.assign(new Error("Choisissez le niveau d'affichage."), { code: "choix" });
+      await qualifierChamp(acteur, signal, {
+        titre: String(f.get("titre") ?? "").trim().slice(0, 200) || null, type: type as TypeChantier, niveau: niveau as NiveauAffichage,
+      });
+      return Astro.redirect(`${ici}?fait=projet`, 303);
+    }
+    if (action === "rattacher") {
+      const projet = String(f.get("projet") ?? "");
+      if (!projet) throw Object.assign(new Error("Choisissez un projet dans la liste."), { code: "choix" });
+      await traiterChamp(acteur, signal, projet);
+      return Astro.redirect(`${ici}?fait=rattache`, 303);
+    }
+    if (action === "ecarter") {
+      await traiterChamp(acteur, signal, null);
+      return Astro.redirect(`${ici}?fait=ecarte`, 303);
+    }
+    if (action === "reprendre") {
+      await reprendreChamp(acteur, signal);
+      return Astro.redirect(`${ici}?fait=repris`, 303);
+    }
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    message = code === "choix" ? (e as Error).message
+      : code === "23514" ? "Ce champ a déjà été traité. Rechargez la page."
+      : messageBase(e);
+  }
+}
+
+// À chaque visite : les missions du Pilote qui n'ont ni projet ni champ entrent dans la salle (rien ne se répète).
+let salle: SalleChamps | null = null;
+let ecartes: { id: string; titre: string | null; le: string }[] = [];
+let nouveaux = 0;
+try {
+  nouveaux = await capterMissionsPilote(acteur).catch((e) => { console.error("Champs, captation :", e); return 0; });
+  [salle, ecartes] = await Promise.all([salleChamps(acteur), champsEcartes(acteur)]);
+} catch (e) {
+  const code = (e as { code?: string })?.code;
+  message = code === "42501" ? "Cette page est réservée à la coordination (badge « Coordination » de la base Trois-Tiers)."
+    : code === "PGRST202" ? "La base Trois-Tiers n'a pas encore la salle d'attente des Champs (migration 20261209150000_champs_salle.sql à appliquer)."
+    : messageBase(e, "La salle d'attente n'a pas pu être chargée.");
+}
+
+// Rangés par famille du Pilote ; les autres signaux à part.
+const groupes = new Map<string, Champ[]>();
+for (const c of salle?.champs ?? []) {
+  const cle = c.proposition?.famille_libelle ?? (c.provenance === "pilote" ? "Missions sans famille" : "Autres signaux");
+  groupes.set(cle, [...(groupes.get(cle) ?? []), c]);
+}
+const date = (s: string) => new Date(s).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
+const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
+---
+<Base titre="Salle d'attente des Champs">
+  <p class="surtitre"><a href="/membre/coordination">Coordination</a> · Champs · Salle d'attente</p>
+  <section class="hero">
+    <h1>Salle d'attente des Champs</h1>
+    <p class="lead">Ce que le Pilote a détecté : ses missions qui n'ont pas encore de projet, et les signaux qu'il capte (comptes rendus, apports « Nourrir le Pilote »). Vous seule voyez cette page. Pour chaque champ : <strong>en faire un projet</strong>, le <strong>rattacher</strong> à un projet existant, ou l'<strong>écarter</strong>.</p>
+  </section>
+  {fait && <p class="pastille" role="status">{fait}</p>}
+  {message && <p class="avertissement" role="alert">{message}</p>}
+
+  {salle && (
+    <>
+      <section class="bloc">
+        <p>{salle.champs.length} champ(s) en attente{nouveaux > 0 ? ` (dont ${nouveaux} arrivé(s) à l'instant)` : ""} · {salle.qualifies} projet(s) déjà qualifié(s) · {salle.ecartes} écarté(s).</p>
+        <p class="doux">Un projet créé ici reste lié à sa mission du Pilote. Il n'est montré qu'au niveau d'affichage choisi : « Parties prenantes » par défaut, « Sensible » si la mission l'est dans le Pilote. Le référent et les parties prenantes se désignent à l'étape suivante.</p>
+      </section>
+
+      {salle.champs.length === 0 && <section class="bloc"><p>La salle est vide : tout ce que le Pilote a détecté a été traité.</p></section>}
+
+      {[...groupes].map(([groupe, champs]) => (
+        <section class="bloc">
+          <h2>{groupe} · {champs.length}</h2>
+          <div class="champs">
+            {champs.map((c) => (
+              <article class="panneau">
+                <h3>{c.titre ?? "Sans titre"}</h3>
+                <p class="doux">
+                  {SOURCES[c.source] ?? c.source}
+                  {c.proposition?.territoire && <> · {c.proposition.territoire}</>}
+                  {c.auteur && <> · par {c.auteur}</>}
+                  {" · "}{date(c.recu_le)}
+                </p>
+                {c.mission_existe === false && <p class="avertissement">Cette mission n'est plus dans la copie du Pilote (réinitialisation ou suppression). Écartez-la si elle ne sert plus.</p>}
+                {c.suggestion_titre && <p class="doux">Le Pilote suggère : <strong>{c.suggestion_titre}</strong>{c.confiance != null ? ` (${Math.round(c.confiance * 100)} %)` : ""}</p>}
+                {c.contenu && (
+                  <details>
+                    <summary>Ce que dit le Pilote</summary>
+                    <p class="contenu">{c.contenu}</p>
+                  </details>
+                )}
+                {c.lien && <p><a href={c.lien} rel="noopener noreferrer" target="_blank">Ouvrir la source</a></p>}
+
+                <form method="post" class="projet">
+                  <input type="hidden" name="action" value="projet" />
+                  <input type="hidden" name="signal" value={c.id} />
+                  <label>Titre du projet<input name="titre" value={c.titre ?? ""} maxlength="200" /></label>
+                  <div class="rangee">
+                    <label>Type
+                      <select name="type" required>
+                        <option value="" selected={!c.proposition?.type}>Choisir…</option>
+                        {Object.entries(TYPES).map(([v, l]) => <option value={v} selected={c.proposition?.type === v}>{l}</option>)}
+                      </select>
+                    </label>
+                    <label>Visible par
+                      <select name="niveau" required>
+                        {Object.entries(NIVEAUX).map(([v, l]) => <option value={v} selected={(c.proposition?.niveau ?? "parties_prenantes") === v}>{l}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <button class="bouton">En faire un projet</button>
+                </form>
+
+                {salle!.projets.length > 0 && (
+                  <form method="post" class="rangee">
+                    <input type="hidden" name="action" value="rattacher" />
+                    <input type="hidden" name="signal" value={c.id} />
+                    <label class="sr" for={`p-${c.id}`}>Projet existant</label>
+                    <select id={`p-${c.id}`} name="projet" required>
+                      <option value="">Rattacher à un projet…</option>
+                      {salle!.projets.map((p) => <option value={p.id} selected={p.id === c.suggestion}>{p.titre}</option>)}
+                    </select>
+                    <button class="bouton creux">Rattacher</button>
+                  </form>
+                )}
+
+                <form method="post" class="rangee">
+                  <input type="hidden" name="action" value="ecarter" />
+                  <input type="hidden" name="signal" value={c.id} />
+                  <button class="bouton creux">Écarter</button>
+                </form>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {ecartes.length > 0 && (
+        <section class="bloc">
+          <details>
+            <summary>Champs écartés · {ecartes.length}</summary>
+            <ul class="simple">
+              {ecartes.map((e) => (
+                <li>
+                  {e.titre ?? "Sans titre"} <span class="doux">· écarté le {date(e.le)}</span>
+                  <form method="post" style="display:inline">
+                    <input type="hidden" name="action" value="reprendre" />
+                    <input type="hidden" name="signal" value={e.id} />
+                    <button class="lien">Remettre dans la salle</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
+      )}
+    </>
+  )}
+</Base>
+
+<style>
+  .champs { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+  .champs > .panneau { min-width: 0; }
+  .champs h3 { margin: 0 0 .25rem; }
+  .contenu { white-space: pre-line; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  form.projet { display: grid; gap: .5rem; margin-top: .75rem; }
+  form.projet label { display: grid; gap: .2rem; }
+  form.projet input, form.projet select { width: 100%; min-width: 0; }
+  form.projet button { justify-self: start; }
+  .rangee { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-top: .5rem; }
+  .rangee > label { flex: 1 1 10rem; min-width: 0; }
+  .rangee select { flex: 1 1 10rem; min-width: 0; width: 100%; }
+  .rangee button { flex: none; }
+</style>

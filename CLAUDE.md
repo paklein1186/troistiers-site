@@ -505,6 +505,11 @@ restent des `chantiers` (statut `a_qualifier` = champ, `qualifie` = projet, `ctg
 badges). Admin de la guilde Trois-Tiers sur CTG (profil `equipe`) = badge `coordination` (N5) de la base, posé et retiré à
 chaque lecture du profil (déclencheur `personnes_coordination_ctg`, migration `20261209160000_coordination_ctg.sql`) ; aucun
 badge à poser à la main (un badge manuel reste possible et n'est jamais touché).
+**Salle d'attente des Champs (8/12, branche `champs/salle-attente`)** : `/membre/coordination/champs` (coordination seule) ;
+chaque mission de la copie du Pilote sans projet y entre comme champ à chaque visite (`capter_missions_pilote`, signal
+provenance `pilote`, type proposé d'après la famille, niveau « parties prenantes » ou « sensible » si la mission l'est) ;
+« En faire un projet » (`qualifier_champ` : chantier qualifié, lié à la mission par `projet_id`), « Rattacher », « Écarter »
+(réversible) ; compteur `nb_champs` ; migration `20261209150000_champs_salle.sql`, tests `supabase/tests/champs.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
