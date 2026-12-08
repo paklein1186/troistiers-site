@@ -2,17 +2,21 @@
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import {
-  baseConfiguree, identitesARapprocher, proposerIdentites, trancherIdentitePersonne,
-  type IdentitePersonne, type IdentitesARapprocher,
+  baseConfiguree, citerLieu, identitesARapprocher, proposerIdentites, trancherIdentiteEntite, trancherIdentitePersonne,
+  type IdentiteEntite, type IdentitePersonne, type IdentitesARapprocher,
 } from "../../../lib/base";
 import { jetonsValides } from "../../../lib/ctg";
-import { candidatSur, candidatsPersonne, membresGuilde, type Compte } from "../../../lib/identites";
+import ChercheurFiche from "../../../components/ChercheurFiche.astro";
+import {
+  adresseFiche, candidatSur, candidatsPersonne, enFichesLocales, ficheChoisie, fichesLocales, jsonFichesLocales, LIBELLE_CIBLE,
+  lieuDuTitre, membresGuilde, type Compte, type Fiche,
+} from "../../../lib/identites";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 
 // Chantiers, étape 1 du pont (handbook du 8/12) : relier une fois pour toutes chaque code de personne du Pilote à un
 // compte ChangeTheGame. Le site propose des candidats avec un score ; la coordination tranche. Rien n'est écrit dans
-// ChangeTheGame. Les lieux, territoires et organisations se relient sur la fiche de chaque projet, au moment où ça sert
-// (option 2 de PA du 8/12, composant ReperesProjet).
+// ChangeTheGame. Deux onglets (demande de PA du 8/12) : Personnes, et Lieux, territoires et organisations (tous les noms
+// cités par les projets, reliés ici ou sur la fiche de chaque projet : même décision, composant ReperesProjet).
 const u = Astro.locals.utilisateur;
 const ici = "/membre/coordination/identites";
 const connexion = `/auth/ctg?suite=${encodeURIComponent(ici)}`;
@@ -24,6 +28,7 @@ const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (!jetons) return Astro.redirect(connexion);
 garderJetons(Astro.cookies, jetons);
 
+const onglet = Astro.url.searchParams.get("onglet") === "entites" ? "entites" : "personnes";
 let message = "";
 let donnees: IdentitesARapprocher | null = null;
 try {
@@ -37,15 +42,22 @@ try {
 // Comptes possibles : membres de la guilde (lus chez CTG) et personnes déjà connues de la base.
 let membres: Compte[] = [];
 let ctgMuet = false;
-if (donnees) {
+if (donnees && (onglet === "personnes" || Astro.request.method === "POST")) {
   try { membres = await membresGuilde(jetons.acces); } catch (e) { console.error("Identités, membres CTG :", e); ctgMuet = true; }
 }
 const comptes = new Map<string, string>();
 for (const c of [...(donnees?.connues ?? []), ...membres]) if (c.nom && !comptes.has(c.id)) comptes.set(c.id, c.nom);
 const listeComptes: Compte[] = [...comptes].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 
+// Lieux (fiches du site, venues de Space2, avec leur guilde) et territoires CTG, pour l'onglet des noms cités.
+type Reperes = { lieux: (Fiche & { guilde: string | null })[]; territoires: Fiche[]; muets: string[] };
+const cacheReperes: { v: Reperes | null } = { v: null };
+const chargerReperes = async () => (cacheReperes.v ??= await fichesLocales());
+const ENTITES = `${ici}?onglet=entites`;
+
 const FAITS: Record<string, string> = {
-  cherche: "Correspondances cherchées : vérifiez-les ci-dessous.", personne: "Décision enregistrée.",
+  cherche: "Correspondances cherchées : vérifiez-les ci-dessous.", personne: "Décision enregistrée.", entite: "Décision enregistrée.",
+  lieu: "Lieu ajouté : il apparaît parmi les noms à relier.", retire: "Lieu retiré.",
 };
 if (Astro.request.method === "POST" && donnees) {
   const origine = Astro.request.headers.get("origin");
@@ -74,6 +86,31 @@ if (Astro.request.method === "POST" && donnees) {
       }
       return Astro.redirect(`${ici}?fait=personne#personnes`, 303);
     }
+    if (action === "entite") {
+      const e = donnees.entites.find((x) => x.cle === f.get("cle"));
+      if (!e) throw Object.assign(new Error("Ce nom n'existe plus. Rechargez la page."), { code: "choix" });
+      if (choix === "sans") await trancherIdentiteEntite(acteur, e.cle, { sans_fiche: true, motif });
+      else if (choix === "reprendre") await trancherIdentiteEntite(acteur, e.cle, { sans_fiche: false });
+      else {
+        const r = await chargerReperes();
+        const fiche = await ficheChoisie(choix, [...e.candidats, ...r.lieux, ...r.territoires], jetons.acces);
+        if (!fiche) throw Object.assign(new Error("Choisissez une fiche dans la recherche."), { code: "choix" });
+        await trancherIdentiteEntite(acteur, e.cle, { cible: fiche.cible, id: fiche.id, nom: fiche.nom });
+      }
+      return Astro.redirect(`${ENTITES}&fait=entite#a-relier`, 303);
+    }
+    if (action === "lieu") {
+      // Le projet doit déjà citer un nom de la liste ; le nom du lieu vient du formulaire (modifiable).
+      const projet = String(f.get("projet") ?? "");
+      const nom = String(f.get("nom") ?? "").trim().slice(0, 120);
+      if (!donnees.entites.some((x) => x.occurrences.some((o) => o.projet === projet))) {
+        throw Object.assign(new Error("Ce projet n'est pas dans la liste. Rechargez la page."), { code: "choix" });
+      }
+      if (nom.length < 2) throw Object.assign(new Error("Écrivez le nom du lieu."), { code: "choix" });
+      const retirer = f.get("retirer") === "1";
+      await citerLieu(acteur, projet, nom, retirer);
+      return Astro.redirect(`${ENTITES}&fait=${retirer ? "retire" : "lieu"}#a-relier`, 303);
+    }
   } catch (e) {
     const code = (e as { code?: string })?.code;
     message = code === "choix" ? (e as Error).message : messageBase(e);
@@ -87,18 +124,116 @@ const pct = (s: number) => `${Math.round(s * 100)} %`;
 const titreCode = (p: IdentitePersonne) => `${p.alias}${p.libelle ? ` (${p.libelle})` : ""}`;
 const nomCompte = (p: IdentitePersonne) => p.ctg_nom ?? comptes.get(p.ctg_user_id ?? "") ?? p.ctg_user_id;
 const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
+
+// Onglet « Lieux, territoires et organisations » : tous les noms cités par les projets.
+const entites = donnees?.entites ?? [];
+const eARelier = entites.filter((e) => e.statut === "a_valider");
+const eRelies = entites.filter((e) => e.statut !== "a_valider");
+if (onglet === "entites" && donnees) await chargerReperes().catch((e) => console.error("Identités, fiches :", e));
+const reperes = cacheReperes.v;
+const guildeDu = (id: string | null) => reperes?.lieux.find((l) => l.id === id)?.guilde ?? null;
+const TYPE: Record<string, string> = { lieu: "Lieu", organisation: "Organisation", territoire: "Territoire" };
+const ROLE: Record<string, string> = {
+  lieu_concerne: "lieu (Pilote)", lieu_titre: "lieu (titre)", partenaire: "partenaire", financeur: "financeur", commanditaire: "commanditaire",
+};
+const projetsCites = (e: IdentiteEntite) => e.occurrences.filter((o, i, l) => l.findIndex((x) => x.projet === o.projet && x.role === o.role) === i);
+// Le Pilote met souvent la commune dans le champ « lieu » et le nom du lieu en tête du titre : proposé une fois par projet.
+const cles = new Set(entites.map((e) => e.cle));
+const avecLieuTitre = new Set(entites.flatMap((e) => e.occurrences.filter((o) => o.role === "lieu_titre").map((o) => o.projet)));
+const suggestions = (e: IdentiteEntite) => e.type_entite === "organisation" ? [] : e.occurrences
+  .filter((o) => o.role === "lieu_concerne" && !avecLieuTitre.has(o.projet))
+  .map((o) => ({ projet: o.projet, titre: o.titre, nom: lieuDuTitre(o.titre, e.libelle) }))
+  .filter((x): x is { projet: string; titre: string; nom: string } => !!x.nom && !cles.has(x.nom.trim().replace(/\s+/g, " ").toLowerCase()));
 ---
 <Base titre="Identités à rapprocher">
   <p class="surtitre"><a href="/membre">Espace membres</a> · Coordination · Identités</p>
   <section class="hero">
     <h1>Identités à rapprocher</h1>
-    <p class="lead">Première étape du pont entre le Pilote, le site et ChangeTheGame : chaque code de personne du Pilote est relié à un compte ChangeTheGame. Le site propose, vous tranchez. Rien n'est écrit dans ChangeTheGame. Les lieux, territoires et organisations se relient sur la fiche de chaque projet, au moment où ça sert.</p>
+    <p class="lead">Première étape du pont entre le Pilote, le site et ChangeTheGame : chaque code de personne du Pilote est relié à un compte ChangeTheGame, chaque lieu, territoire ou organisation cité à sa fiche. Le site propose, vous tranchez. Rien n'est écrit dans ChangeTheGame.</p>
   </section>
   {fait && <p class="pastille" role="status">{fait}</p>}
   {message && <p class="avertissement" role="alert">{message}</p>}
-  {ctgMuet && <p class="avertissement" role="alert">Les membres de la guilde n'ont pas pu être lus sur ChangeTheGame (il faut en être admin). Seules les personnes déjà connues du site sont proposées. <a href={connexion}>Se reconnecter</a></p>}
+  <nav class="onglets-rubrique" aria-label="Identités">
+    <a href={ici} aria-current={onglet === "personnes" ? "page" : undefined}>Personnes{donnees ? ` · ${pAValider.length}` : ""}</a>
+    <a href={ENTITES} aria-current={onglet === "entites" ? "page" : undefined}>Lieux, territoires et organisations{donnees ? ` · ${eARelier.length}` : ""}</a>
+  </nav>
+  {onglet === "personnes" && ctgMuet && <p class="avertissement" role="alert">Les membres de la guilde n'ont pas pu être lus sur ChangeTheGame (il faut en être admin). Seules les personnes déjà connues du site sont proposées. <a href={connexion}>Se reconnecter</a></p>}
 
-  {donnees && (
+  {donnees && onglet === "entites" && (
+    <>
+      <script type="application/json" id="fiches-locales" set:html={jsonFichesLocales(enFichesLocales(reperes?.lieux ?? [], reperes?.territoires ?? []))} />
+      {reperes && reperes.muets.length > 0 && <p class="doux">Pas pu lire : {reperes.muets.join(", ")}. Rechargez la page dans un moment.</p>}
+      <section class="bloc" id="a-relier">
+        <p class="doux">Les noms cités par les projets (lieu du Pilote, lieu lu dans le titre, partenaires, financeurs). Un lieu se relie à sa fiche du site, qui connaît sa guilde ChangeTheGame ; une commune à son territoire ; une organisation ou un réseau à sa fiche ChangeTheGame. C'est la même décision que sur la fiche du projet, et elle vaut pour tous les projets qui citent ce nom.</p>
+        <h2>À relier · {eARelier.length}</h2>
+        {eARelier.length === 0 ? <p class="doux">Tous les noms cités sont reliés ou notés « sans fiche ».</p> : (
+          <div class="identites">
+            {eARelier.map((e) => (
+              <article class="panneau">
+                <h3>{e.libelle} <span class="etiquette">{TYPE[e.type_entite] ?? e.type_entite}</span></h3>
+                <p class="doux">Cité par : {projetsCites(e).slice(0, 4).map((o, i) => (
+                  <>{i > 0 && " · "}<a href={`/membre/projets/${o.projet}#reperes`}>{o.titre}</a> ({ROLE[o.role] ?? o.role})</>
+                ))}{projetsCites(e).length > 4 && ` · et ${projetsCites(e).length - 4} autre(s)`}</p>
+                <ChercheurFiche cle={e.cle} libelle={e.libelle} action="entite" />
+                {suggestions(e).map((x) => (
+                  <form method="post" class="rangee">
+                    <input type="hidden" name="action" value="lieu" />
+                    <input type="hidden" name="projet" value={x.projet} />
+                    <label class="doux" for={`n-${x.projet}`}>Le titre « {x.titre} » nomme un lieu :</label>
+                    <input id={`n-${x.projet}`} name="nom" value={x.nom} required minlength="2" maxlength="120" />
+                    <button class="bouton creux">Ajouter ce lieu</button>
+                  </form>
+                ))}
+                <form method="post" class="rangee">
+                  <input type="hidden" name="action" value="entite" />
+                  <input type="hidden" name="cle" value={e.cle} />
+                  <input type="hidden" name="choix" value="sans" />
+                  <input name="motif" placeholder="Pourquoi (facultatif)" maxlength="300" aria-label="Motif" />
+                  <button class="bouton creux">Sans fiche</button>
+                </form>
+                {e.occurrences.some((o) => o.role === "lieu_titre") && e.occurrences.filter((o) => o.role === "lieu_titre").map((o) => (
+                  <form method="post" class="rangee">
+                    <input type="hidden" name="action" value="lieu" />
+                    <input type="hidden" name="projet" value={o.projet} />
+                    <input type="hidden" name="nom" value={e.libelle} />
+                    <input type="hidden" name="retirer" value="1" />
+                    <button class="lien">Ne plus citer ce lieu pour « {o.titre} »</button>
+                  </form>
+                ))}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {eRelies.length > 0 && (
+        <section class="bloc">
+          <h2>Reliés · {eRelies.length}</h2>
+          <ul class="simple">
+            {eRelies.map((e) => {
+              const lien = adresseFiche(e.cible, e.cible_id);
+              const guilde = e.cible === "space2_lieu" ? guildeDu(e.cible_id) : null;
+              return (
+                <li>
+                  <strong>{e.libelle}</strong> <span class="doux">({TYPE[e.type_entite] ?? e.type_entite}, {projetsCites(e).length} projet(s))</span> → {e.statut === "valide"
+                    ? <>{lien ? <a href={lien}>{e.cible_nom ?? e.cible_id}</a> : (e.cible_nom ?? e.cible_id)} <span class="doux">· {e.cible ? LIBELLE_CIBLE[e.cible] : ""}</span>{guilde && <> · <a href={`https://changethegame.xyz/guilds/${guilde}`}>guilde ChangeTheGame</a></>}</>
+                    : <span class="doux">sans fiche{e.motif ? ` · ${e.motif}` : ""}</span>}
+                  <form method="post" style="display:inline">
+                    <input type="hidden" name="action" value="entite" />
+                    <input type="hidden" name="cle" value={e.cle} />
+                    <input type="hidden" name="choix" value="reprendre" />
+                    <button class="lien">Changer</button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </>
+  )}
+
+  {donnees && onglet === "personnes" && (
     <>
       <section class="bloc">
         <p>{pAValider.length} code(s) de personne à valider · {listeComptes.length} compte(s) possibles.</p>
@@ -189,6 +324,6 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
   fieldset { border: 0; padding: 0; margin: .5rem 0; }
   .choix { display: block; padding: .2rem 0; }
   .rangee { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
-  .rangee select, .rangee input[name="motif"] { flex: 1 1 10rem; min-width: 0; width: 100%; }
+  .rangee select, .rangee input[name="motif"], .rangee input[name="nom"] { flex: 1 1 10rem; min-width: 0; width: 100%; }
   .rangee button { flex: none; }
 </style>
