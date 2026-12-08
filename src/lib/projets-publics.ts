@@ -26,6 +26,8 @@ export type Avancement = "idee" | "en_cours" | "realise";
 export const AVANCEMENTS: Record<Avancement, string> = { idee: "En préparation", en_cours: "En cours", realise: "Réalisé" };
 
 export interface FicheProjet {
+  /** Identifiant CTG de la personne du pied (carte au clic, 9/12). */
+  personnePied?: string;
   id: string;
   titre: string;
   texte: string;
@@ -71,6 +73,7 @@ export function ficheDeProjet(p: ProjetVu, o: { connecte: boolean; profil?: (id:
     lien: o.connecte ? `/membre/projets/${p.id}` : `/projets/${p.id}`,
     pied: p.lead?.id ? `Pilotage : ${p.lead.nom ?? "voir le profil"}` : undefined,
     lienPied: p.lead?.id ? o.profil?.(p.lead.id) ?? undefined : undefined,
+    personnePied: p.lead?.id ?? undefined,
     cherche: "",
   };
   f.cherche = sansAccents([f.titre, f.texte, f.territoire, p.famille?.libelle].filter(Boolean).join(" "));

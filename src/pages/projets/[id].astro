@@ -104,9 +104,9 @@ const profil = (pid: string | null | undefined) => (pid ? profilCtg(pid, k.liens
       {(p.lead || (p.personnes ?? []).length > 0) && (
         <section class="bloc">
           <h2>Qui</h2>
-          {p.lead && <p>Pilotage : {profil(p.lead.id) ? <a href={profil(p.lead.id)!} rel="noopener">{p.lead.nom ?? "profil"} sur ChangeTheGame</a> : p.lead.nom}</p>}
+          {p.lead && <p>Pilotage : {profil(p.lead.id) ? <a href={profil(p.lead.id)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a> : p.lead.nom}</p>}
           {(p.personnes ?? []).length > 0 && (
-            <p>Personnes impliquées : {p.personnes!.map((x, i) => <>{i > 0 && ", "}{profil(x.id) ? <a href={profil(x.id)!} rel="noopener">{x.nom}</a> : x.nom}</>)}</p>
+            <p>Personnes impliquées : {p.personnes!.map((x, i) => <>{i > 0 && ", "}{profil(x.id) ? <a href={profil(x.id)!} rel="noopener" data-personne={x.id}>{x.nom}</a> : x.nom}</>)}</p>
           )}
         </section>
       )}

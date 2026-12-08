@@ -140,7 +140,7 @@ const modeDemo = !baseConfiguree();
                     </p>
                   )}
                   {f.texte && <p class="texte">{f.texte}</p>}
-                  {f.pied && <p class="pied doux">{f.lienPied ? <a href={f.lienPied} rel="noopener">{f.pied}</a> : f.pied}</p>}
+                  {f.pied && <p class="pied doux">{f.lienPied ? <a href={f.lienPied} rel="noopener" data-personne={f.personnePied}>{f.pied}</a> : f.pied}</p>}
                 </li>
               ))}
             </ul>
