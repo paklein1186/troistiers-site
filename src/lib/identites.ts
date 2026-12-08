@@ -195,3 +195,16 @@ export function lieuDuTitre(titre: string, commune?: string | null): string | nu
   if (commune && normaliser(tete) === normaliser(commune)) return null;
   return tete;
 }
+
+/** Une guilde ou une organisation de CTG par son identifiant (vérification d'un choix fait dans la recherche). */
+export async function ficheCtgParId(cible: "ctg_guild" | "ctg_company", id: string, jeton: string,
+  f: typeof fetch = fetch): Promise<Fiche | null> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
+  const table = cible === "ctg_guild" ? "guilds" : "companies";
+  const r = await f(`${rest}/${table}?id=eq.${encodeURIComponent(id)}&is_deleted=eq.false&select=id,name&limit=1`,
+    { headers: { apikey: cle, authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return null;
+  const x = ((await r.json()) as { id?: string; name?: string }[])[0];
+  return x?.id && x.name ? { cible, id: String(x.id), nom: String(x.name) } : null;
+}
