@@ -65,4 +65,52 @@ SELECT pg_temp.ok('type socle, nature mission', (SELECT type FROM public.chantie
 -- Vue coordination : par défaut, la coordination voit comme une adhérente (sauf ses propres projets) ; sur demande, tout.
 SELECT pg_temp.ok('coordination, vue membre : projet caché', (SELECT count(*)::text FROM jsonb_array_elements(public.projets_membre(:coord)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p')), '0');
 SELECT pg_temp.ok('coordination, vue coordination : visible', (SELECT count(*)::text FROM jsonb_array_elements(public.projets_membre(:coord, true)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p')), '1');
+-- Cadre et « Rejoindre » depuis la fiche du projet.
+INSERT INTO n SELECT 'c2', public.creer_projet_manuel('Réseau des maisons de repos', 'gt', 'membres', NULL, :coord)::text;
+INSERT INTO n SELECT 'p2', (SELECT projet_id::text FROM public.chantiers WHERE id = (SELECT v FROM n WHERE k = 'c2')::uuid);
+\set p2 '(SELECT v FROM n WHERE k = ''p2'')::uuid'
+\set c2 '(SELECT v FROM n WHERE k = ''c2'')::uuid'
+SELECT public.designer_equipe_projet(:p2, :ref, 'referent', :coord);
+SELECT pg_temp.ok('observateur : pas de cadre à lire', COALESCE(public.cadre_projet(:p2, :obs)::text, '∅'), '∅');
+SELECT pg_temp.ok('membre : pas encore de cadre', (SELECT (c ->> 'rang') || ',' || COALESCE(c ->> 'cadre', '∅') FROM public.cadre_projet(:p2, :adh) c), '1,∅');
+SELECT public.publier_cadre(:c2, 'Relier les maisons de repos qui ouvrent leurs portes.', '{"attentes": "Une réunion par mois"}', '["Marie"]', :ref);
+SELECT pg_temp.ok('membre : cadre v1 lu, sans les personnes pressenties ni les demandes',
+  (SELECT (c -> 'cadre' ->> 'version') || ',' || COALESCE(c -> 'cadre' ->> 'pressenties', '∅') || ',' || COALESCE(c ->> 'demandes', '∅') FROM public.cadre_projet(:p2, :adh) c), '1,∅,∅');
+SELECT public.rejoindre_chantier(:c2, 1, true, 'Je connais trois maisons de repos à Namur.', :adh);
+SELECT pg_temp.ok('demande en attente, vue de la référente',
+  (SELECT (c -> 'ma_demande' ->> 'statut') FROM public.cadre_projet(:p2, :adh) c) || ',' || (SELECT jsonb_array_length(c -> 'demandes')::text FROM public.cadre_projet(:p2, :ref) c), 'en_attente,1');
+SELECT public.decider_demande((SELECT (c -> 'demandes' -> 0 ->> 'id')::uuid FROM public.cadre_projet(:p2, :ref) c), true, :ref);
+SELECT pg_temp.ok('acceptée : partie prenante avec son intention, badge, projet dans « Mes projets »',
+  (SELECT m ->> 'intention' FROM jsonb_array_elements(public.equipe_projet(:p2, :adh) -> 'membres') m WHERE m ->> 'id' = :adh)
+  || ',' || (SELECT string_agg(ba.badge_code, ',') FROM public.badge_attributions ba WHERE ba.personne_id = :adh AND ba.portee_id = :p2 AND ba.statut = 'actif')
+  || ',' || (SELECT x ->> 'role' FROM jsonb_array_elements(public.projets_membre(:adh)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p2')),
+  'Je connais trois maisons de repos à Namur.,membre_equipe,partie_prenante');
+SELECT public.publier_cadre(:c2, 'Relier les maisons de repos, avec les familles.', '{}', '[]', :ref);
+SELECT pg_temp.ok('nouveau cadre : elle doit l''accepter (elle garde l''accès)',
+  (SELECT string_agg(e ->> 'nom', ',') FROM jsonb_array_elements((SELECT c -> 'en_retard' FROM public.cadre_projet(:p2, :ref) c)) e)
+  || ',' || (SELECT count(*)::text FROM jsonb_array_elements(public.projets_membre(:adh)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p2')),
+  'Adhérente,1');
+SELECT public.accepter_cadre(:c2, 2, NULL, :adh);
+SELECT pg_temp.ok('acceptée : plus en retard', (SELECT COALESCE(string_agg(e ->> 'nom', ','), 'personne') FROM jsonb_array_elements((SELECT c -> 'en_retard' FROM public.cadre_projet(:p2, :ref) c)) e), 'personne');
+-- Rubriques, mode d'entrée, droits (décisions de PA du 8/12).
+SELECT pg_temp.ok('intention : 300 caractères au plus', pg_temp.essai(format('SELECT public.modifier_intention(%L, %L, %L)', (SELECT v FROM n WHERE k = 'c2'), repeat('a', 301), :adh)), 'refusé');
+SELECT pg_temp.ok('type de groupe inconnu refusé', pg_temp.essai(format('SELECT public.publier_cadre(%L, %L, %L, %L, %L)::text', (SELECT v FROM n WHERE k = 'c2'), 'X', '{"type_groupe": "ouvert"}', '[]', :ref)), 'refusé');
+SELECT pg_temp.ok('mode inconnu refusé', pg_temp.essai(format('SELECT public.regler_adhesion_chantier(%L, %L, %L)::text', (SELECT v FROM n WHERE k = 'c2'), 'validation', :ref)), 'refusé');
+SELECT public.publier_cadre(:c2, 'Relier les maisons de repos.', '{"reunions": "regulieres", "enveloppe": "absente", "confidentialite_niveau": "interne", "type_groupe": "semi_transparent"}', '[]', :ref);
+SELECT pg_temp.ok('v3 : partie prenante en lecture seule (badge Lecture)',
+  (SELECT droit || ',' || lecture_cadre FROM public.chantier_membres WHERE chantier_id = :c2 AND personne_id = :adh)
+  || ',' || (SELECT string_agg(ba.badge_code, ',') FROM public.badge_attributions ba WHERE ba.personne_id = :adh AND ba.portee_id = :p2 AND ba.statut = 'actif'),
+  'lecture,true,lecteur_projet');
+SELECT pg_temp.ok('en lecture : elle voit toujours la fiche (N4)', public.niveau_projet(:adh, :p2)::text, '4');
+SELECT pg_temp.ok('en lecture : plus le droit d''éditer', public.a_droit(:adh, :p2, 'editer')::text, 'false');
+SELECT public.accepter_cadre(:c2, 3, NULL, :adh);
+SELECT pg_temp.ok('acceptée : édition rendue', (SELECT droit FROM public.chantier_membres WHERE chantier_id = :c2 AND personne_id = :adh)
+  || ',' || public.a_droit(:adh, :p2, 'editer')::text, 'edition,true');
+SELECT pg_temp.ok('membre : ne règle pas les droits', pg_temp.essai(format('SELECT public.regler_droit_membre(%L, %L, %L, %L)', (SELECT v FROM n WHERE k = 'p2'), :adh, 'lecture', :adh)), 'refusé');
+SELECT public.regler_droit_membre(:p2, :adh, 'lecture', :ref);
+SELECT pg_temp.ok('la référente la met en lecture', (SELECT m ->> 'droit' FROM jsonb_array_elements(public.equipe_projet(:p2, :ref) -> 'membres') m WHERE m ->> 'id' = :adh), 'lecture');
+SELECT pg_temp.ok('le droit de la référente ne se règle pas', pg_temp.essai(format('SELECT public.regler_droit_membre(%L, %L, %L, %L)', (SELECT v FROM n WHERE k = 'p2'), :ref, 'lecture', :coord)), 'refusé');
+SELECT public.regler_adhesion_chantier(:c2, 'ferme', :ref);
+SELECT pg_temp.ok('fermé : plus de demande possible',
+  pg_temp.essai(format('SELECT public.rejoindre_chantier(%L, 3, true, %L, %L)', (SELECT v FROM n WHERE k = 'c2'), 'Je veux aider', :coord)), 'refusé');
 RESET ROLE;
