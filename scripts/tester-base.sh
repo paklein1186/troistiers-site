@@ -58,5 +58,6 @@ lancer tt_test_identites supabase/tests/identites.sql $(ls supabase/migrations/*
 lancer tt_test_espace_coord supabase/tests/espace_coordination.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_champs supabase/tests/champs.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_champs_quetes supabase/tests/champs_quetes.sql $(ls supabase/migrations/*.sql | sort)
+lancer tt_test_propositions supabase/tests/propositions.sql $(ls supabase/migrations/*.sql | sort)
 echo "$(grep -c '^OK' <<<"$total") vérifications réussies, $(grep -c -E '^KO|ERROR' <<<"$total") en échec."
 ! grep -q -E '^KO|ERROR' <<<"$total"

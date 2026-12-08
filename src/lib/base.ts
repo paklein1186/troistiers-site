@@ -753,3 +753,17 @@ export const rattacherChamp = (acteur: string, signal: string, chantier: string)
   rpc<null>("rattacher_champ", { p_signal: signal, p_chantier: chantier, p_acteur: acteur });
 export const creerProjetManuel = (acteur: string, p: { titre: string; type: TypeChantier | null; niveau: NiveauAffichage; synthese: string | null }) =>
   rpc<string>("creer_projet_manuel", { p_titre: p.titre, p_type: p.type, p_niveau: p.niveau, p_synthese: p.synthese, p_acteur: acteur });
+
+/** Types de projet du handbook (décision de PA du 8/12), seul endroit des libellés. */
+export const TYPES_PROJET: Record<TypeChantier, string> = {
+  gt: "Groupe de travail", mission_interne: "Mission interne", mission_accompagnants: "Mission avec accompagnant·es",
+  piste: "Piste", opportunite: "Opportunité",
+};
+/** Proposer un projet (membres qui cotisent) : la proposition entre dans la salle d'attente des Champs. */
+export const proposerChamp = (acteur: string, p: { titre: string; type: TypeChantier | null; contenu: string | null; territoire: string | null }) =>
+  rpc<string>("proposer_champ", { p_titre: p.titre, p_type: p.type, p_contenu: p.contenu, p_territoire: p.territoire, p_acteur: acteur });
+export interface MaProposition {
+  id: string; titre: string; type: TypeChantier | null; le: string; statut: "en_attente" | "rattache" | "ecarte";
+  traite_le: string | null; projet: string | null; devenue_projet: boolean;
+}
+export const mesPropositions = (acteur: string) => rpc<MaProposition[]>("mes_propositions", { p_acteur: acteur });

@@ -1,7 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
-import { baseConfiguree, creerProjet, etapes, NATURES, pilotesVisibles, profilCtg, projetsVisibles, type PiloteVisible, type ProjetVu } from "../../../lib/base";
+import { baseConfiguree, etapes, mesPropositions, NATURES, pilotesVisibles, profilCtg, projetsVisibles, proposerChamp, TYPES_PROJET, type MaProposition, type PiloteVisible, type ProjetVu, type TypeChantier } from "../../../lib/base";
 import { chargerContenu } from "../../../lib/contenu";
 import VignettesProjets from "../../../components/VignettesProjets.astro";
 
@@ -13,30 +13,38 @@ if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 const acteur = await acteurConnecte(Astro.cookies);
 
 let message = "";
-let saisie = { nature: "projet", titre: "", theme: "", territoire: "" };
+// Proposer un projet (décision de PA du 8/12, option A) : la proposition entre dans la salle d'attente des Champs ;
+// la coordination en fait un projet (dont on devient partie prenante), la fusionne dans un projet existant, ou l'écarte.
+let saisie = { type: "", titre: "", contenu: "", territoire: "" };
 if (Astro.request.method === "POST" && acteur && baseConfiguree()) {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const f = await Astro.request.formData();
   saisie = {
-    nature: String(f.get("nature") ?? "projet"),
+    type: String(f.get("type") ?? ""),
     titre: String(f.get("titre") ?? "").trim().slice(0, 200),
-    theme: String(f.get("theme") ?? "").trim().slice(0, 200),
+    contenu: String(f.get("contenu") ?? "").trim().slice(0, 4000),
     territoire: String(f.get("territoire") ?? "").trim().slice(0, 200),
   };
-  if (!NATURES[saisie.nature] || saisie.titre.length < 3) message = "Choisissez une nature et donnez un titre.";
+  if ((saisie.type && !(saisie.type in TYPES_PROJET)) || saisie.titre.length < 3) message = "Donnez un titre (3 caractères au moins).";
   else {
     try {
-      const id = await creerProjet(acteur, saisie);
-      return Astro.redirect(`${ici}/${encodeURIComponent(id)}?cree=1`, 303);
+      await proposerChamp(acteur, { titre: saisie.titre, type: (saisie.type || null) as TypeChantier | null,
+        contenu: saisie.contenu || null, territoire: saisie.territoire || null });
+      return Astro.redirect(`${ici}?propose=1#propositions`, 303);
     } catch (e) {
-      console.error("Base Trois-Tiers (création) :", e);
-      message = (e as { code?: string })?.code === "42501"
-        ? "Proposer un projet est réservé aux membres qui cotisent."
+      console.error("Base Trois-Tiers (proposition) :", e);
+      const m = e instanceof Error ? e.message : "";
+      message = (e as { code?: string })?.code === "42501" ? "Proposer un projet est réservé aux membres qui cotisent."
+        : /trop de propositions/.test(m) ? "Vous avez déjà fait dix propositions aujourd'hui. Réessayez demain."
         : messageBase(e);
     }
   }
 }
+const mesProps: MaProposition[] = acteur && baseConfiguree() ? await mesPropositions(acteur).catch(() => []) : [];
+const ETAT_PROPOSITION = (p: MaProposition) => p.statut === "en_attente" ? "en attente de la coordination"
+  : p.statut === "ecarte" ? "non retenue"
+  : p.devenue_projet ? `devenue le projet « ${p.projet} » (vous en êtes partie prenante)` : `réunie au projet « ${p.projet} »`;
 
 let projets: ProjetVu[] = [];
 let libellesEtapes: Record<string, string> = {};
@@ -90,7 +98,8 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
   <section class="hero">
     <h1>Projets et missions</h1>
     <p class="lead">Les projets du réseau que vous pouvez voir, selon votre adhésion et votre rôle dans chacun. Ce qui est réservé à une équipe le reste.</p>
-    {acteur && baseConfiguree() && <p><a class="bouton" href={`${ici}?proposer=1#proposer`}>Proposer un projet, une mission ou une idée</a> <span class="doux">· pour rejoindre une équipe, ouvrez son projet</span></p>}
+    {acteur && baseConfiguree() && <p><a class="bouton" href={`${ici}?proposer=1#proposer`}>Proposer un projet</a> <span class="doux">· pour rejoindre une équipe, ouvrez son projet</span></p>}
+    {q.get("propose") === "1" && <p class="pastille" role="status">Merci : votre proposition attend la coordination. Vous verrez ici ce qu'elle devient.</p>}
   </section>
 
   {!baseConfiguree() ? (
@@ -165,22 +174,31 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
 
       {acteur && (
         <details class="panneau bloc" id="proposer" open={(!!message && saisie.titre !== "") || q.get("proposer") === "1"}>
-          <summary><strong>Proposer un projet, une mission ou une idée</strong></summary>
+          <summary><strong>Proposer un projet</strong></summary>
           <form method="post" class="formulaire">
-            <label for="nature">Nature</label>
-            <select id="nature" name="nature">
-              {Object.entries(NATURES).map(([code, lib]) => <option value={code} selected={code === saisie.nature}>{lib}</option>)}
-            </select>
             <label for="titre">Titre</label>
             <input id="titre" name="titre" required minlength="3" maxlength="200" value={saisie.titre} />
-            <label for="theme">Thème <span class="doux">(facultatif)</span></label>
-            <input id="theme" name="theme" maxlength="200" value={saisie.theme} />
+            <label for="type">Type <span class="doux">(facultatif)</span></label>
+            <select id="type" name="type">
+              <option value="">Je ne sais pas</option>
+              {Object.entries(TYPES_PROJET).map(([code, lib]) => <option value={code} selected={code === saisie.type}>{lib}</option>)}
+            </select>
+            <label for="contenu">En quelques mots <span class="doux">(facultatif)</span></label>
+            <textarea id="contenu" name="contenu" rows="4" maxlength="4000">{saisie.contenu}</textarea>
             <label for="territoire">Territoire <span class="doux">(facultatif)</span></label>
             <input id="territoire" name="territoire" maxlength="200" value={saisie.territoire} />
-            <p class="doux" style="font-size:.9rem">Vous en devenez l'initiatrice ou l'initiateur. Le projet reste invisible hors de son équipe tant que vous n'avez pas réglé sa diffusion.</p>
-            <div><button type="submit">Créer</button></div>
+            <p class="doux" style="font-size:.9rem">Votre proposition est lue par la coordination, qui décide d'en faire un projet (vous en devenez partie prenante), de la réunir à un projet existant, ou de ne pas la retenir.</p>
+            <div><button type="submit">Envoyer la proposition</button></div>
           </form>
         </details>
+      )}
+      {mesProps.length > 0 && (
+        <section class="panneau bloc" id="propositions">
+          <h2>Vos propositions</h2>
+          <ul class="simple">
+            {mesProps.map((p) => <li><strong>{p.titre}</strong> <span class="doux">· {ETAT_PROPOSITION(p)}</span></li>)}
+          </ul>
+        </section>
       )}
     </>
   )}

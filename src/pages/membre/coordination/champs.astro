@@ -3,7 +3,7 @@ import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import {
   baseConfiguree, capterMissionsPilote, capterQuetesCtg, champsEcartes, creerProjetManuel, qualifierChamp, rattacherChamp,
-  reprendreChamp, salleChamps, traiterChamp, type Champ, type NiveauAffichage, type SalleChamps, type TypeChantier,
+  reprendreChamp, salleChamps, traiterChamp, TYPES_PROJET, type Champ, type NiveauAffichage, type SalleChamps, type TypeChantier,
 } from "../../../lib/base";
 import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
@@ -21,10 +21,7 @@ if (!baseConfiguree()) return Astro.redirect("/membre");
 const acteur = await acteurConnecte(Astro.cookies);
 if (!acteur) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 
-const TYPES: Record<TypeChantier, string> = {
-  gt: "Groupe de travail", mission_interne: "Mission interne", mission_accompagnants: "Mission avec accompagnant·es",
-  piste: "Piste", opportunite: "Opportunité",
-};
+const TYPES = TYPES_PROJET;
 const NIVEAUX: Record<NiveauAffichage, string> = {
   sensible: "Sensible (coordination seule)", parties_prenantes: "Parties prenantes", membres: "Membres", public: "Public",
 };
@@ -34,7 +31,7 @@ const SOURCES: Record<string, string> = {
 };
 const FAITS: Record<string, string> = {
   projet: "Projet créé. Il est visible au niveau choisi ; la désignation du référent viendra à l'étape suivante.",
-  rattache: "Champ rattaché au projet.", ecarte: "Champ écarté. Vous pouvez le remettre dans la salle en bas de page.",
+  rattache: "Champ fusionné dans le projet existant.", ecarte: "Champ écarté. Vous pouvez le remettre dans la salle en bas de page.",
   repris: "Champ remis dans la salle d'attente.",
   manuel: "Projet créé à la main. Il pourra devenir une quête ChangeTheGame à l'activation, si son référent le souhaite.",
 };
@@ -59,7 +56,7 @@ if (Astro.request.method === "POST") {
     }
     if (action === "rattacher") {
       const projet = String(f.get("projet") ?? "");
-      if (!projet) throw Object.assign(new Error("Choisissez un projet dans la liste."), { code: "choix" });
+      if (!projet) throw Object.assign(new Error("Choisissez le projet qui existe déjà."), { code: "choix" });
       await rattacherChamp(acteur, signal, projet);
       return Astro.redirect(`${ici}?fait=rattache`, 303);
     }
@@ -128,6 +125,7 @@ try {
 const groupes = new Map<string, Champ[]>();
 for (const c of salle?.champs ?? []) {
   const cle = c.provenance === "ctg" ? "Quêtes nées sur ChangeTheGame"
+    : c.provenance === "proposition" ? "Propositions des membres"
     : c.proposition?.famille_libelle ?? (c.provenance === "pilote" ? "Missions sans famille" : "Autres signaux");
   groupes.set(cle, [...(groupes.get(cle) ?? []), c]);
 }
@@ -138,7 +136,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
   <p class="surtitre"><a href="/membre/coordination">Coordination</a> · Champs · Salle d'attente</p>
   <section class="hero">
     <h1>Salle d'attente des Champs</h1>
-    <p class="lead">Ce que le Pilote a détecté (ses missions qui n'ont pas encore de projet, les signaux qu'il capte) et les quêtes créées directement dans la guilde sur ChangeTheGame. Vous seule voyez cette page. Pour chaque champ : <strong>en faire un projet</strong>, le <strong>rattacher</strong> à un projet existant, ou l'<strong>écarter</strong>.</p>
+    <p class="lead">Ce que le Pilote a détecté (ses missions qui n'ont pas encore de projet, les signaux qu'il capte) et les quêtes créées directement dans la guilde sur ChangeTheGame. Vous seule voyez cette page. Pour chaque champ : <strong>en faire un projet</strong>, le <strong>fusionner</strong> dans un projet qui existe déjà, ou l'<strong>écarter</strong>.</p>
   </section>
   {fait && <p class="pastille" role="status">{fait}</p>}
   {message && <p class="avertissement" role="alert">{message}</p>}
@@ -189,7 +187,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
               <article class="panneau">
                 <h3>{c.titre ?? "Sans titre"}</h3>
                 <p class="doux">
-                  {SOURCES[c.source] ?? c.source}
+                  {c.provenance === "proposition" ? "Proposition d'un membre" : SOURCES[c.source] ?? c.source}
                   {c.proposition?.territoire && <> · {c.proposition.territoire}</>}
                   {c.auteur && <> · par {c.auteur}</>}
                   {" · "}{date(c.recu_le)}
@@ -229,12 +227,12 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                   <form method="post" class="rangee">
                     <input type="hidden" name="action" value="rattacher" />
                     <input type="hidden" name="signal" value={c.id} />
-                    <label class="sr" for={`p-${c.id}`}>Projet existant</label>
+                    <label class="sr" for={`p-${c.id}`}>Le projet existe déjà</label>
                     <select id={`p-${c.id}`} name="projet" required>
-                      <option value="">Rattacher à un projet…</option>
+                      <option value="">Le projet existe déjà…</option>
                       {salle!.projets.map((p) => <option value={p.id} selected={p.id === c.suggestion}>{p.titre}</option>)}
                     </select>
-                    <button class="bouton creux">Rattacher</button>
+                    <button class="bouton creux">Fusionner</button>
                   </form>
                 )}
 
