@@ -66,3 +66,11 @@ RESET ROLE;
 SELECT pg_temp.ok('type proposé d''après la famille',
   public.type_depuis_famille('gt-pistes') || ' ' || public.type_depuis_famille('gt-sdc') || ' ' || public.type_depuis_famille('socle-admin')
   || ' ' || public.type_depuis_famille('coordination-spw'), 'piste gt mission_interne mission_accompagnants');
+
+-- Vitrine à valider : une mission n'y apparaît qu'une fois devenue projet dans la salle d'attente.
+UPDATE projets SET resume_public = 'Résumé proposé.', resume_valide = false WHERE source_pilote = 'pilote-x' AND parent_id IS NOT NULL;
+SET ROLE service_role;
+SELECT pg_temp.ok('vitrine : seule la mission devenue projet',
+  (SELECT string_agg(b ->> 'id', ',') FROM jsonb_array_elements(public.brouillons_a_valider(:coord)) b),
+  (SELECT projet_id::text FROM chantiers WHERE id = (SELECT v FROM n WHERE k = 'projet')::uuid));
+RESET ROLE;

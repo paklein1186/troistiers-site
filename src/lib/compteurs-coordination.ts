@@ -1,4 +1,4 @@
-import { brouillonsAValider, maRevue, nbChamps, nbMessagesNouveaux, nbQuetesAClasser, nbSalleAttente, projetsAPublier } from "./base";
+import { brouillonsAValider, maRevue, nbChamps, nbMessagesNouveaux } from "./base";
 
 /**
  * Ce qui attend la coordination, compté une seule fois pour la page Coordination et pour le menu latéral (demande de
@@ -9,10 +9,7 @@ import { brouillonsAValider, maRevue, nbChamps, nbMessagesNouveaux, nbQuetesACla
 export interface CompteursCoordination {
   messages: number;
   champs: number;
-  salle: number;
   revue: number;
-  aClasser: number;
-  aPublier: number;
   brouillons: number;
 }
 
@@ -20,10 +17,7 @@ export interface CompteursCoordination {
 export const FILES_COORDINATION: Record<string, keyof CompteursCoordination> = {
   "/membre/coordination/messages": "messages",
   "/membre/coordination/champs": "champs",
-  "/membre/quetes/salle-attente": "salle",
   "/membre/revue": "revue",
-  "/membre/quetes/liaison": "aClasser",
-  "/membre/quetes/a-publier": "aPublier",
   "/membre/projets/brouillons": "brouillons",
 };
 
@@ -36,12 +30,9 @@ function compter(acteur: string): Promise<CompteursCoordination> {
   return Promise.all([
     zero(nbMessagesNouveaux(acteur)),
     zero(nbChamps(acteur)),
-    zero(nbSalleAttente(acteur)),
     zero(maRevue(acteur).then((l) => l.length)),
-    zero(nbQuetesAClasser(acteur)),
-    zero(projetsAPublier(acteur).then((l) => l.length)),
     zero(brouillonsAValider(acteur).then((l) => l.length)),
-  ]).then(([messages, champs, salle, revue, aClasser, aPublier, brouillons]) => ({ messages, champs, salle, revue, aClasser, aPublier, brouillons }));
+  ]).then(([messages, champs, revue, brouillons]) => ({ messages, champs, revue, brouillons }));
 }
 
 /** Compteurs frais (page Coordination, pages des files) ; ils remplacent ceux du cache. */

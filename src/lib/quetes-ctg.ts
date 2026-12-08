@@ -37,13 +37,19 @@ export interface QueteCtgAdmin extends QueteCtg { is_draft: boolean | null; publ
 /** Toutes les quêtes de la guilde (brouillons compris), avec le jeton CTG d'un·e admin de la guilde. Jamais gardées en cache.
  *  Renvoie null si CTG ne reconnaît pas la personne comme admin (réponse en mode public). */
 export async function quetesAdmin(jeton: string, f: typeof fetch = fetch): Promise<QueteCtgAdmin[] | null> {
+  const r = await lireQuetesGuilde(jeton, f);
+  return r.mode === "admin" ? r.quetes : null;
+}
+
+/** Comme quetesAdmin, avec le mode reconnu par CTG (admin, member, public) pour expliquer un refus. Laisse passer les erreurs. */
+export async function lireQuetesGuilde(jeton: string, f: typeof fetch = fetch, attenteMs = 20000): Promise<{ mode: string; quetes: QueteCtgAdmin[] }> {
   const guilde = encodeURIComponent(guildeCtg());
   const r = await f(`${urlFonctionsCtg()}/guild-quests?guild_id=${guilde}`, {
-    headers: { authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(10000),
+    headers: { authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(attenteMs),
   });
   if (!r.ok) throw new Error(`guild-quests ${r.status}`);
   const d = (await r.json()) as { mode?: string; quests?: QueteCtgAdmin[] };
-  return d.mode === "admin" ? d.quests ?? [] : null;
+  return { mode: d.mode ?? "public", quetes: d.quests ?? [] };
 }
 
 /**

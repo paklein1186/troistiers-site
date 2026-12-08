@@ -10,7 +10,7 @@ import { aLeBadge } from "../lib/acces";
 import { estBacASable } from "../lib/bac-a-sable";
 import { estEssai } from "../lib/essai";
 import { entree, RUBRIQUES, situer } from "../lib/navigation";
-import { avecCompteurs, avecCompteursCoordination, ETAPES_COORDINATION, estPageCoordination, libelleEtape, sectionActive, sectionsCoordination, sectionsMembre, sousActif } from "../lib/navigation-membre";
+import { avecCompteurs, avecCompteursCoordination, estPageCoordination, libelleEtape, sectionActive, sectionsCoordination, sectionsMembre, sousActif } from "../lib/navigation-membre";
 import { estCoordination } from "../lib/coordination";
 import { compteursMenu, FILES_COORDINATION } from "../lib/compteurs-coordination";
 import { lireJetons } from "../lib/jetons";
@@ -77,9 +77,6 @@ if (espaceMembre && u) {
       : avecCompteurs(sections, compteurs, FILES_COORDINATION);
   }
 }
-// Espace coordination : l'étape de la page ouverte (bandeau au-dessus du contenu).
-const pageCoordination = modeCoordination ? sections.find((s) => s.id === sectionIci) : undefined;
-const etapeIci = pageCoordination?.etape ? ETAPES_COORDINATION[pageCoordination.etape] : undefined;
 const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
 ---
 <!doctype html>
@@ -334,7 +331,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
             <div class:list={["section", { passage: s.passage, ancien: s.ancien }]}>
               {s.etape && s.etape !== sections[i - 1]?.etape && <p class="etape">{libelleEtape(s.etape)}</p>}
               <a class="tete" href={s.href} aria-current={s.id === sectionIci && !sousIci ? "page" : s.id === sectionIci ? "true" : undefined}>
-                {s.aide ? <span class="libelle">{s.libelle}<small>{s.aide}</small></span> : s.libelle}{s.n ? <span class="compte" title="à traiter">{s.n}</span> : null}
+                {s.libelle}{s.n ? <span class="compte" title="à traiter">{s.n}</span> : null}
               </a>
               {s.sous && s.id === sectionIci && (
                 <div class="sous">
@@ -350,9 +347,6 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
           </nav>
         )}
         <main>
-          {etapeIci && pageCoordination && (
-            <p class="bandeau-etape"><strong>{libelleEtape(pageCoordination.etape!)}</strong> · {pageCoordination.ancien ? `${pageCoordination.aide}. ` : ""}{etapeIci.explication}</p>
-          )}
           <slot />
         </main>
       </div>

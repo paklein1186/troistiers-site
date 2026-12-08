@@ -55,7 +55,7 @@ const total = files.reduce((s, f) => s + f.n, 0);
                 <a class:list={["cellule tuile", { attend: f.n > 0, ancien: f.ancien }]} href={f.href}>
                   {f.compte && <span class="nombre">{f.n}</span>}
                   <strong>{f.libelle}</strong>
-                  <span class="doux">{f.aide}</span>
+                  {f.aide && <span class="doux">{f.aide}</span>}
                 </a>
               ))}
             </div>
