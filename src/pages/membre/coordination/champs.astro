@@ -2,13 +2,17 @@
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import {
-  baseConfiguree, capterMissionsPilote, champsEcartes, qualifierChamp, reprendreChamp, salleChamps, traiterChamp,
-  type Champ, type NiveauAffichage, type SalleChamps, type TypeChantier,
+  baseConfiguree, capterMissionsPilote, capterQuetesCtg, champsEcartes, creerProjetManuel, qualifierChamp, rattacherChamp,
+  reprendreChamp, salleChamps, traiterChamp, type Champ, type NiveauAffichage, type SalleChamps, type TypeChantier,
 } from "../../../lib/base";
+import { jetonsValides } from "../../../lib/ctg";
+import { garderJetons, lireJetons } from "../../../lib/jetons";
+import { quetesAdmin } from "../../../lib/quetes-ctg";
 
 // Salle d'attente des Champs (parcours Champs → Projets → Quêtes, décision de PA du 8/12). Un champ est ce que le Pilote
 // détecte : chaque mission de sa copie qui n'a pas encore de projet, et les signaux (comptes rendus, apports « Nourrir le
-// Pilote »). Visible de la coordination seule. La coordination en fait un projet, le rattache à un projet existant ou
+// Pilote ») ; s'y ajoutent les quêtes créées directement dans la guilde sur ChangeTheGame (lues avec le jeton CTG de la
+// personne, admin de la guilde). On peut aussi y créer un projet à la main. Visible de la coordination seule. La coordination en fait un projet, le rattache à un projet existant ou
 // l'écarte. Rien n'est publié ici : un projet sort au niveau choisi (par défaut « parties prenantes »).
 const u = Astro.locals.utilisateur;
 const ici = "/membre/coordination/champs";
@@ -26,12 +30,13 @@ const NIVEAUX: Record<NiveauAffichage, string> = {
 };
 const SOURCES: Record<string, string> = {
   import: "Mission du Pilote", compte_rendu: "Compte rendu", transcription: "Transcription", mail: "Mail",
-  document: "Document", canal: "Canal", apport_direct: "Nourrir le Pilote", ctg: "ChangeTheGame",
+  document: "Document", canal: "Canal", apport_direct: "Nourrir le Pilote", ctg: "Quête ChangeTheGame",
 };
 const FAITS: Record<string, string> = {
   projet: "Projet créé. Il est visible au niveau choisi ; la désignation du référent viendra à l'étape suivante.",
   rattache: "Champ rattaché au projet.", ecarte: "Champ écarté. Vous pouvez le remettre dans la salle en bas de page.",
   repris: "Champ remis dans la salle d'attente.",
+  manuel: "Projet créé à la main. Il pourra devenir une quête ChangeTheGame à l'activation, si son référent le souhaite.",
 };
 
 let message = "";
@@ -55,12 +60,23 @@ if (Astro.request.method === "POST") {
     if (action === "rattacher") {
       const projet = String(f.get("projet") ?? "");
       if (!projet) throw Object.assign(new Error("Choisissez un projet dans la liste."), { code: "choix" });
-      await traiterChamp(acteur, signal, projet);
+      await rattacherChamp(acteur, signal, projet);
       return Astro.redirect(`${ici}?fait=rattache`, 303);
     }
     if (action === "ecarter") {
       await traiterChamp(acteur, signal, null);
       return Astro.redirect(`${ici}?fait=ecarte`, 303);
+    }
+    if (action === "manuel") {
+      const titre = String(f.get("titre") ?? "").trim().slice(0, 200);
+      const type = String(f.get("type") ?? "");
+      const niveau = String(f.get("niveau") ?? "");
+      if (!titre) throw Object.assign(new Error("Donnez un titre au projet."), { code: "choix" });
+      if (type && !(type in TYPES)) throw Object.assign(new Error("Type inconnu."), { code: "choix" });
+      if (!(niveau in NIVEAUX)) throw Object.assign(new Error("Choisissez le niveau d'affichage."), { code: "choix" });
+      await creerProjetManuel(acteur, { titre, type: (type || null) as TypeChantier | null, niveau: niveau as NiveauAffichage,
+        synthese: String(f.get("synthese") ?? "").trim().slice(0, 4000) || null });
+      return Astro.redirect(`${ici}?fait=manuel`, 303);
     }
     if (action === "reprendre") {
       await reprendreChamp(acteur, signal);
@@ -69,7 +85,7 @@ if (Astro.request.method === "POST") {
   } catch (e) {
     const code = (e as { code?: string })?.code;
     message = code === "choix" ? (e as Error).message
-      : code === "23514" ? "Ce champ a déjà été traité. Rechargez la page."
+      : code === "23514" ? `Refusé : ${(e as Error).message}.`
       : messageBase(e);
   }
 }
@@ -78,8 +94,21 @@ if (Astro.request.method === "POST") {
 let salle: SalleChamps | null = null;
 let ecartes: { id: string; titre: string | null; le: string }[] = [];
 let nouveaux = 0;
+let ctgMuet = false;
+// Quêtes de la guilde : lues avec le jeton CTG de la personne (admin de la guilde) ; sans réponse, la salle s'affiche sans elles.
+const jetons = await jetonsValides(lireJetons(Astro.cookies)).catch(() => null);
+if (jetons) garderJetons(Astro.cookies, jetons);
 try {
   nouveaux = await capterMissionsPilote(acteur).catch((e) => { console.error("Champs, captation :", e); return 0; });
+  try {
+    const quetes = jetons ? await quetesAdmin(jetons.acces) : null;
+    if (quetes) {
+      nouveaux += await capterQuetesCtg(acteur, quetes.map((q) => ({
+        id: q.id, titre: q.title, description: q.description, url: q.url ?? q.link ?? null,
+        nature: q.quest_nature, statut: q.status, brouillon: Boolean(q.is_draft),
+      })));
+    } else ctgMuet = true;
+  } catch (e) { console.error("Champs, quêtes CTG :", e); ctgMuet = true; }
   [salle, ecartes] = await Promise.all([salleChamps(acteur), champsEcartes(acteur)]);
 } catch (e) {
   const code = (e as { code?: string })?.code;
@@ -91,7 +120,8 @@ try {
 // Rangés par famille du Pilote ; les autres signaux à part.
 const groupes = new Map<string, Champ[]>();
 for (const c of salle?.champs ?? []) {
-  const cle = c.proposition?.famille_libelle ?? (c.provenance === "pilote" ? "Missions sans famille" : "Autres signaux");
+  const cle = c.provenance === "ctg" ? "Quêtes nées sur ChangeTheGame"
+    : c.proposition?.famille_libelle ?? (c.provenance === "pilote" ? "Missions sans famille" : "Autres signaux");
   groupes.set(cle, [...(groupes.get(cle) ?? []), c]);
 }
 const date = (s: string) => new Date(s).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
@@ -101,16 +131,43 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
   <p class="surtitre"><a href="/membre/coordination">Coordination</a> · Champs · Salle d'attente</p>
   <section class="hero">
     <h1>Salle d'attente des Champs</h1>
-    <p class="lead">Ce que le Pilote a détecté : ses missions qui n'ont pas encore de projet, et les signaux qu'il capte (comptes rendus, apports « Nourrir le Pilote »). Vous seule voyez cette page. Pour chaque champ : <strong>en faire un projet</strong>, le <strong>rattacher</strong> à un projet existant, ou l'<strong>écarter</strong>.</p>
+    <p class="lead">Ce que le Pilote a détecté (ses missions qui n'ont pas encore de projet, les signaux qu'il capte) et les quêtes créées directement dans la guilde sur ChangeTheGame. Vous seule voyez cette page. Pour chaque champ : <strong>en faire un projet</strong>, le <strong>rattacher</strong> à un projet existant, ou l'<strong>écarter</strong>.</p>
   </section>
   {fait && <p class="pastille" role="status">{fait}</p>}
   {message && <p class="avertissement" role="alert">{message}</p>}
+  {salle && ctgMuet && <p class="avertissement" role="alert">Les quêtes de la guilde n'ont pas pu être lues sur ChangeTheGame (il faut en être admin, et être connecté·e avec ChangeTheGame). <a href={`/auth/ctg?suite=${encodeURIComponent(ici)}`}>Se reconnecter</a></p>}
 
   {salle && (
     <>
       <section class="bloc">
         <p>{salle.champs.length} champ(s) en attente{nouveaux > 0 ? ` (dont ${nouveaux} arrivé(s) à l'instant)` : ""} · {salle.qualifies} projet(s) déjà qualifié(s) · {salle.ecartes} écarté(s).</p>
         <p class="doux">Un projet créé ici reste lié à sa mission du Pilote. Il n'est montré qu'au niveau d'affichage choisi : « Parties prenantes » par défaut, « Sensible » si la mission l'est dans le Pilote. Le référent et les parties prenantes se désignent à l'étape suivante.</p>
+      </section>
+
+      <section class="bloc">
+        <details>
+          <summary><strong>Créer un projet à la main</strong></summary>
+          <form method="post" class="projet">
+            <input type="hidden" name="action" value="manuel" />
+            <label>Titre<input name="titre" maxlength="200" required /></label>
+            <label>En quelques mots (synthèse interne, facultatif)<textarea name="synthese" rows="3" maxlength="4000"></textarea></label>
+            <div class="rangee">
+              <label>Type
+                <select name="type">
+                  <option value="">À préciser</option>
+                  {Object.entries(TYPES).map(([v, l]) => <option value={v}>{l}</option>)}
+                </select>
+              </label>
+              <label>Visible par
+                <select name="niveau" required>
+                  {Object.entries(NIVEAUX).map(([v, l]) => <option value={v} selected={v === "parties_prenantes"}>{l}</option>)}
+                </select>
+              </label>
+            </div>
+            <p class="doux">Le projet existe d'abord sur troistiers.space. Une fois son référent désigné et son cadre écrit, il pourra devenir une quête ChangeTheGame, si le référent le souhaite.</p>
+            <button class="bouton">Créer le projet</button>
+          </form>
+        </details>
       </section>
 
       {salle.champs.length === 0 && <section class="bloc"><p>La salle est vide : tout ce que le Pilote a détecté a été traité.</p></section>}
@@ -128,6 +185,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                   {c.auteur && <> · par {c.auteur}</>}
                   {" · "}{date(c.recu_le)}
                 </p>
+                {c.provenance === "ctg" && <p class="doux">{c.proposition?.brouillon ? "Brouillon sur ChangeTheGame · " : ""}En faire un projet le relie à cette quête ; rien n'est modifié sur ChangeTheGame.</p>}
                 {c.mission_existe === false && <p class="avertissement">Cette mission n'est plus dans la copie du Pilote (réinitialisation ou suppression). Écartez-la si elle ne sert plus.</p>}
                 {c.suggestion_titre && <p class="doux">Le Pilote suggère : <strong>{c.suggestion_titre}</strong>{c.confiance != null ? ` (${Math.round(c.confiance * 100)} %)` : ""}</p>}
                 {c.contenu && (
@@ -136,7 +194,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                     <p class="contenu">{c.contenu}</p>
                   </details>
                 )}
-                {c.lien && <p><a href={c.lien} rel="noopener noreferrer" target="_blank">Ouvrir la source</a></p>}
+                {c.lien && <p><a href={c.lien} rel="noopener noreferrer" target="_blank">{c.provenance === "ctg" ? "Voir la quête sur ChangeTheGame" : "Ouvrir la source"}</a></p>}
 
                 <form method="post" class="projet">
                   <input type="hidden" name="action" value="projet" />
@@ -213,7 +271,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   form.projet { display: grid; gap: .5rem; margin-top: .75rem; }
   form.projet label { display: grid; gap: .2rem; }
-  form.projet input, form.projet select { width: 100%; min-width: 0; }
+  form.projet input, form.projet select, form.projet textarea { width: 100%; min-width: 0; }
   form.projet button { justify-self: start; }
   .rangee { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-top: .5rem; }
   .rangee > label { flex: 1 1 10rem; min-width: 0; }
