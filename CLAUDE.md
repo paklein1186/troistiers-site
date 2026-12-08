@@ -471,6 +471,66 @@ La base reste maîtresse des projets, de leur registre et des tâches ; en cas d
   site n'appelle aucun modèle. **Décision de PA du 4/12 : option A**, on garde le résumé factuel (pas de clé d'API, aucun
   contenu des quêtes envoyé à un fournisseur d'IA).
 
+## Process des chantiers (8/12)
+
+Handbook de PA et Yann du 8/12/2026, « Process des chantiers : Pilote → troistiers.space → ChangeTheGame », et document
+« Pont Pilote, site et ChangeTheGame » (https://claude.ai/artifact/3tNwKsX5afpzy33SGZJ4cC, à relire en entier). Ils
+**remplacent** le message du 4/12 sur la synchronisation des tâches vers ChangeTheGame : la perméabilité étapes 2 et 3
+(envoi des tâches et du registre, `tasks_push`, `register_push`, retours `changes`) et la création automatique des quêtes
+(option C du 28/11, `create_auto`, synchro des faces) sont **abandonnées** ; leur code reste derrière `CTG_PUBLICATION_AUTO`,
+qui doit rester **fermé** (à retirer dans une PR à part). Restent valables : l'adhésion simplifiée (3/12), la base 3TS pour
+ce qui appartient à 3TS, le gel du Pilote du site (option D), le mode test Stripe, aucun secret, aucune donnée de vrai membre.
+
+Principes :
+- **Le Pilote capte, les humains décident.** Aucune quête CTG ni publication publique créée automatiquement ; aucune
+  conversion en masse des projets en quêtes ; le Pilote n'écrit jamais dans CTG sans validation humaine.
+- **3TS** (troistiers.space) = registre complet de la communauté apprenante ; **CTG** = espace d'interaction (réunions,
+  canaux, besoins, fonds, partenaires).
+- **Une information, une seule base.** 3TS ne stocke **que `ctg_quest_id`** d'une quête ; tout champ CTG est lu à
+  l'affichage par le MCP de CTG, et écrit dans CTG par le MCP (au nom de la personne, après validation).
+- Le **référent** est responsable éditorial de son chantier ; poste vacant = la coordination.
+
+Vocabulaire : **signal** (ce que capte le Pilote : compte rendu, transcription, mail, document, canal, apport « Nourrir le
+Pilote ») ; **chantier** (GT, mission interne, mission liée aux accompagnants, piste, opportunité) ; **salle d'attente**
+(signaux non qualifiés, coordination seule) ; **parties prenantes** (accès à toute la matière du chantier) ; **quête**.
+
+Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
+d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
+horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
+écarter ; opportunité sans porteur → « Opportunités à saisir ») ; 3 désignation (référent ou « vacant – coordination »,
+parties prenantes) ; 4 publication sur 3TS par l'onglet « À publier » (le référent valide ; niveau d'affichage : sensible,
+parties prenantes, membres, public) ; 5 activation d'une quête par le référent seul (veto de la coordination : suspendre,
+archiver) ou la coordination, **seulement pour un chantier qualifié** ; formulaire d'activation → quête créée dans la
+guilde par le MCP, visibilité choisie champ par champ selon les options de CTG ; les parties prenantes deviennent membres
+de la quête (et celles ajoutées ensuite) ; 6 boucle de retour (le Pilote lit la quête, en lecture seule, et propose des
+mises à jour via « À publier ») ; 7 capitalisation et clôture (quête « achevée »).
+Fiche chantier : Synthèse, Mises à jour, Prochaines actions, Matière, Nourrir le Pilote, À publier, Quête CTG,
+Capitalisation. Grille de permissions : section 6 du handbook (public / membre / partie prenante / référent /
+coordination), résolue par les badges CTG. Décisions de PA du 8/12 : une quête créée directement dans la guilde devient
+d'office un chantier (sans salle d'attente, type confirmé par la coordination) ; un seul fil de commentaires, sur la quête ;
+fils de discussion réglés quête par quête (public si la quête est consultable ; privé : référent, coordination, parties
+prenantes) ; un GT = une quête au long cours ; les personnes apparaissent sur la quête par défaut, informées avant.
+
+**Le pont** : lancement une seule fois (seule copie de données d'un lieu à l'autre) : identités (alias de personnes,
+entités CTG ou Space2), inventaire des trois sources, correspondance champ par champ, rapprochement des doublons (Lier,
+Fusionner champ par champ, Créer, Écarter ; règles de fusion du document), tâches déplacées une fois (sans quête → prochaines
+actions ; avec quête → sous-tâches de la quête par le MCP, quand la session CTG l'aura livré). Puis quotidien : plus aucune
+copie ; tâches dans 3TS avant la quête, dans la quête après ; un changement repéré par le Pilote est proposé au référent
+(file « À valider », phrase source), écrit dans la quête en son nom, **périmé si la quête a changé** ; tableau de
+coordination unique ; contrôles de nuit (signalent, ne corrigent pas).
+
+Ordre de travail (une branche et une PR par point) : 1 modèle de données des chantiers (+ provenance, `origine_id`, alias
+des fiches fusionnées, journal des décisions de transition ; tests dans `supabase/tests`) → 2 rapprochement des identités →
+3 script de rapprochement (paires Pilote / base / quête avec score ; quêtes lues par le MCP, rien écrit dans CTG) → 4 outil
+de transition (coordination ; à blanc d'abord, journal, annulation par lot ; lots possibles mais pas obligatoires ; tout
+chantier sort au niveau « parties prenantes »), testés sur les **deux cas tests : schémas de développement communaux** (GT,
+quête à activer) **et La Louvière** (mission intime, sans quête) ; **point avec PA** (aussi après le modèle de données et la
+salle d'attente) ; puis 5 déplacement des tâches et 6 quotidien (tableau de coordination, file « À valider », contrôles de
+nuit). Avant les composants MCP en écriture et connecteur du handbook : structure de la table des quêtes CTG et options de
+visibilité, correspondance avec le formulaire d'activation montrée à PA. **En attente de PA** : visibilité champ par champ ou
+par objet, traitement par lots, date de bascule, délai d'alerte, seuil de confiance du rattachement, accompagnants et
+existence des missions, « Nourrir le Pilote » général ouvert à tous les membres ou aux actifs.
+
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
 CTG passe à des catégories cumulables : plusieurs rôles et plusieurs formules par personne, un niveau par rôle ou
