@@ -535,6 +535,17 @@ Organisation ou réseau. **Triangle** : la fiche d'un lieu vient de Space2 et ga
 (`ctg_entity_id`) ; relier un nom du Pilote à ce lieu donne la guilde sans second lien. **Aucun utilisateur n'atterrit sur
 Space2** (décision de PA du 8/12) : un lieu s'ouvre sur sa fiche du site `/lieux/<id>`. Migration
 `20261209210000_reperes_fiche.sql`.
+**Liste unique des projets, équipe et types (décisions de PA du 8/12, branche `projets/equipe-types`)** : le **type du handbook
+est la seule nature** (option A), plus un type **`socle` « Coordination / socle »** (coordination et socle = la même chose, pas de
+marché public ici) ; familles du Pilote `socle-*` → `socle`, `coordination-*` → mission avec accompagnant·es ; la nature de
+`projets` suit le type (`nature_depuis_type`). Un projet qualifié reçoit d'office sa fiche (`projets.cree_depuis_chantier`,
+remplacée par la mission si on fusionne ensuite une mission du Pilote) ; les anciens projets reçoivent un chantier (type proposé,
+à confirmer). **Équipe** (`equipe_projet`, `designer_equipe_projet`) : la coordination désigne le référent (ou « vacant,
+coordination »), le référent gère les parties prenantes, la coordination (N5) n'est jamais retirable ; chaque membre de l'équipe
+reçoit un badge de projet (`referent_mission` ou `membre_equipe`, N4, retiré avec lui) et voit le projet dans son espace membre.
+Page Projets (`projets_membre`) : filtres « Mes projets » et Type, bascule **« Vue coordination »** (coordination seule, fermée par
+défaut : la coordination voit alors comme un·e membre, plus ses projets). Fiche : blocs « Équipe du projet » et « Type du projet ».
+Migration `20261209220000_projets_liste_unique.sql`, tests `supabase/tests/projets_equipe.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

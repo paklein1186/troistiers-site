@@ -358,7 +358,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
   FROM (SELECT public.vue_projet((b.p).id, b.niveau)
                || jsonb_build_object('type', COALESCE((b.c).type, public.type_propose(b.p)),
                                      'type_confirme', COALESCE((b.c).type_confirme, false),
-                                     'role', b.role, 'chantier', (b.c).id) v
+                                     'role', b.role, 'chantier', (b.c).id,
+                                     'classe', (SELECT jsonb_build_object('code', cq.code, 'libelle', cq.libelle, 'ordre', cq.ordre)
+                                                FROM public.classes_quete cq WHERE cq.code = public.classe_projet(b.p))) v
         FROM base b) s
   WHERE v ->> 'id' IS NOT NULL;
 $$;
