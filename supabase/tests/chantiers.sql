@@ -105,13 +105,75 @@ SELECT pg_temp.ok('une partie prenante ne valide pas', pg_temp.en('authenticated
 SELECT pg_temp.ok('le référent valide', pg_temp.en('authenticated', :ref, format('SELECT public.decider_publication(%L, true)', current_setting('t.p1'))), 'valide');
 SELECT pg_temp.ok('mise à jour publiée au niveau membres', (SELECT niveau || ':' || texte FROM chantier_mises_a_jour WHERE chantier_id = current_setting('t.sdc')::uuid), 'membres:Trois communes ont rejoint le GT.');
 
--- Activation de quête : chantier qualifié, référent ; champ de quête périmé si la quête a changé.
+-- Cadre pour rejoindre (note complémentaire au pont, 8/12).
+SELECT pg_temp.ok('sans cadre : activation refusée, ce qui manque est dit', pg_temp.en('authenticated', :ref, format(
+  'SELECT array_to_string(public.manques_activation(%L), '','')', current_setting('t.sdc'))), 'pas de cadre publié');
+SELECT pg_temp.ok('sans cadre : on ne peut pas rejoindre', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.rejoindre_chantier(%L, 1, true, ''Je veux aider'')', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.ok('une partie prenante ne publie pas le cadre', pg_temp.en('authenticated', :pp, format(
+  'SELECT public.publier_cadre(%L, ''x'', ''{}'')::text', current_setting('t.sdc'))), 'refusé');
+SELECT set_config('t.pc', pg_temp.en('service_role', NULL, format(
+  'SELECT public.proposer_publication(%L, ''cadre'', ''Premier jet'', NULL, NULL, NULL, NULL, NULL, %L::jsonb)', current_setting('t.sdc'),
+  '{"intention": "Outiller les communes pour leurs SDC.", "modalites": {"qui_peut_entrer": "membres", "attentes": "une réunion par mois", "confidentialite": "contenus partagés sous CC BY-SA", "duree": "2027"}}')), false) IS NOT NULL;
+SELECT pg_temp.ok('premier jet du Pilote : validé par le référent → cadre v1', pg_temp.en('authenticated', :ref, format(
+  'SELECT public.decider_publication(%L, true)', current_setting('t.pc'))), 'valide');
+SELECT pg_temp.ok('cadre v1 publié', (SELECT version || ':' || intention || ':' || (modalites->>'attentes') FROM chantier_cadres WHERE chantier_id = current_setting('t.sdc')::uuid),
+  '1:Outiller les communes pour leurs SDC.:une réunion par mois');
+SELECT pg_temp.en('authenticated', :coord, format('SELECT public.qualifier_chantier(%L, NULL, NULL, ''membres'')::text', current_setting('t.sdc')));
+SELECT pg_temp.ok('un adhérent voit le cadre', pg_temp.en('authenticated', :adh, format('SELECT public.fiche_chantier(%L)->''cadre''->>''version''', current_setting('t.sdc'))), '1');
+SELECT pg_temp.ok('rejoindre : modalités non acceptées → refusé', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.rejoindre_chantier(%L, 1, false, ''Je veux aider'')', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.ok('rejoindre : ancienne version du cadre → refusé', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.rejoindre_chantier(%L, 0, true, ''Je veux aider'')', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.ok('rejoindre : intention vide → refusé', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.rejoindre_chantier(%L, 1, true, ''  '')', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.ok('rejoindre : intention trop longue → refusé', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.rejoindre_chantier(%L, 1, true, %L)', current_setting('t.sdc'), repeat('x', 141))), 'refusé');
+SELECT pg_temp.ok('rejoindre : demande en attente (validation par défaut)', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.rejoindre_chantier(%L, 1, true, ''Je connais bien le SDC de Ciney.'')', current_setting('t.sdc'))), 'en_attente');
+SELECT pg_temp.ok('l''observateur ne voit pas le chantier, ne le rejoint pas', pg_temp.en('authenticated', :obs, format(
+  'SELECT public.rejoindre_chantier(%L, 1, true, ''x'')', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.ok('la coordination voit la demande au tableau', pg_temp.en('authenticated', :coord,
+  'SELECT public.tableau_rejoindre()->''demandes''->0->>''intention'''), 'Je connais bien le SDC de Ciney.');
+SELECT pg_temp.ok('le référent voit la demande sur la fiche', pg_temp.en('authenticated', :ref, format(
+  'SELECT jsonb_array_length(public.fiche_chantier(%L)->''demandes'')::text', current_setting('t.sdc'))), '1');
+SELECT pg_temp.ok('la demandeuse ne s''accepte pas elle-même', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.decider_demande(%L, true)::text', (SELECT id FROM chantier_demandes WHERE statut = 'en_attente'))), 'refusé');
+SELECT pg_temp.en('authenticated', :ref, format('SELECT public.decider_demande(%L, true)::text', (SELECT id FROM chantier_demandes WHERE statut = 'en_attente')));
+SELECT pg_temp.ok('acceptée : partie prenante avec intention et version', (SELECT role || ':' || intention || ':' || cadre_version FROM chantier_membres
+  WHERE chantier_id = current_setting('t.sdc')::uuid AND personne_id = :adh), 'partie_prenante:Je connais bien le SDC de Ciney.:1');
+SELECT pg_temp.ok('tagline dans la liste des membres', pg_temp.en('authenticated', :adh, format(
+  'SELECT m->>''intention'' FROM jsonb_array_elements(public.fiche_chantier(%L)->''membres'') m WHERE m->>''id'' = %L', current_setting('t.sdc'), :adh)),
+  'Je connais bien le SDC de Ciney.');
+SELECT pg_temp.ok('la personne modifie sa tagline', pg_temp.en('authenticated', :adh, format(
+  'SELECT public.modifier_intention(%L, ''Ciney et Rochefort.'')::text', current_setting('t.sdc'))), '∅');
+SELECT pg_temp.en('authenticated', :ref, format('SELECT public.publier_cadre(%L, ''Outiller les communes, version 2.'', ''{"attentes": "deux réunions"}'')::text', current_setting('t.sdc')));
+SELECT pg_temp.ok('nouveau cadre : membres à relancer au tableau', pg_temp.en('authenticated', :coord,
+  'SELECT string_agg(x->>''nom'' || '':'' || COALESCE(x->>''version_acceptee'', ''-''), '','' ORDER BY x->>''nom'') FROM jsonb_array_elements(public.tableau_rejoindre()->''cadre_non_accepte'') x'),
+  'Adhérent:1,Partie prenante:-,Référente:-');
+SELECT pg_temp.ok('accepter une ancienne version : refusé', pg_temp.en('authenticated', :adh, format('SELECT public.accepter_cadre(%L, 1)::text', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.en('authenticated', :adh, format('SELECT public.accepter_cadre(%L, 2)::text', current_setting('t.sdc')));
+SELECT pg_temp.ok('version 2 acceptée', (SELECT cadre_version::text FROM chantier_membres WHERE chantier_id = current_setting('t.sdc')::uuid AND personne_id = :adh), '2');
+SELECT pg_temp.ok('chantier ouvert : acceptée d''office', pg_temp.en('authenticated', :obs, format(
+  'SELECT public.regler_adhesion_chantier(%L, ''ouvert'')::text', current_setting('t.sdc'))), 'refusé');
+SELECT pg_temp.en('authenticated', :ref, format('SELECT public.regler_adhesion_chantier(%L, ''ouvert'')::text', current_setting('t.sdc')));
+SELECT pg_temp.en('authenticated', :coord, format('SELECT public.qualifier_chantier(%L, NULL, NULL, ''public'')::text', current_setting('t.sdc')));
+SELECT pg_temp.ok('chantier ouvert : l''observateur rejoint d''office', pg_temp.en('authenticated', :obs, format(
+  'SELECT public.rejoindre_chantier(%L, 2, true, ''Je découvre.'')', current_setting('t.sdc'))), 'acceptee');
+SELECT pg_temp.en('authenticated', :coord, format('SELECT public.qualifier_chantier(%L, NULL, NULL, ''parties_prenantes'')::text', current_setting('t.sdc')));
+DELETE FROM chantier_membres WHERE personne_id = :obs;
+SELECT pg_temp.ok('paquet d''activation : cadre v2 et membres avec intention', pg_temp.en('authenticated', :ref, format(
+  'SELECT (p->''cadre''->>''version'') || '':'' || jsonb_array_length(p->''membres'') FROM public.paquet_activation(%L) p', current_setting('t.sdc'))), '2:3');
+
+-- Activation de quête : chantier qualifié, référent, cadre ; champ de quête périmé si la quête a changé.
 SELECT pg_temp.ok('le référent peut activer', pg_temp.en('authenticated', :ref, format('SELECT public.peut_activer_quete(%L)::text', current_setting('t.sdc'))), 'true');
 SELECT pg_temp.ok('une partie prenante non', pg_temp.en('authenticated', :pp, format('SELECT public.peut_activer_quete(%L)::text', current_setting('t.sdc'))), 'false');
 SELECT pg_temp.ok('le référent enregistre la quête créée', pg_temp.en('authenticated', :ref, format(
   'SELECT public.enregistrer_quete_chantier(%L, ''aaaaaaaa-0000-0000-0000-000000000001'')::text', current_setting('t.sdc'))), '∅');
 SELECT set_config('t.p2', pg_temp.en('service_role', NULL, format(
   'SELECT public.proposer_publication(%L, ''ctg_champ'', ''Nouvelle description'', ''description'', NULL, ''phrase'', NULL, ''2026-12-08T10:00'')', current_setting('t.sdc'))), false) IS NOT NULL;
+SELECT pg_temp.ok('quête active : demandes sur ChangeTheGame seulement', pg_temp.en('authenticated', :obs, format(
+  'SELECT public.rejoindre_chantier(%L, 2, true, ''x'')', current_setting('t.sdc'))), 'refusé');
 SELECT pg_temp.ok('quête modifiée depuis : proposition périmée', pg_temp.en('authenticated', :ref, format('SELECT public.decider_publication(%L, true, NULL, ''2026-12-08T11:00'')', current_setting('t.p2'))), 'perime');
 SELECT set_config('t.p3', pg_temp.en('service_role', NULL, format(
   'SELECT public.proposer_publication(%L, ''ctg_champ'', ''Statut'', ''status'', NULL, NULL, NULL, ''v1'')', current_setting('t.sdc'))), false) IS NOT NULL;
@@ -126,6 +188,10 @@ SELECT pg_temp.en('authenticated', :coord, format('SELECT public.designer_chanti
 SELECT pg_temp.ok('sensible : la coordination voit', pg_temp.en('authenticated', :coord, format('SELECT public.fiche_chantier(%L)->>''titre''', current_setting('t.ll'))), 'La Louvière');
 SELECT pg_temp.ok('sensible : même le référent ne voit pas', pg_temp.en('authenticated', :ref, format('SELECT public.fiche_chantier(%L)::text', current_setting('t.ll'))), '∅');
 SELECT pg_temp.ok('sensible : le référent n''active pas de quête', pg_temp.en('authenticated', :ref, format('SELECT public.peut_activer_quete(%L)::text', current_setting('t.ll'))), 'false');
+SELECT pg_temp.ok('« vacant, coordination » compte comme désignation', pg_temp.en('authenticated', :coord, format(
+  'SELECT public.designer_chantier(%L, NULL, ''vacant'')::text || array_to_string(public.manques_activation(%L), '','')', current_setting('t.ll'), current_setting('t.ll'))),
+  'pas de cadre publié');
+SELECT pg_temp.ok('vacant réservé à la coordination', pg_temp.en('authenticated', :ref, format('SELECT public.designer_chantier(%L, NULL, ''vacant'')::text', current_setting('t.sdc'))), 'refusé');
 SELECT pg_temp.ok('prochaine action (coordination)', pg_temp.en('authenticated', :coord, format(
   'SELECT (public.ecrire_action(%L, ''Rencontre avec la commune'', ''2026-12-15'') IS NOT NULL)::text', current_setting('t.ll'))), 'true');
 
@@ -137,6 +203,7 @@ SELECT pg_temp.ok('quête née sur CTG : idempotent', pg_temp.en('authenticated'
 SELECT set_config('t.aq', public.creer_chantier('À qualifier', NULL)::text, false) IS NOT NULL;
 UPDATE chantiers SET statut = 'a_qualifier' WHERE id = current_setting('t.aq')::uuid;
 SELECT pg_temp.en('authenticated', :coord, format('SELECT public.designer_chantier(%L, %L, ''referent'')::text', current_setting('t.aq'), :adh));
+SELECT pg_temp.ok('non qualifié : invisible même du référent désigné', pg_temp.en('authenticated', :adh, format('SELECT public.fiche_chantier(%L)::text', current_setting('t.aq'))), '∅');
 SELECT pg_temp.ok('non qualifié : le référent n''enregistre pas de quête', pg_temp.en('authenticated', :adh, format(
   'SELECT public.enregistrer_quete_chantier(%L, ''cccccccc-0000-0000-0000-000000000003'')::text', current_setting('t.aq'))), 'refusé');
 

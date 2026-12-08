@@ -17,7 +17,16 @@
 --                           de la quête ; périmée si la quête a changé depuis la proposition) ;
 --   journal_transition      décisions du lancement du pont (lier, fusionner, créer, écarter), à blanc ou réelles,
 --                           par lot, avec annulation ;
---   reglages_chantiers      réglages en attente de PA (seuil de rattachement automatique, « Nourrir » général).
+--   chantier_cadres         cadre pour rejoindre (note complémentaire au pont, 8/12) : intention, modalités,
+--                           personnes pressenties ; versionné ; versé dans la quête à l'activation ;
+--   chantier_demandes       demandes pour rejoindre (cadre validé, modalités acceptées, intention en une phrase) ;
+--   reglages_chantiers      réglages en attente de PA (seuil de rattachement automatique, « Nourrir » général,
+--                           longueur de l'intention, accès d'un membre qui n'a pas accepté le dernier cadre).
+--
+-- Cycle (note du 8/12) : 1 détection par le Pilote (proposition en salle d'attente) ; 2 validation par la coordination
+-- (rien n'est consultable avant) ; 3 attribution (référent ou « vacant, coordination ») ; 4 cadre par le référent, on
+-- peut rejoindre sur 3TS ; 5 quête, seulement avec un cadre publié. Après l'activation, une demande pour rejoindre est
+-- écrite dans la quête par le MCP, au nom de la personne : la base n'en garde plus.
 --
 -- Grille de lecture (section 6 du handbook) : public < membre (N2) < partie prenante < référent < coordination (N5).
 -- Niveau d'affichage d'un chantier : sensible (coordination seule), parties_prenantes (défaut), membres, public.
@@ -35,6 +44,8 @@ CREATE TABLE public.chantiers (
   synthese text,                                        -- synthèse interne (parties prenantes)
   partie_publique text,                                 -- ce qui est montré au-delà des parties prenantes
   capitalisation text,
+  referent_vacant boolean NOT NULL DEFAULT false,       -- « vacant, coordination », choisi explicitement
+  adhesion text NOT NULL DEFAULT 'validation' CHECK (adhesion IN ('validation', 'ouvert')),  -- réglage par chantier
   ctg_quest_id uuid UNIQUE,                             -- seul champ de la quête gardé ici
   provenance text NOT NULL DEFAULT 'manuel'
     CHECK (provenance IN ('pilote', 'base', 'ctg', 'signal', 'manuel')),
@@ -66,6 +77,9 @@ CREATE TABLE public.chantier_membres (
   ajoute_par uuid REFERENCES public.personnes(id),
   ajoute_le timestamptz NOT NULL DEFAULT now(),
   informe_le timestamptz,                               -- prévenue avant d'apparaître sur la quête
+  intention text,                                       -- sa phrase pour rejoindre (tagline sous son nom)
+  cadre_version int,                                    -- version du cadre acceptée
+  cadre_accepte_le timestamptz,
   PRIMARY KEY (chantier_id, personne_id)
 );
 CREATE UNIQUE INDEX chantier_un_referent ON public.chantier_membres (chantier_id) WHERE role = 'referent';
@@ -121,10 +135,11 @@ CREATE TABLE public.chantier_actions (
 CREATE TABLE public.file_publication (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   chantier_id uuid NOT NULL REFERENCES public.chantiers(id) ON DELETE CASCADE,
-  cible text NOT NULL CHECK (cible IN ('synthese', 'partie_publique', 'mise_a_jour', 'ctg_champ')),
+  cible text NOT NULL CHECK (cible IN ('synthese', 'partie_publique', 'mise_a_jour', 'ctg_champ', 'cadre')),
   champ text,                                           -- champ de la quête (cible ctg_champ)
   niveau text CHECK (niveau IN ('parties_prenantes', 'membres', 'public')),   -- mise à jour : niveau proposé
   contenu text NOT NULL,
+  donnees jsonb,                                        -- cadre : {"intention", "modalites", "pressenties"}
   phrase_source text,                                   -- la phrase du signal qui justifie la proposition
   signal_id uuid REFERENCES public.signaux(id) ON DELETE SET NULL,
   quete_vue_le text,                                    -- version de la quête lue au moment de la proposition
@@ -164,7 +179,34 @@ CREATE TABLE public.reglages_chantiers (
 -- général ouvert à partir de N3 (actifs, lieux, accompagnants), le plus prudent des deux choix proposés.
 INSERT INTO public.reglages_chantiers (cle, valeur, note) VALUES
   ('seuil_rattachement', 'null', 'Confiance au-dessus de laquelle un signal est rattaché sans passer par la salle d''attente (en attente de PA).'),
-  ('nourrir_general_niveau', '3', 'Niveau réseau minimal pour « Nourrir le Pilote » hors d''une fiche (en attente de PA : 2 = membres, 3 = actifs).');
+  ('nourrir_general_niveau', '3', 'Niveau réseau minimal pour « Nourrir le Pilote » hors d''une fiche (en attente de PA : 2 = membres, 3 = actifs).'),
+  ('intention_longueur_max', '140', 'Longueur maximale de l''intention pour rejoindre (en attente de PA : une phrase, environ 140 caractères).'),
+  ('acces_sans_dernier_cadre', '"garde"', 'Un membre qui n''a pas accepté le dernier cadre garde son accès (« garde ») ou le perd (« perd ») ; en attente de PA.');
+
+-- Cadre pour rejoindre, versionné. Seul le dernier publié s'applique ; les anciennes versions restent pour l'historique.
+CREATE TABLE public.chantier_cadres (
+  chantier_id uuid NOT NULL REFERENCES public.chantiers(id) ON DELETE CASCADE,
+  version int NOT NULL CHECK (version >= 1),
+  intention text NOT NULL,
+  modalites jsonb NOT NULL DEFAULT '{}'::jsonb,         -- {"qui_peut_entrer", "attentes", "confidentialite", "duree"}
+  pressenties jsonb NOT NULL DEFAULT '[]'::jsonb,       -- personnes pressenties (identifiants ou noms)
+  auteur uuid REFERENCES public.personnes(id),
+  publie_le timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (chantier_id, version)
+);
+
+CREATE TABLE public.chantier_demandes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  chantier_id uuid NOT NULL REFERENCES public.chantiers(id) ON DELETE CASCADE,
+  personne_id uuid NOT NULL REFERENCES public.personnes(id) ON DELETE CASCADE,
+  intention text NOT NULL,
+  cadre_version int NOT NULL,
+  accepte_le timestamptz NOT NULL DEFAULT now(),        -- cadre validé et modalités acceptées à cette date
+  statut text NOT NULL DEFAULT 'en_attente' CHECK (statut IN ('en_attente', 'acceptee', 'refusee', 'retiree')),
+  decide_par uuid REFERENCES public.personnes(id),
+  decide_le timestamptz
+);
+CREATE UNIQUE INDEX chantier_demande_ouverte ON public.chantier_demandes (chantier_id, personne_id) WHERE statut = 'en_attente';
 
 ALTER TABLE public.chantiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chantier_alias ENABLE ROW LEVEL SECURITY;
@@ -175,6 +217,8 @@ ALTER TABLE public.chantier_actions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.file_publication ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.journal_transition ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reglages_chantiers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chantier_cadres ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chantier_demandes ENABLE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- Rôle d'une personne sur un chantier
@@ -239,29 +283,39 @@ BEGIN
   SELECT * INTO c FROM public.chantiers WHERE id = v_id;
   IF NOT FOUND THEN RETURN NULL; END IF;
   v_rang := public.rang_appelant(p_acteur, v_id);
-  -- Sensible : coordination seule. Écarté : coordination seule.
+  -- Sensible, à qualifier (pas encore validé) ou écarté : coordination seule.
   IF v_rang < public.rang_lecture(c.niveau_affichage)
-     OR (c.niveau_affichage = 'sensible' AND v_rang < 4)
-     OR (c.statut IN ('ecarte', 'a_qualifier') AND v_rang < 4 AND NOT (c.statut = 'a_qualifier' AND v_rang >= 2)) THEN
+     OR ((c.niveau_affichage = 'sensible' OR c.statut IN ('ecarte', 'a_qualifier')) AND v_rang < 4) THEN
     RETURN NULL;
   END IF;
   v := jsonb_build_object('id', c.id, 'titre', c.titre, 'type', c.type, 'statut', c.statut,
     'niveau_affichage', c.niveau_affichage, 'partie_publique', c.partie_publique, 'ctg_quest_id', c.ctg_quest_id,
     'capitalisation', CASE WHEN c.statut = 'clos' OR v_rang >= 2 THEN c.capitalisation END,
     'rang', v_rang,
+    'adhesion', c.adhesion,
+    'cadre', (SELECT jsonb_build_object('version', k.version, 'intention', k.intention, 'modalites', k.modalites,
+                                        'publie_le', k.publie_le)
+              FROM public.chantier_cadres k WHERE k.chantier_id = v_id ORDER BY k.version DESC LIMIT 1),
+    'mon_role', (SELECT jsonb_build_object('role', cm.role, 'intention', cm.intention, 'cadre_version', cm.cadre_version)
+                 FROM public.chantier_membres cm WHERE cm.chantier_id = v_id AND cm.personne_id = public.acteur(p_acteur)),
+    'ma_demande', (SELECT jsonb_build_object('id', d.id, 'statut', d.statut, 'intention', d.intention)
+                   FROM public.chantier_demandes d WHERE d.chantier_id = v_id AND d.personne_id = public.acteur(p_acteur)
+                   ORDER BY d.accepte_le DESC LIMIT 1),
     'mises_a_jour', (SELECT COALESCE(jsonb_agg(jsonb_build_object('texte', m.texte, 'le', m.publie_le, 'niveau', m.niveau)
                                        ORDER BY m.publie_le DESC), '[]'::jsonb)
                      FROM public.chantier_mises_a_jour m
                      WHERE m.chantier_id = v_id AND v_rang >= public.rang_lecture(m.niveau)));
   IF v_rang >= 1 THEN   -- membres : qui porte le chantier (jamais au public)
-    v := v || jsonb_build_object('referent', (SELECT jsonb_build_object('id', p.id, 'nom', p.nom)
+    v := v || jsonb_build_object('referent', (SELECT jsonb_build_object('id', p.id, 'nom', p.nom, 'intention', cm.intention)
                                               FROM public.chantier_membres cm JOIN public.personnes p ON p.id = cm.personne_id
-                                              WHERE cm.chantier_id = v_id AND cm.role = 'referent'));
+                                              WHERE cm.chantier_id = v_id AND cm.role = 'referent'),
+                                 'referent_vacant', c.referent_vacant);
   END IF;
   IF v_rang >= 2 THEN   -- parties prenantes : toute la matière
     v := v || jsonb_build_object(
       'synthese', c.synthese,
-      'membres', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', p.id, 'nom', p.nom, 'role', cm.role) ORDER BY cm.role DESC, p.nom), '[]'::jsonb)
+      'membres', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', p.id, 'nom', p.nom, 'role', cm.role, 'intention', cm.intention,
+                  'cadre_version', cm.cadre_version, 'cadre_accepte_le', cm.cadre_accepte_le) ORDER BY cm.role DESC, p.nom), '[]'::jsonb)
                   FROM public.chantier_membres cm JOIN public.personnes p ON p.id = cm.personne_id WHERE cm.chantier_id = v_id),
       'actions', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', a.id, 'titre', a.titre, 'echeance', a.echeance,
                                                                'porteur', a.porteur_id, 'fait', a.fait) ORDER BY a.fait, a.echeance NULLS LAST), '[]'::jsonb)
@@ -273,9 +327,14 @@ BEGIN
   IF v_rang >= 3 THEN   -- référent : la file « À publier »
     v := v || jsonb_build_object('a_publier',
       (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', f.id, 'cible', f.cible, 'champ', f.champ, 'niveau', f.niveau,
-                                                    'contenu', f.contenu, 'phrase_source', f.phrase_source, 'propose_le', f.propose_le)
+                                                    'contenu', f.contenu, 'donnees', f.donnees, 'phrase_source', f.phrase_source, 'propose_le', f.propose_le)
                                  ORDER BY f.propose_le), '[]'::jsonb)
-       FROM public.file_publication f WHERE f.chantier_id = v_id AND f.statut = 'propose'));
+       FROM public.file_publication f WHERE f.chantier_id = v_id AND f.statut = 'propose'),
+      'demandes', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id, 'personne', d.personne_id, 'nom', p.nom,
+                                                               'intention', d.intention, 'cadre_version', d.cadre_version,
+                                                               'le', d.accepte_le) ORDER BY d.accepte_le), '[]'::jsonb)
+                   FROM public.chantier_demandes d JOIN public.personnes p ON p.id = d.personne_id
+                   WHERE d.chantier_id = v_id AND d.statut = 'en_attente'));
   END IF;
   RETURN v;
 END;
@@ -461,7 +520,7 @@ $$;
 -- Coordination, ou le référent pour les parties prenantes de son chantier.
 CREATE FUNCTION public.designer_chantier(p_chantier uuid, p_personne uuid, p_role text, p_acteur uuid DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_acteur uuid := public.exiger_rang_chantier(p_acteur, p_chantier, CASE WHEN p_role = 'partie_prenante' THEN 3 ELSE 4 END);
+DECLARE v_acteur uuid := public.exiger_rang_chantier(p_acteur, p_chantier, CASE WHEN p_role IN ('partie_prenante') OR p_role IS NULL THEN 3 ELSE 4 END);
 BEGIN
   IF p_role IS NULL THEN
     IF public.rang_appelant(p_acteur, p_chantier) < 4
@@ -469,10 +528,17 @@ BEGIN
       RAISE EXCEPTION 'seule la coordination change le référent' USING ERRCODE = 'insufficient_privilege';
     END IF;
     DELETE FROM public.chantier_membres WHERE chantier_id = p_chantier AND personne_id = p_personne;
+  ELSIF p_role = 'vacant' THEN   -- « vacant, coordination » : plus de référent, la coordination administre
+    IF public.rang_appelant(p_acteur, p_chantier) < 4 THEN
+      RAISE EXCEPTION 'seule la coordination change le référent' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    UPDATE public.chantier_membres SET role = 'partie_prenante' WHERE chantier_id = p_chantier AND role = 'referent';
+    UPDATE public.chantiers SET referent_vacant = true WHERE id = p_chantier;
   ELSE
     IF p_role = 'referent' THEN
       UPDATE public.chantier_membres SET role = 'partie_prenante'
       WHERE chantier_id = p_chantier AND role = 'referent' AND personne_id <> p_personne;
+      UPDATE public.chantiers SET referent_vacant = false WHERE id = p_chantier;
     END IF;
     INSERT INTO public.chantier_membres (chantier_id, personne_id, role, ajoute_par)
     VALUES (p_chantier, p_personne, p_role, v_acteur)
@@ -532,7 +598,7 @@ $$;
 CREATE FUNCTION public.proposer_publication(p_chantier uuid, p_cible text, p_contenu text, p_champ text DEFAULT NULL,
                                             p_niveau text DEFAULT NULL, p_phrase_source text DEFAULT NULL,
                                             p_signal uuid DEFAULT NULL, p_quete_vue_le text DEFAULT NULL,
-                                            p_acteur uuid DEFAULT NULL)
+                                            p_donnees jsonb DEFAULT NULL, p_acteur uuid DEFAULT NULL)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_acteur uuid := public.exiger_rang_chantier(p_acteur, public.chantier_actuel(p_chantier), 2);
         v_id uuid;
@@ -540,10 +606,10 @@ BEGIN
   IF p_cible = 'ctg_champ' AND (SELECT ctg_quest_id FROM public.chantiers WHERE id = public.chantier_actuel(p_chantier)) IS NULL THEN
     RAISE EXCEPTION 'ce chantier n''a pas de quête' USING ERRCODE = 'check_violation';
   END IF;
-  INSERT INTO public.file_publication (chantier_id, cible, champ, niveau, contenu, phrase_source, signal_id, quete_vue_le, propose_par)
+  INSERT INTO public.file_publication (chantier_id, cible, champ, niveau, contenu, donnees, phrase_source, signal_id, quete_vue_le, propose_par)
   VALUES (public.chantier_actuel(p_chantier), p_cible, p_champ,
           CASE WHEN p_cible = 'mise_a_jour' THEN COALESCE(p_niveau, 'parties_prenantes') END,
-          p_contenu, p_phrase_source, p_signal, p_quete_vue_le, v_acteur)
+          p_contenu, p_donnees, p_phrase_source, p_signal, p_quete_vue_le, v_acteur)
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
@@ -574,6 +640,9 @@ BEGIN
     UPDATE public.chantiers SET synthese = v_texte, maj_le = now() WHERE id = f.chantier_id;
   ELSIF v_statut = 'valide' AND f.cible = 'partie_publique' THEN
     UPDATE public.chantiers SET partie_publique = v_texte, maj_le = now() WHERE id = f.chantier_id;
+  ELSIF v_statut = 'valide' AND f.cible = 'cadre' THEN   -- premier jet du Pilote, publié par le référent
+    PERFORM public.publier_cadre(f.chantier_id, COALESCE(nullif(trim(p_texte), ''), f.donnees ->> 'intention', f.contenu),
+                                 COALESCE(f.donnees -> 'modalites', '{}'::jsonb), COALESCE(f.donnees -> 'pressenties', '[]'::jsonb), p_acteur);
   ELSIF v_statut = 'valide' AND f.cible = 'mise_a_jour' THEN
     INSERT INTO public.chantier_mises_a_jour (chantier_id, texte, niveau, signal_id, publie_par)
     VALUES (f.chantier_id, v_texte, f.niveau, f.signal_id, v_acteur);
@@ -596,13 +665,26 @@ BEGIN
 END;
 $$;
 
--- Peut-on activer une quête ? Chantier qualifié seulement ; le référent ou la coordination ; un chantier sensible
--- n'a jamais de quête publique : la coordination seule décide alors (quête réservée à l'équipe, ou rien).
+-- Peut-on activer une quête ? Chantier qualifié (type confirmé) ; un référent ou « vacant, coordination » ; un cadre
+-- publié ; le référent ou la coordination ; un chantier sensible n'a jamais de quête publique : la coordination seule
+-- décide alors (quête réservée à l'équipe, ou rien). Renvoie ce qui manque (vide = possible).
+CREATE FUNCTION public.manques_activation(p_chantier uuid, p_acteur uuid DEFAULT NULL)
+RETURNS text[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT array_remove(ARRAY[
+    CASE WHEN c.statut <> 'qualifie' THEN 'chantier non qualifié' END,
+    CASE WHEN NOT c.type_confirme THEN 'type à confirmer' END,
+    CASE WHEN c.ctg_quest_id IS NOT NULL THEN 'quête déjà active' END,
+    CASE WHEN NOT c.referent_vacant AND NOT EXISTS (SELECT 1 FROM public.chantier_membres m WHERE m.chantier_id = c.id AND m.role = 'referent')
+         THEN 'ni référent ni « vacant, coordination »' END,
+    CASE WHEN NOT EXISTS (SELECT 1 FROM public.chantier_cadres k WHERE k.chantier_id = c.id) THEN 'pas de cadre publié' END,
+    CASE WHEN public.rang_appelant(p_acteur, c.id) < CASE WHEN c.niveau_affichage = 'sensible' THEN 4 ELSE 3 END
+         THEN 'réservé au référent ou à la coordination' END], NULL)
+  FROM public.chantiers c WHERE c.id = p_chantier;
+$$;
+
 CREATE FUNCTION public.peut_activer_quete(p_chantier uuid, p_acteur uuid DEFAULT NULL)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT c.statut = 'qualifie' AND c.ctg_quest_id IS NULL AND c.type_confirme
-     AND public.rang_appelant(p_acteur, c.id) >= CASE WHEN c.niveau_affichage = 'sensible' THEN 4 ELSE 3 END
-  FROM public.chantiers c WHERE c.id = p_chantier;
+  SELECT cardinality(public.manques_activation(p_chantier, p_acteur)) = 0;
 $$;
 
 -- Enregistrer l'identifiant de la quête créée par le MCP (activation), ou reliée par la coordination (transition).
@@ -640,6 +722,199 @@ END;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Cadre pour rejoindre (note complémentaire au pont, 8/12)
+-- ---------------------------------------------------------------------------
+-- Publier une nouvelle version du cadre (référent ou coordination). Les membres gardent la version qu'ils ont acceptée :
+-- le tableau de coordination montre qui n'a pas accepté la dernière.
+CREATE FUNCTION public.publier_cadre(p_chantier uuid, p_intention text, p_modalites jsonb, p_pressenties jsonb DEFAULT '[]'::jsonb,
+                                     p_acteur uuid DEFAULT NULL)
+RETURNS int LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_acteur uuid := public.exiger_rang_chantier(p_acteur, p_chantier, 3);
+        v_version int;
+BEGIN
+  IF nullif(trim(p_intention), '') IS NULL THEN
+    RAISE EXCEPTION 'le cadre doit dire l''intention du chantier' USING ERRCODE = 'check_violation';
+  END IF;
+  SELECT COALESCE(max(version), 0) + 1 INTO v_version FROM public.chantier_cadres WHERE chantier_id = p_chantier;
+  INSERT INTO public.chantier_cadres (chantier_id, version, intention, modalites, pressenties, auteur)
+  VALUES (p_chantier, v_version, trim(p_intention), COALESCE(p_modalites, '{}'::jsonb), COALESCE(p_pressenties, '[]'::jsonb), v_acteur);
+  PERFORM public.noter(v_acteur, 'humain', 'cadre_publie', 'chantier', p_chantier::text, NULL, jsonb_build_object('version', v_version));
+  RETURN v_version;
+END;
+$$;
+
+CREATE FUNCTION public.intention_valide(p_intention text)
+RETURNS text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v text := trim(regexp_replace(COALESCE(p_intention, ''), '\s+', ' ', 'g'));
+BEGIN
+  IF v = '' THEN
+    RAISE EXCEPTION 'formulez votre intention en une phrase' USING ERRCODE = 'check_violation';
+  END IF;
+  IF length(v) > (SELECT valeur::text::int FROM public.reglages_chantiers WHERE cle = 'intention_longueur_max') THEN
+    RAISE EXCEPTION 'intention trop longue' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN v;
+END;
+$$;
+
+-- Rejoindre : trois étapes obligatoires (cadre actuel validé, modalités actuelles acceptées, intention). Avant la quête
+-- seulement : après l'activation, le site écrit la demande dans la quête par le MCP.
+-- Chantier « ouvert » : acceptée tout de suite ; sinon, le référent ou la coordination décide.
+CREATE FUNCTION public.rejoindre_chantier(p_chantier uuid, p_cadre_version int, p_modalites_acceptees boolean, p_intention text,
+                                          p_acteur uuid DEFAULT NULL)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_acteur uuid := public.acteur(p_acteur);
+  v_id uuid := public.chantier_actuel(p_chantier);
+  c public.chantiers;
+  v_version int;
+  v_intention text;
+  v_demande uuid;
+BEGIN
+  SELECT * INTO c FROM public.chantiers WHERE id = v_id;
+  IF v_acteur IS NULL OR c.id IS NULL OR public.fiche_chantier(v_id, p_acteur) IS NULL THEN
+    RAISE EXCEPTION 'chantier introuvable' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF c.ctg_quest_id IS NOT NULL THEN
+    RAISE EXCEPTION 'la quête est active : la demande se fait sur ChangeTheGame' USING ERRCODE = 'check_violation';
+  END IF;
+  IF c.statut <> 'qualifie' THEN
+    RAISE EXCEPTION 'ce chantier n''accueille pas de demandes' USING ERRCODE = 'check_violation';
+  END IF;
+  SELECT max(version) INTO v_version FROM public.chantier_cadres WHERE chantier_id = v_id;
+  IF v_version IS NULL THEN
+    RAISE EXCEPTION 'pas encore de cadre publié' USING ERRCODE = 'check_violation';
+  END IF;
+  IF p_cadre_version IS DISTINCT FROM v_version OR NOT COALESCE(p_modalites_acceptees, false) THEN
+    RAISE EXCEPTION 'il faut valider le cadre actuel et accepter ses modalités' USING ERRCODE = 'check_violation';
+  END IF;
+  v_intention := public.intention_valide(p_intention);
+  IF EXISTS (SELECT 1 FROM public.chantier_membres WHERE chantier_id = v_id AND personne_id = v_acteur) THEN
+    RETURN 'deja_membre';
+  END IF;
+  UPDATE public.chantier_demandes SET statut = 'retiree' WHERE chantier_id = v_id AND personne_id = v_acteur AND statut = 'en_attente';
+  INSERT INTO public.chantier_demandes (chantier_id, personne_id, intention, cadre_version)
+  VALUES (v_id, v_acteur, v_intention, v_version) RETURNING id INTO v_demande;
+  PERFORM public.noter(v_acteur, 'humain', 'demande_rejoindre', 'chantier', v_id::text, NULL, jsonb_build_object('demande', v_demande));
+  IF c.adhesion = 'ouvert' THEN
+    PERFORM public.trancher_demande(v_demande, true, NULL);
+    RETURN 'acceptee';
+  END IF;
+  RETURN 'en_attente';
+END;
+$$;
+
+-- Accepter ou refuser une demande. Acceptée : la personne devient partie prenante, avec son intention et la version
+-- du cadre acceptée. trancher_demande n'est appelée que par la base (chantier « ouvert ») ou par decider_demande.
+CREATE FUNCTION public.trancher_demande(p_demande uuid, p_accepter boolean, p_par uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE d public.chantier_demandes;
+BEGIN
+  SELECT * INTO d FROM public.chantier_demandes WHERE id = p_demande;
+  IF NOT FOUND OR d.statut <> 'en_attente' THEN
+    RAISE EXCEPTION 'demande inconnue ou déjà traitée' USING ERRCODE = 'check_violation';
+  END IF;
+  UPDATE public.chantier_demandes SET statut = CASE WHEN p_accepter THEN 'acceptee' ELSE 'refusee' END,
+                                      decide_par = p_par, decide_le = now() WHERE id = p_demande;
+  IF p_accepter THEN
+    INSERT INTO public.chantier_membres (chantier_id, personne_id, role, ajoute_par, intention, cadre_version, cadre_accepte_le)
+    VALUES (d.chantier_id, d.personne_id, 'partie_prenante', p_par, d.intention, d.cadre_version, d.accepte_le)
+    ON CONFLICT (chantier_id, personne_id) DO UPDATE SET intention = EXCLUDED.intention,
+      cadre_version = EXCLUDED.cadre_version, cadre_accepte_le = EXCLUDED.cadre_accepte_le;
+  END IF;
+  PERFORM public.noter(p_par, CASE WHEN p_par IS NULL THEN 'systeme' ELSE 'humain' END,
+                       CASE WHEN p_accepter THEN 'demande_acceptee' ELSE 'demande_refusee' END,
+                       'chantier', d.chantier_id::text, NULL, jsonb_build_object('demande', p_demande, 'personne', d.personne_id));
+END;
+$$;
+
+-- Référent ou coordination.
+CREATE FUNCTION public.decider_demande(p_demande uuid, p_accepter boolean, p_acteur uuid DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_chantier uuid := (SELECT chantier_id FROM public.chantier_demandes WHERE id = p_demande);
+BEGIN
+  PERFORM public.trancher_demande(p_demande, p_accepter, public.exiger_rang_chantier(p_acteur, v_chantier, 3));
+END;
+$$;
+
+-- Un membre accepte la version actuelle du cadre, et peut changer son intention (avant la quête).
+CREATE FUNCTION public.accepter_cadre(p_chantier uuid, p_cadre_version int, p_intention text DEFAULT NULL, p_acteur uuid DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_acteur uuid := public.acteur(p_acteur);
+BEGIN
+  IF p_cadre_version IS DISTINCT FROM (SELECT max(version) FROM public.chantier_cadres WHERE chantier_id = p_chantier) THEN
+    RAISE EXCEPTION 'ce n''est pas la version actuelle du cadre' USING ERRCODE = 'check_violation';
+  END IF;
+  UPDATE public.chantier_membres SET cadre_version = p_cadre_version, cadre_accepte_le = now(),
+    intention = CASE WHEN p_intention IS NULL THEN intention ELSE public.intention_valide(p_intention) END
+  WHERE chantier_id = p_chantier AND personne_id = v_acteur;
+  IF NOT FOUND THEN RAISE EXCEPTION 'vous n''êtes pas membre de ce chantier' USING ERRCODE = 'insufficient_privilege'; END IF;
+END;
+$$;
+
+CREATE FUNCTION public.modifier_intention(p_chantier uuid, p_intention text, p_acteur uuid DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  UPDATE public.chantier_membres SET intention = public.intention_valide(p_intention)
+  WHERE chantier_id = p_chantier AND personne_id = public.acteur(p_acteur);
+  IF NOT FOUND THEN RAISE EXCEPTION 'vous n''êtes pas membre de ce chantier' USING ERRCODE = 'insufficient_privilege'; END IF;
+END;
+$$;
+
+-- Réglage par chantier : demandes validées par le référent, ou acceptées d'office (« ouvert »).
+CREATE FUNCTION public.regler_adhesion_chantier(p_chantier uuid, p_adhesion text, p_acteur uuid DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_acteur uuid := public.exiger_rang_chantier(p_acteur, p_chantier, 3);
+BEGIN
+  UPDATE public.chantiers SET adhesion = p_adhesion, maj_le = now() WHERE id = p_chantier;
+  PERFORM public.noter(v_acteur, 'humain', 'adhesion_chantier', 'chantier', p_chantier::text, NULL, jsonb_build_object('adhesion', p_adhesion));
+END;
+$$;
+
+-- Paquet d'activation : ce que le site verse une seule fois dans la quête (cadre actuel, parties prenantes avec leur
+-- intention, la version acceptée et sa date). Seulement si l'activation est possible.
+CREATE FUNCTION public.paquet_activation(p_chantier uuid, p_acteur uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_manques text[] := public.manques_activation(p_chantier, p_acteur);
+BEGIN
+  IF cardinality(v_manques) > 0 THEN
+    RAISE EXCEPTION 'activation impossible : %', array_to_string(v_manques, ', ') USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN (SELECT jsonb_build_object(
+    'chantier', jsonb_build_object('id', c.id, 'titre', c.titre, 'type', c.type, 'niveau_affichage', c.niveau_affichage,
+                                   'partie_publique', c.partie_publique, 'referent_vacant', c.referent_vacant),
+    'cadre', (SELECT to_jsonb(k) - 'chantier_id' FROM public.chantier_cadres k WHERE k.chantier_id = c.id ORDER BY k.version DESC LIMIT 1),
+    'membres', (SELECT COALESCE(jsonb_agg(jsonb_build_object('personne', m.personne_id, 'role', m.role, 'intention', m.intention,
+                                                             'cadre_version', m.cadre_version, 'cadre_accepte_le', m.cadre_accepte_le,
+                                                             'informe_le', m.informe_le)), '[]'::jsonb)
+                FROM public.chantier_membres m WHERE m.chantier_id = c.id),
+    'actions', (SELECT COALESCE(jsonb_agg(jsonb_build_object('titre', a.titre, 'echeance', a.echeance, 'porteur', a.porteur_id)), '[]'::jsonb)
+                FROM public.chantier_actions a WHERE a.chantier_id = c.id AND NOT a.fait))
+    FROM public.chantiers c WHERE c.id = p_chantier);
+END;
+$$;
+
+-- Tableau de coordination : demandes en attente, membres qui n'ont pas accepté la dernière version du cadre.
+CREATE FUNCTION public.tableau_rejoindre(p_acteur uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM public.exiger_coordination(p_acteur);
+  RETURN jsonb_build_object(
+    'demandes', (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id, 'chantier', c.id, 'titre', c.titre, 'nom', p.nom,
+                                                              'intention', d.intention, 'le', d.accepte_le) ORDER BY d.accepte_le), '[]'::jsonb)
+                 FROM public.chantier_demandes d JOIN public.chantiers c ON c.id = d.chantier_id
+                 JOIN public.personnes p ON p.id = d.personne_id WHERE d.statut = 'en_attente'),
+    'cadre_non_accepte', (SELECT COALESCE(jsonb_agg(jsonb_build_object('chantier', c.id, 'titre', c.titre, 'nom', p.nom,
+                                                                       'version_acceptee', m.cadre_version, 'version_actuelle', k.v)
+                                                    ORDER BY c.titre, p.nom), '[]'::jsonb)
+                          FROM public.chantier_membres m JOIN public.chantiers c ON c.id = m.chantier_id
+                          JOIN public.personnes p ON p.id = m.personne_id
+                          JOIN (SELECT chantier_id, max(version) v FROM public.chantier_cadres GROUP BY chantier_id) k ON k.chantier_id = c.id
+                          WHERE c.ctg_quest_id IS NULL AND m.cadre_version IS DISTINCT FROM k.v));
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Journal des décisions de transition (le pont, lancement une seule fois)
 -- ---------------------------------------------------------------------------
 CREATE FUNCTION public.noter_transition(p_lot text, p_action text, p_a_blanc boolean, p_sources jsonb, p_chantier uuid,
@@ -667,8 +942,9 @@ $$;
 -- Droits : aucune table en direct ; fonctions de lecture et d'action ouvertes aux personnes connectées et au serveur
 -- (chacune vérifie le rang) ; dépôt des signaux du Pilote : serveur seul.
 REVOKE ALL ON public.chantiers, public.chantier_alias, public.chantier_membres, public.signaux, public.chantier_mises_a_jour,
-  public.chantier_actions, public.file_publication, public.journal_transition, public.reglages_chantiers FROM anon, authenticated;
-REVOKE ALL ON FUNCTION public.rang_chantier(uuid, uuid), public.rang_appelant(uuid, uuid), public.exiger_rang_chantier(uuid, uuid, int),
+  public.chantier_actions, public.file_publication, public.journal_transition, public.reglages_chantiers, public.chantier_cadres, public.chantier_demandes
+  FROM anon, authenticated;
+REVOKE ALL ON FUNCTION public.trancher_demande(uuid, boolean, uuid), public.rang_chantier(uuid, uuid), public.rang_appelant(uuid, uuid), public.exiger_rang_chantier(uuid, uuid, int),
   public.deposer_signal(text, text, text, text, uuid, numeric, jsonb, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.deposer_signal(text, text, text, text, uuid, numeric, jsonb, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION
@@ -676,9 +952,13 @@ GRANT EXECUTE ON FUNCTION
   public.nourrir_pilote(uuid, text, text, uuid), public.traiter_signal(uuid, uuid, uuid),
   public.creer_chantier(text, text, uuid, text, text, text, uuid), public.chantier_depuis_quete(uuid, text, uuid),
   public.qualifier_chantier(uuid, text, text, text, text, uuid), public.designer_chantier(uuid, uuid, text, uuid),
-  public.fusionner_chantiers(uuid, uuid, uuid), public.proposer_publication(uuid, text, text, text, text, text, uuid, text, uuid),
+  public.fusionner_chantiers(uuid, uuid, uuid), public.proposer_publication(uuid, text, text, text, text, text, uuid, text, jsonb, uuid),
   public.decider_publication(uuid, boolean, text, text, uuid), public.noter_publication_ecrite(uuid, uuid),
   public.peut_activer_quete(uuid, uuid), public.enregistrer_quete_chantier(uuid, uuid, uuid),
   public.ecrire_action(uuid, text, date, uuid, boolean, uuid, uuid),
-  public.noter_transition(text, text, boolean, jsonb, uuid, jsonb, jsonb, jsonb, uuid), public.journal_lot(text, uuid)
+  public.noter_transition(text, text, boolean, jsonb, uuid, jsonb, jsonb, jsonb, uuid), public.journal_lot(text, uuid),
+  public.manques_activation(uuid, uuid), public.publier_cadre(uuid, text, jsonb, jsonb, uuid),
+  public.rejoindre_chantier(uuid, int, boolean, text, uuid), public.decider_demande(uuid, boolean, uuid),
+  public.accepter_cadre(uuid, int, text, uuid), public.modifier_intention(uuid, text, uuid),
+  public.regler_adhesion_chantier(uuid, text, uuid), public.paquet_activation(uuid, uuid), public.tableau_rejoindre(uuid)
   TO authenticated, service_role;
