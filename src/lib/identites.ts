@@ -1,0 +1,144 @@
+/**
+ * Chantiers, étape 1 du pont : rapprochement des identités (handbook du 8/12).
+ *
+ * Le site cherche, pour chaque code de personne du Pilote, les comptes ChangeTheGame qui lui ressemblent (membres de la
+ * guilde Trois-Tiers lus chez CTG avec le jeton d'un·e admin, personnes déjà connues de la base) ; et pour chaque lieu ou
+ * organisation cité, les fiches qui lui ressemblent (lieux de Space2, guildes et organisations de CTG). Il ne fait que
+ * proposer, avec un score : la coordination valide. Rien n'est écrit dans ChangeTheGame.
+ */
+import { env, guildeCtg } from "./ctg";
+import { urlRestCtg } from "./prix-ctg";
+
+export interface Candidat { id: string; nom: string; score: number; raison: string }
+export interface CandidatEntite extends Candidat { cible: "ctg_guild" | "ctg_company" | "space2_lieu" }
+export interface Compte { id: string; nom: string }
+export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Minuscules, sans accents ni ponctuation, espaces réduits. */
+export function normaliser(s: string | null | undefined): string {
+  return (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+const mots = (s: string) => normaliser(s).split(" ").filter(Boolean);
+
+/** Initiales d'un nom (« Pierre-Alexandre Klein » → « pak »). */
+export function initiales(nom: string): string {
+  return mots(nom).map((m) => m[0]).join("");
+}
+
+/**
+ * Ressemblance entre un code de personne du Pilote (code court et libellé, ex. « pa » / « P-A ») et le nom d'un compte.
+ * Score de 0 à 1, avec la raison principale.
+ */
+export function scorePersonne(code: string, libelle: string | null, nom: string): { score: number; raison: string } {
+  const n = mots(nom);
+  if (!n.length) return { score: 0, raison: "" };
+  const lib = mots(libelle ?? "");
+  const c = normaliser(code).replace(/ /g, "");
+  const nomJoint = n.join(" ");
+  if (lib.length && lib.join(" ") === nomJoint) return { score: 1, raison: "même nom" };
+  let meilleur = { score: 0, raison: "" };
+  const garder = (score: number, raison: string) => { if (score > meilleur.score) meilleur = { score, raison }; };
+  if (lib.length) {
+    const communs = lib.filter((m) => n.includes(m));
+    if (communs.length === lib.length && lib.length >= 2) garder(0.9, "nom complet retrouvé");
+    else if (communs.length) {
+      // Le libellé est souvent le seul prénom (« Yann ») : prénom identique au premier mot du compte.
+      garder(lib[0] === n[0] ? 0.7 : 0.45 + 0.1 * Math.min(communs.length, 2), lib[0] === n[0] ? "même prénom" : "mot en commun");
+    } else if (lib.length === 1 && n[0].startsWith(lib[0]) && lib[0].length >= 3) {
+      garder(0.55, "début du prénom");
+    }
+    const initLib = lib.join("");   // « P-A » → « pa »
+    if (initLib.length >= 2 && initLib.length <= 4 && initiales(nom).startsWith(initLib)) garder(0.6, "initiales");
+  }
+  if (c.length >= 2 && c.length <= 4) {
+    const ini = initiales(nom);
+    if (ini === c) garder(0.65, "initiales du code");
+    else if (ini.startsWith(c)) garder(0.5, "initiales du code");
+  }
+  if (c.length >= 3 && n[0] === c) garder(0.7, "code = prénom");
+  return meilleur;
+}
+
+/** Ressemblance entre deux noms de lieu ou d'organisation (mots significatifs en commun). */
+const VIDES = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "et", "a", "au", "aux", "en", "asbl", "srl", "sprl", "scrl", "sc", "the", "of"]);
+export function scoreEntite(nom: string, autre: string): { score: number; raison: string } {
+  const a = normaliser(nom); const b = normaliser(autre);
+  if (!a || !b) return { score: 0, raison: "" };
+  if (a === b) return { score: 1, raison: "même nom" };
+  const ma = mots(nom).filter((m) => !VIDES.has(m)); const mb = mots(autre).filter((m) => !VIDES.has(m));
+  if (!ma.length || !mb.length) return { score: 0, raison: "" };
+  const communs = ma.filter((m) => mb.includes(m));
+  if (!communs.length) return { score: 0, raison: "" };
+  const jaccard = communs.length / new Set([...ma, ...mb]).size;
+  const contenu = communs.length === Math.min(ma.length, mb.length);
+  const score = Math.min(0.95, contenu ? 0.6 + 0.35 * jaccard : 0.25 + 0.5 * jaccard);
+  return { score: Math.round(score * 100) / 100, raison: contenu ? "nom contenu dans l'autre" : `${communs.length} mot(s) en commun` };
+}
+
+/** Les meilleurs candidats (score ≥ seuil), du plus probable au moins probable. */
+export function meilleurs<T extends Candidat>(liste: T[], n = 3, seuil = 0.3): T[] {
+  return liste.filter((c) => c.score >= seuil).sort((x, y) => y.score - x.score || x.nom.localeCompare(y.nom)).slice(0, n);
+}
+
+export function candidatsPersonne(code: string, libelle: string | null, comptes: Compte[]): Candidat[] {
+  const vus = new Map<string, Candidat>();
+  for (const c of comptes) {
+    if (!UUID.test(c.id) || !c.nom) continue;
+    const { score, raison } = scorePersonne(code, libelle, c.nom);
+    const deja = vus.get(c.id);
+    if (!deja || deja.score < score) vus.set(c.id, { id: c.id, nom: c.nom, score, raison });
+  }
+  return meilleurs([...vus.values()]);
+}
+
+export function candidatsEntite(libelle: string, fiches: Fiche[]): CandidatEntite[] {
+  return meilleurs(fiches.map((f) => ({ cible: f.cible, id: f.id, nom: f.nom, ...scoreEntite(libelle, f.nom) })), 4, 0.35);
+}
+
+/** Un candidat est « sûr » s'il dépasse 0,85 et devance le suivant d'au moins 0,15 (affichage seulement). */
+export const candidatSur = (c: Pick<Candidat, "score">[]) => c.length > 0 && c[0].score >= 0.85 && (c.length === 1 || c[0].score - c[1].score >= 0.15);
+
+/** Membres de la guilde Trois-Tiers et leur nom public, lus chez CTG avec le jeton d'un·e admin de la guilde. */
+export async function membresGuilde(jeton: string, f: typeof fetch = fetch): Promise<Compte[]> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE"); const guilde = guildeCtg();
+  if (!rest || !cle || !UUID.test(guilde)) throw new Error("ChangeTheGame non configuré (CTG_ISSUER, CTG_CLE_PUBLIQUE, CTG_GUILD_ID)");
+  const h = { apikey: cle, authorization: `Bearer ${jeton}` };
+  const r = await f(`${rest}/guild_members?guild_id=eq.${guilde}&select=user_id`, { headers: h, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`membres de la guilde ${r.status}`);
+  const ids = [...new Set(((await r.json()) as { user_id?: string }[]).map((m) => m.user_id).filter((x): x is string => !!x && UUID.test(x)))];
+  const comptes: Compte[] = [];
+  for (let i = 0; i < ids.length; i += 80) {
+    const lot = ids.slice(i, i + 80);
+    const p = await f(`${rest}/profiles_public?user_id=in.(${lot.join(",")})&select=user_id,name`, { headers: h, signal: AbortSignal.timeout(10000) });
+    if (!p.ok) throw new Error(`profils ${p.status}`);
+    for (const x of (await p.json()) as { user_id?: string; name?: string }[]) {
+      if (x.user_id && x.name?.trim()) comptes.push({ id: x.user_id, nom: x.name.trim() });
+    }
+  }
+  return comptes;
+}
+
+/** Guildes et organisations de CTG dont le nom contient un mot significatif du libellé (au plus 8 de chaque). */
+export async function fichesCtgProches(libelle: string, jeton: string, f: typeof fetch = fetch): Promise<Fiche[]> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle) return [];
+  const mot = mots(libelle).filter((m) => !VIDES.has(m) && m.length >= 3).sort((a, b) => b.length - a.length)[0];
+  if (!mot) return [];
+  const h = { apikey: cle, authorization: `Bearer ${jeton}` };
+  const motif = encodeURIComponent(`*${mot}*`);
+  const lire = async (table: string, filtre: string, cible: Fiche["cible"]) => {
+    const r = await f(`${rest}/${table}?name=ilike.${motif}${filtre}&select=id,name&limit=8`, { headers: h, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return [];
+    return ((await r.json()) as { id?: string; name?: string }[])
+      .filter((x) => x.id && x.name).map((x) => ({ cible, id: String(x.id), nom: String(x.name) }));
+  };
+  const [g, c] = await Promise.all([lire("guilds", "&is_deleted=eq.false", "ctg_guild"), lire("companies", "&is_deleted=eq.false", "ctg_company")]);
+  return [...g, ...c];
+}
+
+export const LIBELLE_CIBLE: Record<CandidatEntite["cible"], string> = {
+  ctg_guild: "Guilde ChangeTheGame", ctg_company: "Organisation ChangeTheGame", space2_lieu: "Lieu Space2",
+};

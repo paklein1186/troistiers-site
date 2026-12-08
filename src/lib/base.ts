@@ -683,3 +683,39 @@ export const communicationsVisibles = (acteur: string | null, limite = 20, ligne
 export const opportunitesVisibles = (acteur: string | null) =>
   rpc<{ acces: boolean; ouvertes: number; liste: Opportunite[] }>("opportunites_visibles", { p_acteur: acteur });
 export const fichesCapitalisation = () => rpc<FicheCapitalisation[]>("fiches_capitalisation", {});
+
+/** Chantiers, étape 1 du pont : rapprochement des identités (coordination). */
+export interface IdentitePersonne {
+  source: string; alias: string; libelle: string | null; statut: "a_valider" | "valide" | "sans_compte";
+  personne_id: string | null; ctg_user_id: string | null; ctg_nom: string | null;
+  candidats: { id: string; nom: string; score: number; raison?: string }[]; motif: string | null; taches: number;
+}
+export interface IdentiteEntite {
+  cle: string; libelle: string; type_entite: "lieu" | "organisation"; statut: "a_valider" | "valide" | "sans_fiche";
+  occurrences: { projet: string; titre: string; role: string }[];
+  cible: "ctg_guild" | "ctg_company" | "space2_lieu" | null; cible_id: string | null; cible_nom: string | null;
+  candidats: { cible: "ctg_guild" | "ctg_company" | "space2_lieu"; id: string; nom: string; score: number; raison?: string }[];
+  motif: string | null; propose_le: string | null;
+}
+export interface IdentitesARapprocher {
+  personnes: IdentitePersonne[]; entites: IdentiteEntite[]; connues: { id: string; nom: string }[];
+}
+export const identitesARapprocher = (acteur: string) => rpc<IdentitesARapprocher>("identites_a_rapprocher", { p_acteur: acteur });
+export const proposerIdentites = (acteur: string,
+  personnes: { source: string; alias: string; candidats: unknown[] }[], entites: { cle: string; candidats: unknown[] }[]) =>
+  rpc<{ personnes: number; entites: number }>("proposer_identites", { p_personnes: personnes, p_entites: entites, p_acteur: acteur });
+export const trancherIdentitePersonne = (acteur: string, source: string, alias: string,
+  choix: { ctg_user_id: string; ctg_nom: string | null } | { sans_compte: boolean; motif?: string | null }) =>
+  rpc<string>("trancher_identite_personne", {
+    p_source: source, p_alias: alias,
+    p_ctg_user_id: "ctg_user_id" in choix ? choix.ctg_user_id : null, p_ctg_nom: "ctg_user_id" in choix ? choix.ctg_nom : null,
+    p_sans_compte: "sans_compte" in choix ? choix.sans_compte : false, p_motif: "motif" in choix ? choix.motif ?? null : null,
+    p_acteur: acteur,
+  });
+export const trancherIdentiteEntite = (acteur: string, cle: string,
+  choix: { cible: "ctg_guild" | "ctg_company" | "space2_lieu"; id: string; nom: string | null } | { sans_fiche: boolean; motif?: string | null }) =>
+  rpc<string>("trancher_identite_entite", {
+    p_cle: cle, p_cible: "cible" in choix ? choix.cible : null, p_cible_id: "cible" in choix ? choix.id : null,
+    p_cible_nom: "cible" in choix ? choix.nom : null, p_sans_fiche: "sans_fiche" in choix ? choix.sans_fiche : false,
+    p_motif: "motif" in choix ? choix.motif ?? null : null, p_acteur: acteur,
+  });

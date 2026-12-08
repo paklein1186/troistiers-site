@@ -76,6 +76,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
         { href: "/membre/quetes/salle-attente", libelle: "Salle d'attente" },
         { href: "/membre/revue", libelle: "Revue" },
         { href: "/membre/quetes/liaison", libelle: "Quêtes à classer" },
+        { href: "/membre/coordination/identites", libelle: "Identités" },
         { href: "/membre/quetes/a-publier", libelle: "À publier" },
         { href: "/membre/projets/brouillons", libelle: "Brouillons" },
         { href: "/membre/pilotes/pilote-33", libelle: "Pilote 3/3" },
