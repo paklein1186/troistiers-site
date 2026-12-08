@@ -826,12 +826,13 @@ export interface ActivationQuete {
   referent: { id: string; nom: string | null } | null; referent_vacant: boolean;
   face: { titre: string | null; resume: string | null; resume_valide: boolean; nature: string | null; statut: string; etiquettes: string[]; lien_retour: string | null };
   visibilite: VisibiliteActivation; sensibilite: string; classe: string | null;
-  cadre: { version: number; intention: string; modalites: import("./cadre").Modalites; publie_le: string } | null;
+  cadre: { version: number; intention: string; modalites: import("./cadre").Modalites; publie_le: string; pressenties?: string[] } | null;
+  mode_entree?: "ouvert" | "sous_validation" | "ferme" | "validation" | null; cadre_verse_le?: string | null; liens_verses_le?: string | null;
   reperes: ReperesDuProjet | null;
   organisations: { cible: CibleEntite | null; id: string | null; nom: string; role: string | null }[];
   besoins: { id: string; titre: string; description: string | null; categorie: string; public: boolean }[];
   personnes: { id: string; nom: string | null; role: "referent" | "partie_prenante"; droit: "edition" | "lecture"; intention: string | null;
-    cadre_version: number | null; informe_le: string | null; niveau: NiveauQuete }[];
+    cadre_version: number | null; cadre_accepte_le?: string | null; informe_le: string | null; niveau: NiveauQuete }[];
 }
 export const activationQuete = (acteur: string, projet: string) =>
   rpc<ActivationQuete | null>("activation_quete", { p_projet: projet, p_acteur: acteur });
@@ -843,6 +844,8 @@ export const vetoQuete = (acteur: string, projet: string, decision: "suspendre" 
 export interface QueteActivee { projet: string; titre: string; quete: string; active_le: string; active_comme: "coordination" | "referent" | null;
   active_par: string | null; veto: "suspendue" | "archivee" | null; veto_le: string | null }
 export const quetesActivees = (acteur: string) => rpc<QueteActivee[]>("quetes_activees", { p_acteur: acteur });
+/** Ce qui a été versé dans la quête après coup (« cadre » ou « liens ») : jamais renvoyé ensuite. */
+export const noterVersementCtg = (projet: string, quoi: "cadre" | "liens") => rpc<null>("noter_versement_ctg", { p_projet: projet, p_quoi: quoi });
 export const coordinationAPrevenir = () => rpc<string[]>("coordination_a_prevenir", {});
 /** File « À valider » (8/12, 1B / 2A / 3A) : nouveautés du Pilote sur un projet, validées par le référent ou la coordination. */
 export type TypeEvolution = "synthese" | "besoin" | "personne" | "entite" | "tache";

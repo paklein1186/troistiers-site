@@ -7,7 +7,9 @@
 // Ce que CTG ne reçoit pas encore à la création (territoires, lieux, organisations, contrat) est donné à recopier.
 import Base from "../../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../../lib/acteur";
-import { activationQuete, adresseQueteCtg, baseConfiguree, CATEGORIES_BESOIN, coordinationAPrevenir, enregistrerActivationQuete, TYPES_PROJET, vetoQuete, type ActivationQuete } from "../../../../lib/base";
+import { activationQuete, adresseQueteCtg, baseConfiguree, CATEGORIES_BESOIN, coordinationAPrevenir, enregistrerActivationQuete, noterVersementCtg, TYPES_PROJET, vetoQuete, type ActivationQuete } from "../../../../lib/base";
+import { bilanVersement, cadrePourCtg, liensPourCtg, verserCadre, verserLiens, type LiensCtg } from "../../../../lib/publication-ctg";
+import { chargerLieux, idLieu, space2Configure } from "../../../../lib/space2";
 import { activationOuverte, cleVisibilite, creerQueteActivation, ErreurPublication, inscrirePersonnes, prevenirCoordination, reprendreQueteActivee,
   retirerQueteActivee, verserBesoins, visibiliteDeCle, visibilitesPermises, type FaceActivation } from "../../../../lib/publication-ctg";
 import { origineSite } from "../../../../lib/rejoindre";
@@ -40,6 +42,24 @@ let a: ActivationQuete | null = null;
 let message = "";
 let bilan: string[] = [];
 const charger = () => activationQuete(acteur, id);
+// Guilde CTG des lieux Space2 reliés (le « triangle ») : seulement si le projet en a.
+let guildes: Map<string, string> | null = null;
+async function guildesDesLieux(x: ActivationQuete) {
+  if (guildes) return guildes;
+  guildes = new Map();
+  if ((x.reperes?.lieux ?? []).some((l) => l.cible === "space2_lieu") && space2Configure()) {
+    try {
+      const { lieux, exemple } = await chargerLieux();
+      if (!exemple) for (const l of lieux) if (l.ctg_entity_id) guildes.set(idLieu(l), l.ctg_entity_id);
+    } catch (e) { console.error("Activation, lieux Space2 :", e); }
+  }
+  return guildes;
+}
+const liensDu = async (x: ActivationQuete): Promise<LiensCtg> => {
+  const g = await guildesDesLieux(x);
+  return liensPourCtg(x.reperes, x.organisations, (l) => g.get(l) ?? null);
+};
+const cadreDu = (x: ActivationQuete) => (x.cadre ? cadrePourCtg(x.cadre as never, x.mode_entree) : null);
 const FAITS: Record<string, string> = { suspendre: "Quête suspendue : elle est redevenue un brouillon privé sur ChangeTheGame.",
   reprendre: "Quête remise en ligne.", archiver: "Quête archivée : retirée de ChangeTheGame." };
 const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""] ?? "";
@@ -50,10 +70,28 @@ if (Astro.request.method === "POST") {
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const f = await Astro.request.formData();
   const veto = String(f.get("veto") ?? "");
+  let recharger = false;
   try {
     a = await charger();
     if (!a) throw new ErreurPublication(404, "projet introuvable");
-    if (veto === "suspendre" || veto === "reprendre" || veto === "archiver") {
+    if (f.get("action") === "verser") {
+      // Quête activée avant le 9/12 : verser une fois le cadre (contrat en brouillon) et les liens.
+      if (!a.quete || !a.active_le) throw new ErreurPublication(409, "Ce projet n'a pas de quête activée depuis le site.");
+      if (a.veto) throw new ErreurPublication(409, "Quête sous veto de la coordination : rien n'est versé.");
+      const cadre = cadreDu(a);
+      if (cadre && !a.cadre_verse_le) {
+        const r = await verserCadre(id, a.quete, cadre);
+        await noterVersementCtg(id, "cadre");
+        bilan.push(...bilanVersement(r));
+      }
+      if (!a.liens_verses_le) {
+        const liens = await liensDu(a);
+        if (liens.territoires.length || liens.entites.length) bilan.push(...bilanVersement(await verserLiens(id, a.quete, liens)));
+        await noterVersementCtg(id, "liens");
+      }
+      if (!bilan.length) bilan.push("Rien à verser.");
+      recharger = true;
+    } else if (veto === "suspendre" || veto === "reprendre" || veto === "archiver") {
       // Veto de la coordination : d'abord ChangeTheGame, puis la base (qui vérifie aussi le droit).
       if (a.par !== "coordination") throw new ErreurPublication(403, "Réservé à la coordination.");
       if (!a.quete || !a.active_le) throw new ErreurPublication(409, "Ce projet n'a pas de quête activée depuis le site.");
@@ -67,7 +105,7 @@ if (Astro.request.method === "POST") {
       }
       await vetoQuete(acteur, id, veto, String(f.get("motif") ?? "").slice(0, 500) || null);
       return Astro.redirect(`${ici}?fait=${veto}`, 303);
-    }
+    } else {
     if (a.quete) throw new ErreurPublication(409, "Ce projet a déjà une quête.");
     if (a.manques.length) throw new ErreurPublication(422, `Pas encore prêt : ${a.manques.join(" ; ")}.`);
     const jetons = await jetonsValides(lireJetons(Astro.cookies));
@@ -82,11 +120,16 @@ if (Astro.request.method === "POST") {
       titre, resume: String(f.get("resume") ?? "").trim().slice(0, 3000), nature: nature as FaceActivation["nature"], statut: "OPEN",
       etiquettes: String(f.get("etiquettes") ?? "").split(",").map((e) => e.trim()).filter(Boolean).slice(0, 20), lien_retour: a.face.lien_retour,
     };
-    const { quete } = await creerQueteActivation(jetons.acces, id, face, vis, a.classe, fetch, a.par === "referent");
+    const cadre = cadreDu(a);
+    const liens = await liensDu(a);
+    const { quete, retour } = await creerQueteActivation(jetons.acces, id, face, vis, a.classe, fetch, a.par === "referent", { cadre, liens });
     const besoins = a.besoins.filter((b) => f.getAll("besoin").includes(b.id));
     const personnes = a.personnes.filter((p) => f.getAll("personne").includes(p.id));
     // La quête existe : on l'enregistre tout de suite, puis besoins et personnes (une erreur n'annule pas la quête).
     await enregistrerActivationQuete(acteur, id, quete, [], []);
+    bilan.push(...bilanVersement(retour));
+    if (cadre && retour.cadre) await noterVersementCtg(id, "cadre").catch((e) => console.error("Activation, cadre :", e));
+    await noterVersementCtg(id, "liens").catch((e) => console.error("Activation, liens :", e));
     const versesIds: string[] = [];
     try {
       const r = await verserBesoins(id, quete, besoins, acteur);
@@ -95,7 +138,9 @@ if (Astro.request.method === "POST") {
     } catch (e) { console.error("Activation, besoins :", e); bilan.push("Les besoins n'ont pas pu être versés : ajoutez-les sur la quête."); }
     const inscrits: string[] = [];
     try {
-      const r = await inscrirePersonnes(id, quete, personnes);
+      // Intention (tagline) et version du cadre acceptée de chacun·e.
+      const r = await inscrirePersonnes(id, quete, personnes.map((p) => ({ id: p.id, niveau: p.niveau, intention: p.intention,
+        cadre_version: p.cadre_version, accepte_le: p.cadre_accepte_le ?? null })));
       for (const x of r) {
         const p = personnes.find((y) => y.id === x.profil_id);
         if (x.etat === "inscrit" || x.etat === "deja_inscrit") inscrits.push(x.profil_id);
@@ -111,12 +156,14 @@ if (Astro.request.method === "POST") {
       } catch (e) { console.error("Activation, coordination :", e); bilan.push("La coordination n'a pas pu être prévenue : dites-le lui."); }
     }
     a = await charger();
+    }
   } catch (e) {
     message = e instanceof ErreurPublication
       ? (e.statut === 403 ? "ChangeTheGame ne vous reconnaît pas comme admin de la guilde Trois-Tiers." : e.statut === 503 && !activationOuverte() ? e.message
         : e.statut === 503 ? "La création depuis le site n'est pas encore ouverte côté ChangeTheGame (clé du site à poser)." : e.message)
       : messageBase(e);
   }
+  if (recharger) a = await charger().catch(() => a);
 }
 if (!a && !message) {
   try { a = await charger(); } catch (e) { message = messageBase(e, "L'activation n'a pas pu être chargée."); }
@@ -129,6 +176,15 @@ const resumeDefaut = a ? (a.face.resume ?? a.cadre?.intention ?? "") : "";
 const contrat = a?.cadre ? cadreEnTexte(a.cadre.version, a.cadre.intention, a.cadre.modalites) : "";
 const lieux = (a?.reperes?.lieux ?? []).filter((l) => l.nom);
 const territoires = (a?.reperes?.territoires ?? []).filter((t) => t.nom);
+// Ce qui part avec la quête (fiche ChangeTheGame connue) et ce qui reste à recopier (sans fiche).
+const g = a ? await guildesDesLieux(a) : new Map<string, string>();
+const aFiche = (l: { cible: string | null; id: string | null }) => l.cible === "ctg_guild" || l.cible === "ctg_company" || l.cible === "ctg_territoire"
+  || (l.cible === "space2_lieu" && !!l.id && g.has(l.id));
+const territoiresSans = (a?.reperes?.territoires ?? []).filter((t) => t.nom && !t.id).map((t) => t.nom!);
+const lieuxSans = lieux.filter((l) => !aFiche(l)).map((l) => l.nom!);
+const orgsSans = (a?.organisations ?? []).filter((o) => !aFiche(o)).map((o) => o.nom);
+const liensAffiches = a ? liensPourCtg(a.reperes, a.organisations, (l) => g.get(l) ?? null) : { territoires: [], entites: [] };
+const resteAVerser = !!a?.quete && !!a.active_le && !a.veto && ((!!a.cadre && !a.cadre_verse_le) || !a.liens_verses_le);
 ---
 <Base titre="Activer la quête">
   <p class="surtitre"><a href={fiche}>{a?.titre_projet ?? "Projet"}</a></p>
@@ -162,14 +218,25 @@ const territoires = (a?.reperes?.territoires ?? []).filter((t) => t.nom);
         </form>
       )}
       {bilan.length > 0 && <ul>{bilan.map((b) => <li>{b}</li>)}</ul>}
-      <p>À compléter sur la quête, à la main pour l'instant :</p>
-      <ul>
-        {territoires.length > 0 && <li>Territoires : {territoires.map((t) => t.nom).join(", ")}</li>}
-        {lieux.length > 0 && <li>Lieux concernés : {lieux.map((l) => l.nom).join(", ")}</li>}
-        {a.organisations.length > 0 && <li>Organisations : {a.organisations.map((o) => o.nom).join(", ")}</li>}
-        {contrat && <li>Le cadre, comme contrat en brouillon (texte ci-dessous)</li>}
-      </ul>
-      {contrat && <details><summary>Texte du cadre</summary><pre class="contrat">{contrat}</pre></details>}
+      {resteAVerser && (
+        <form method="post" class="formulaire">
+          <p>Cette quête a été activée avant que ChangeTheGame reçoive {a.cadre && !a.cadre_verse_le ? "le cadre" : ""}{a.cadre && !a.cadre_verse_le && !a.liens_verses_le ? " et " : ""}{!a.liens_verses_le ? "les territoires, lieux et organisations" : ""}.
+            On peut les verser maintenant, une fois{a.cadre && !a.cadre_verse_le ? " (le cadre devient un contrat en brouillon, au nom de la personne qui a créé la quête)" : ""}.</p>
+          <button type="submit" name="action" value="verser">Verser dans la quête</button>
+        </form>
+      )}
+      {(territoiresSans.length > 0 || lieuxSans.length > 0 || orgsSans.length > 0) && (
+        <>
+          <p>Sans fiche sur ChangeTheGame, à ajouter à la main si utile :</p>
+          <ul>
+            {territoiresSans.length > 0 && <li>Territoires : {territoiresSans.join(", ")}</li>}
+            {lieuxSans.length > 0 && <li>Lieux : {lieuxSans.join(", ")}</li>}
+            {orgsSans.length > 0 && <li>Organisations : {orgsSans.join(", ")}</li>}
+          </ul>
+        </>
+      )}
+      <p class="doux">Le contrat en brouillon se relit et s'envoie à la signature sur la quête, dans ChangeTheGame. Un lieu ou une organisation
+        reliés attendent l'accord de leurs responsables, sauf si vous en êtes responsable.</p>
       <p><a class="bouton creux" href={fiche}>Retour à la fiche</a></p>
     </section>
   ) : a && (
@@ -233,14 +300,16 @@ const territoires = (a?.reperes?.territoires ?? []).filter((t) => t.nom);
         </section>
 
         <section class="panneau bloc">
-          <h2>À ajouter à la main sur la quête, ensuite</h2>
-          <p class="doux">ChangeTheGame ne les reçoit pas encore à la création.</p>
+          <h2>Envoyé avec la quête</h2>
           <ul>
-            <li>Territoires : {territoires.length ? territoires.map((t) => t.nom).join(", ") : <span class="doux">aucun relié</span>}</li>
-            <li>Lieux concernés : {lieux.length ? lieux.map((l) => l.nom).join(", ") : <span class="doux">aucun relié</span>}</li>
-            <li>Organisations : {a.organisations.length ? a.organisations.map((o) => o.nom).join(", ") : <span class="doux">aucune reliée</span>}</li>
-            <li>Contrat : {contrat ? "le cadre, en brouillon (texte ci-dessous)" : <span class="doux">pas de cadre publié</span>}</li>
+            <li>Cadre : {contrat ? <>v{a.cadre!.version}, versé une fois ; ChangeTheGame en fait un <strong>contrat en brouillon</strong>, à votre nom, à relire puis envoyer à la signature</> : <span class="doux">pas de cadre publié</span>}</li>
+            <li>Territoires : {territoires.length ? `${liensAffiches.territoires.length} sur ${territoires.length} (ceux qui ont une fiche ChangeTheGame)` : <span class="doux">aucun relié</span>}</li>
+            <li>Lieux et organisations : {lieux.length + a.organisations.length ? `${liensAffiches.entites.length} lien(s) ; chaque lieu ou organisation donne son accord sur ChangeTheGame (d'office si vous en êtes responsable)` : <span class="doux">aucun relié</span>}</li>
+            <li>Intention et version du cadre acceptée de chaque partie prenante inscrite (son intention devient sa phrase sous son nom ; elle la modifie ensuite sur ChangeTheGame)</li>
           </ul>
+          {(territoiresSans.length > 0 || lieuxSans.length > 0 || orgsSans.length > 0) && (
+            <p class="doux">Sans fiche sur ChangeTheGame, restent sur le site : {[...territoiresSans, ...lieuxSans, ...orgsSans].join(", ")}.</p>
+          )}
           {contrat && <details><summary>Texte du cadre</summary><pre class="contrat">{contrat}</pre></details>}
         </section>
 

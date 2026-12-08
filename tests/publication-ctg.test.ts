@@ -514,3 +514,61 @@ describe("activation par le référent et veto de la coordination (option B du 8
     expect(appels).toHaveLength(1);
   });
 });
+
+describe("activation complète : cadre, intentions, territoires et entités (changethegame#99)", () => {
+  const faceA = { titre: "SDC", resume: "Aider les communes.", nature: "PROJECT", statut: "OPEN", etiquettes: [], lien_retour: "https://troistiers.space/projets/p1" } as any;
+  const T = "11111111-1111-4111-8111-111111111111", G = "22222222-2222-4222-8222-222222222222", C = "33333333-3333-4333-8333-333333333333", L = "44444444-4444-4444-8444-444444444444";
+  beforeEach(() => { oublierProtection(); process.env.CTG_SITE_SYNC_KEY = "k".repeat(40); delete process.env.BAC_A_SABLE; });
+
+  it("cadre : seules les rubriques connues, mode d'entrée, pressenties", () => {
+    const c = m.cadrePourCtg({ version: 2, intention: "x".repeat(400), publie_le: "2026-12-08T18:00:00Z", pressenties: ["Anne", " ", "Bruno"],
+      modalites: { reunions: "regulieres", attentes: " Du temps ", inconnue: "non", type_groupe: "ferme", duree: "" } }, "validation");
+    expect(c).toEqual({ version: 2, intention: "x".repeat(300), publie_le: "2026-12-08T18:00:00Z", personnes_pressenties: ["Anne", "Bruno"],
+      modalites: { reunions: "regulieres", attentes: "Du temps", type_groupe: "ferme", mode_entree: "sous_validation" } });
+  });
+
+  it("liens : identifiants CTG seulement, lieu Space2 par sa guilde, rôles, sans doublon", () => {
+    const l = m.liensPourCtg(
+      { territoires: [{ id: T }, { id: null }, { id: T }], lieux: [{ cible: "space2_lieu", id: "briktrie" }, { cible: "space2_lieu", id: "sans" }, { cible: "ctg_guild", id: G }] },
+      [{ cible: "ctg_company", id: C, role: "financeur" }, { cible: null, id: null, role: "partenaire" }, { cible: "ctg_guild", id: G, role: "lieu_titre" }],
+      (x) => (x === "briktrie" ? L : null));
+    expect(l.territoires).toEqual([T]);
+    expect(l.entites).toEqual([{ type: "GUILD", id: L, role: "lieu_concerne" }, { type: "GUILD", id: G, role: "lieu_concerne" }, { type: "COMPANY", id: C, role: "financeur" }]);
+  });
+
+  it("create envoie cadre, territoires et entités ; le bilan se lit", async () => {
+    const { fx, appels } = fauxCtg(true, (c) => ({ status: 200, body: c.action === "status" ? {} : { quest_id: "q1", created: true,
+      cadre: { etat: "verse", version: 1, contrat: { etat: "brouillon", id: "k1" } }, territoires: [{ id: T, etat: "ajoute" }],
+      entites: [{ type: "GUILD", id: G, role: "lieu_concerne", etat: "en_attente" }] } }));
+    const cadre = m.cadrePourCtg({ version: 1, intention: "Aider", modalites: {} }, "ouvert");
+    const r = await m.creerQueteActivation("j", "p1", faceA, { mode: "public" }, null, fx as never, false,
+      { cadre, liens: { territoires: [T], entites: [{ type: "GUILD", id: G, role: "lieu_concerne" }] } });
+    const create = appels.find((x) => x.corps.action === "create").corps;
+    expect(create.cadre).toEqual({ version: 1, intention: "Aider", modalites: { mode_entree: "ouvert" } });
+    expect(create.face).toMatchObject({ territoires: [T], entites: [{ type: "GUILD", id: G, role: "lieu_concerne" }] });
+    const b = m.bilanVersement(r.retour);
+    expect(b[0]).toMatch(/Cadre v1 versé/);
+    expect(b.join(" ")).toMatch(/brouillon/);
+    expect(b.join(" ")).toMatch(/1 en attente de leur accord/);
+  });
+
+  it("sans liens : la face n'en porte pas ; register_push porte intention et version", async () => {
+    const { fx, appels } = fauxCtg(true, (c) => ({ status: 200, body: { quest_id: "q1", personnes: [] } }));
+    await m.creerQueteActivation("j", "p1", faceA, { mode: "public" }, null, fx as never, false, { cadre: null, liens: { territoires: [], entites: [] } });
+    expect(appels[0].corps.face.territoires).toBeUndefined();
+    expect(appels[0].corps.cadre).toBeUndefined();
+    await m.inscrirePersonnes("p1", "q1", [{ id: "u1", niveau: "equipe", intention: " Je viens aider ", cadre_version: 2, accepte_le: "2026-12-08" },
+      { id: "u2", niveau: "suivi", intention: null, cadre_version: null }], fx as never);
+    expect(appels[1].corps.personnes).toEqual([{ profil_id: "u1", niveau: "equipe", intention: "Je viens aider", cadre_version: 2, accepte_le: "2026-12-08" },
+      { profil_id: "u2", niveau: "suivi" }]);
+  });
+
+  it("quête activée avant : cadre_push puis liens_push", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { cadre: { etat: "deja_verse" } } }));
+    const r = await m.verserCadre("p1", "q1", { version: 1, intention: "x", modalites: {} }, fx as never);
+    await m.verserLiens("p1", "q1", { territoires: [T], entites: [] }, fx as never);
+    expect(appels.map((x) => x.corps.action)).toEqual(["cadre_push", "liens_push"]);
+    expect(appels[1].corps).toMatchObject({ quest_id: "q1", territoires: [T], entites: [] });
+    expect(m.bilanVersement(r)[0]).toMatch(/déjà un cadre/);
+  });
+});

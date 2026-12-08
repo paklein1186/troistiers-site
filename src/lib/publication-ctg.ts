@@ -88,7 +88,7 @@ async function appeler(corps: Record<string, unknown>, jeton?: string, f: typeof
   if (r.status === 400 && d?.error === "invalid_visibility") {
     throw new ErreurPublication(400, `Visibilité refusée par ChangeTheGame : ${d.detail ?? ""}`, "invalid_visibility");
   }
-  if (!r.ok || (!["status", "news", "guild_quests", "changes", "notify"].includes(String(corps.action)) && !d?.quest_id)) {
+  if (!r.ok || (!["status", "news", "guild_quests", "changes", "notify", "cadre_push", "liens_push"].includes(String(corps.action)) && !d?.quest_id)) {
     throw new ErreurPublication(r.status, d?.detail ?? d?.error ?? `CTG ${r.status}`, d?.error);
   }
   return d ?? {};
@@ -361,17 +361,21 @@ export const visibilitesPermises = (max: VisibiliteQuete) =>
 
 /** Crée la quête dans la guilde (ou renvoie celle déjà reliée au projet : jamais de doublon). */
 export async function creerQueteActivation(jeton: string, projet: string, face: FaceActivation, visibilite: VisibiliteQuete,
-  classe: string | null, fx: typeof fetch = fetch, referent = false): Promise<{ quete: string; creee: boolean }> {
+  classe: string | null, fx: typeof fetch = fetch, referent = false, extras: { cadre?: CadreCtg | null; liens?: LiensCtg | null } = {},
+): Promise<{ quete: string; creee: boolean; retour: RetourVersement }> {
   if (!activationOuverte()) throw new ErreurPublication(503, "La création de quêtes n'est pas encore ouverte sur ce site (clé du site absente).");
   // Une quête réservée (membres ou équipe) n'est créée que si la base de CTG la protège vraiment.
   if (visibilite.mode !== "public" && !(await protectionCtg(fx))) {
     throw new ErreurPublication(422, "ChangeTheGame ne protège pas encore les quêtes réservées : rien n'a été créé.", "visibility_not_enforced");
   }
-  const r = await appeler({ action: "create", projet_id: projet, face: { ...face, audience: visibilite.mode === "public" ? "public" : "guilde" },
-    visibilite, ...(classe ? { classe } : {}),
+  const liens = extras.liens && (extras.liens.territoires.length || extras.liens.entites.length) ? extras.liens : null;
+  const r = await appeler({ action: "create", projet_id: projet,
+    face: { ...face, audience: visibilite.mode === "public" ? "public" : "guilde",
+      ...(liens ? { territoires: liens.territoires, entites: liens.entites } : {}) },
+    visibilite, ...(classe ? { classe } : {}), ...(extras.cadre ? { cadre: extras.cadre } : {}),
     // Option B du 8/12 : le site atteste que la personne est référent·e du projet (vérifié par la base avant l'appel).
     ...(referent ? { referent: true } : {}) }, jeton, fx);
-  return { quete: r.quest_id!, creee: r.created !== false };
+  return { quete: r.quest_id!, creee: r.created !== false, retour: retourVersement(r) };
 }
 
 /** Verse une fois les besoins choisis dans la quête (ensuite, ils vivent sur la quête). Renvoie les besoins créés. */
@@ -385,10 +389,15 @@ export async function verserBesoins(projet: string, quete: string,
 }
 
 /** Inscrit les parties prenantes choisies sur la quête (CTG respecte les retraits et ignore qui n'est pas dans la guilde). */
-export async function inscrirePersonnes(projet: string, quete: string, personnes: { id: string; niveau: string }[], fx: typeof fetch = fetch) {
+export interface PersonneQuete { id: string; niveau: string; intention?: string | null; cadre_version?: number | null; accepte_le?: string | null }
+export async function inscrirePersonnes(projet: string, quete: string, personnes: PersonneQuete[], fx: typeof fetch = fetch) {
   if (!personnes.length) return [];
+  // Intention (tagline, 300 caractères) et version du cadre acceptée (changethegame#99) : CTG ne remplit qu'une intention
+  // vide et ne fait que monter la version ; la personne règle ensuite les siennes sur ChangeTheGame.
   const r = await appeler({ action: "register_push", projet_id: projet, quest_id: quete,
-    personnes: personnes.map((p) => ({ profil_id: p.id, niveau: p.niveau })) }, undefined, fx);
+    personnes: personnes.map((p) => ({ profil_id: p.id, niveau: p.niveau,
+      ...(p.intention?.trim() ? { intention: p.intention.trim().slice(0, 300) } : {}),
+      ...(p.cadre_version ? { cadre_version: p.cadre_version, ...(p.accepte_le ? { accepte_le: p.accepte_le } : {}) } : {}) })) }, undefined, fx);
   return ((r as { personnes?: unknown[] }).personnes ?? []) as { profil_id: string; etat: string }[];
 }
 
@@ -531,4 +540,94 @@ export async function prevenirCoordination(coordination: string[], quete: string
     texte: "Le ou la référent·e a créé la quête de ce projet sur ChangeTheGame. Vous pouvez la suspendre ou l'archiver depuis l'écran d'activation du site.",
     lien: lienFiche, cle: `quete-activee:${quete}:${c}` })) }, undefined, fx);
   return ((r as { notifications?: { etat: string }[] }).notifications ?? []).filter((n) => n.etat === "envoyee").length;
+}
+
+/*
+ * Activation complète (changethegame#99, 9/12) : cadre (versé une fois, contrat en brouillon chez CTG), territoires,
+ * lieux et organisations (identifiants CTG seulement ; l'entité donne son accord sur CTG).
+ */
+export const RUBRIQUES_CTG = ["reunions", "reunions_note", "enveloppe", "attentes", "confidentialite_niveau", "confidentialite",
+  "type_groupe", "qui_peut_entrer", "duree", "sortie"] as const;
+export interface CadreCtg { version: number; intention: string; publie_le?: string; personnes_pressenties?: string[]; modalites: Record<string, string> }
+export type RoleEntite = "lieu_concerne" | "partenaire" | "financeur" | "commanditaire";
+export interface LiensCtg { territoires: string[]; entites: { type: "GUILD" | "COMPANY"; id: string; role: RoleEntite }[] }
+export interface RetourVersement {
+  cadre?: { etat: "verse" | "deja_verse"; version?: number; mode_entree?: string; contrat?: { etat: "brouillon" | "deja_un_contrat"; id?: string } } | null;
+  entites?: { type: string; id: string; role: string; etat: "valide" | "en_attente" | "deja_lie" | "inconnu" }[];
+  territoires?: { id: string; etat: "ajoute" | "deja_lie" | "inconnu" }[];
+}
+const retourVersement = (r: Record<string, unknown>): RetourVersement => ({
+  cadre: (r.cadre as RetourVersement["cadre"]) ?? null,
+  entites: Array.isArray(r.entites) ? (r.entites as RetourVersement["entites"]) : [],
+  territoires: Array.isArray(r.territoires) ? (r.territoires as RetourVersement["territoires"]) : [],
+});
+const UUID_CTG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Le cadre publié, au format de CTG : seules les rubriques connues, textes de 2000 caractères au plus. */
+export function cadrePourCtg(c: { version: number; intention: string; modalites: Record<string, unknown>; publie_le?: string; pressenties?: unknown[] },
+  modeEntree?: string | null): CadreCtg {
+  const modalites: Record<string, string> = {};
+  for (const k of RUBRIQUES_CTG) {
+    const v = c.modalites?.[k];
+    if (typeof v === "string" && v.trim()) modalites[k] = v.trim().slice(0, 2000);
+  }
+  const mode = modeEntree === "validation" ? "sous_validation" : modeEntree;
+  if (mode === "ouvert" || mode === "sous_validation" || mode === "ferme") modalites.mode_entree = mode;
+  const pressenties = (c.pressenties ?? []).filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 200)).slice(0, 100);
+  return { version: c.version, intention: c.intention.slice(0, 300), ...(c.publie_le ? { publie_le: c.publie_le } : {}),
+    ...(pressenties.length ? { personnes_pressenties: pressenties } : {}), modalites };
+}
+
+/**
+ * Territoires et entités reliés au projet, en identifiants CTG : territoires de CTG ; lieux (fiche de guilde, ou fiche
+ * Space2 dont on connaît la guilde : `guildeDuLieu`) comme lieu concerné ; organisations avec leur rôle. Sans fiche CTG : rien.
+ */
+export function liensPourCtg(
+  reperes: { territoires: { id: string | null }[]; lieux: { cible: string | null; id: string | null }[] } | null,
+  organisations: { cible: string | null; id: string | null; role: string | null }[],
+  guildeDuLieu: (idSpace2: string) => string | null,
+): LiensCtg {
+  const territoires = [...new Set((reperes?.territoires ?? []).map((t) => t.id).filter((x): x is string => !!x && UUID_CTG.test(x)))];
+  const entites = new Map<string, LiensCtg["entites"][number]>();
+  const ajouter = (type: "GUILD" | "COMPANY", id: string | null, role: RoleEntite) => {
+    if (id && UUID_CTG.test(id)) entites.set(`${type}:${id}:${role}`, { type, id, role });
+  };
+  for (const l of reperes?.lieux ?? []) {
+    if (l.cible === "ctg_guild") ajouter("GUILD", l.id, "lieu_concerne");
+    else if (l.cible === "space2_lieu" && l.id) ajouter("GUILD", guildeDuLieu(l.id), "lieu_concerne");
+  }
+  const ROLES: Record<string, RoleEntite> = { partenaire: "partenaire", financeur: "financeur", commanditaire: "commanditaire",
+    lieu_concerne: "lieu_concerne", lieu_titre: "lieu_concerne" };
+  for (const o of organisations) {
+    const role = ROLES[o.role ?? ""] ?? "partenaire";
+    if (o.cible === "ctg_guild") ajouter("GUILD", o.id, role);
+    else if (o.cible === "ctg_company") ajouter("COMPANY", o.id, role);
+  }
+  return { territoires, entites: [...entites.values()] };
+}
+
+/** Pour une quête activée avant (une fois) : verser le cadre, puis les liens. */
+export async function verserCadre(projet: string, quete: string, cadre: CadreCtg, fx: typeof fetch = fetch): Promise<RetourVersement> {
+  if (!activationOuverte()) throw new ErreurPublication(503, "La clé du site n'est pas posée : rien n'a été versé.");
+  return retourVersement(await appeler({ action: "cadre_push", projet_id: projet, quest_id: quete, cadre }, undefined, fx));
+}
+export async function verserLiens(projet: string, quete: string, liens: LiensCtg, fx: typeof fetch = fetch): Promise<RetourVersement> {
+  if (!activationOuverte()) throw new ErreurPublication(503, "La clé du site n'est pas posée : rien n'a été versé.");
+  return retourVersement(await appeler({ action: "liens_push", projet_id: projet, quest_id: quete, ...liens }, undefined, fx));
+}
+
+/** Bilan lisible d'un versement (pour l'écran d'activation). */
+export function bilanVersement(r: RetourVersement): string[] {
+  const b: string[] = [];
+  if (r.cadre) {
+    b.push(r.cadre.etat === "verse" ? `Cadre v${r.cadre.version ?? "?"} versé dans la quête.` : "La quête avait déjà un cadre : rien n'a changé.");
+    if (r.cadre.contrat?.etat === "brouillon") b.push("Contrat de quête créé en brouillon (à relire puis envoyer à la signature sur ChangeTheGame).");
+    else if (r.cadre.contrat?.etat === "deja_un_contrat") b.push("La quête avait déjà un contrat : pas de second brouillon.");
+  }
+  const n = (xs: { etat: string }[] | undefined, e: string) => (xs ?? []).filter((x) => x.etat === e).length;
+  const t = r.territoires ?? [];
+  if (t.length) b.push(`Territoires : ${n(t, "ajoute")} ajouté(s)${n(t, "deja_lie") ? `, ${n(t, "deja_lie")} déjà reliés` : ""}${n(t, "inconnu") ? `, ${n(t, "inconnu")} inconnu(s) sur ChangeTheGame` : ""}.`);
+  const e = r.entites ?? [];
+  if (e.length) b.push(`Lieux et organisations : ${n(e, "valide")} relié(s)${n(e, "en_attente") ? `, ${n(e, "en_attente")} en attente de leur accord (leurs responsables sont prévenus)` : ""}${n(e, "deja_lie") ? `, ${n(e, "deja_lie")} déjà reliés` : ""}${n(e, "inconnu") ? `, ${n(e, "inconnu")} inconnu(s) sur ChangeTheGame` : ""}.`);
+  return b;
 }
