@@ -1,4 +1,4 @@
-import { brouillonsAValider, maRevue, nbChamps, nbMessagesNouveaux } from "./base";
+import { brouillonsAValider, maRevue, nbChamps, nbDemandesRejoindre, nbMessagesNouveaux } from "./base";
 
 /**
  * Ce qui attend la coordination, compté une seule fois pour la page Coordination et pour le menu latéral (demande de
@@ -11,6 +11,7 @@ export interface CompteursCoordination {
   champs: number;
   revue: number;
   brouillons: number;
+  demandes: number;
 }
 
 /** Adresse de chaque file dans le menu → clé du compteur. */
@@ -19,6 +20,7 @@ export const FILES_COORDINATION: Record<string, keyof CompteursCoordination> = {
   "/membre/coordination/champs": "champs",
   "/membre/revue": "revue",
   "/membre/projets/brouillons": "brouillons",
+  "/membre/coordination/demandes": "demandes",
 };
 
 const DUREE_MS = 60_000;
@@ -32,7 +34,8 @@ function compter(acteur: string): Promise<CompteursCoordination> {
     zero(nbChamps(acteur)),
     zero(maRevue(acteur).then((l) => l.length)),
     zero(brouillonsAValider(acteur).then((l) => l.length)),
-  ]).then(([messages, champs, revue, brouillons]) => ({ messages, champs, revue, brouillons }));
+    zero(nbDemandesRejoindre(acteur)),
+  ]).then(([messages, champs, revue, brouillons, demandes]) => ({ messages, champs, revue, brouillons, demandes }));
 }
 
 /** Compteurs frais (page Coordination, pages des files) ; ils remplacent ceux du cache. */

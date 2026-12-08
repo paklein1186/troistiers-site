@@ -555,11 +555,11 @@ Migration `20261209220000_projets_liste_unique.sql`, tests `supabase/tests/proje
 qui partagent de l'argent, et reprend le cadre comme point de départ ; enveloppe « prévue » → pousse le référent vers la quête.
 Rubriques (`src/lib/cadre.ts`, contrôlées par `verifier_modalites`) : intention, engagements (réunions + note), enveloppe
 (absente / prévue), attentes, confidentialité (ouverte / interne / intime + note), type de groupe (transparent / semi-transparent /
-fermé ; n'agit pas encore sur le niveau d'affichage), qui peut entrer, durée, sortie, personnes pressenties ; **un modèle par type
+fermé ; **règle la visibilité** à chaque publication du cadre, décision de PA du 8/12 : transparent → fiche `transparent` et chantier `public`, semi-transparent → `semi_sensible` / `membres`, fermé → `sensible` / `parties_prenantes`, `appliquer_type_groupe`, migration `20261209250000_type_groupe_demandes.sql`), qui peut entrer, durée, sortie, personnes pressenties ; **un modèle par type
 de projet** pour aider le référent. **Réglages de PA du 8/12** : mode d'entrée `ouvert` / `sous_validation` / `ferme` (invitations
 seulement) ; droits édition par défaut, lecture réglable par le référent (`regler_droit_membre`, badge `lecteur_projet` N4 droit
 `lire`) ; nouvelle version → lecture seule jusqu'à acceptation (édition rendue à l'acceptation ou par le référent) ; **intention
-300 caractères**, contrôlée par la base. Fiche pour la session CTG : `docs/chantiers/cadre-ctg.md`.
+300 caractères**, contrôlée par la base. Fiche pour la session CTG : `docs/chantiers/cadre-ctg.md`. Espace coordination : **Demandes pour rejoindre** (`/membre/coordination/demandes`, `tableau_rejoindre`, compteur `nb_demandes_rejoindre`) : demandes en attente sur tous les projets, et parties prenantes qui n'ont pas accepté le dernier cadre.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

@@ -817,6 +817,14 @@ export const accepterCadre = (acteur: string, chantier: string, version: number,
   rpc<null>("accepter_cadre", { p_chantier: chantier, p_cadre_version: version, p_intention: intention, p_acteur: acteur });
 export const modifierIntention = (acteur: string, chantier: string, intention: string) =>
   rpc<null>("modifier_intention", { p_chantier: chantier, p_intention: intention, p_acteur: acteur });
+/** Espace coordination : toutes les demandes pour rejoindre en attente, et les membres qui n'ont pas accepté le dernier cadre. */
+export interface TableauRejoindre {
+  demandes: { id: string; chantier: string; projet: string | null; titre: string; nom: string | null; intention: string; le: string }[];
+  cadre_non_accepte: { chantier: string; projet: string | null; titre: string; nom: string | null; droit: "edition" | "lecture";
+    version_acceptee: number | null; version_actuelle: number }[];
+}
+export const tableauRejoindre = (acteur: string) => rpc<TableauRejoindre>("tableau_rejoindre", { p_acteur: acteur });
+export const nbDemandesRejoindre = (acteur: string) => rpc<number>("nb_demandes_rejoindre", { p_acteur: acteur });
 export const reglerAdhesionChantier = (acteur: string, chantier: string, adhesion: "ouvert" | "sous_validation" | "ferme") =>
   rpc<null>("regler_adhesion_chantier", { p_chantier: chantier, p_adhesion: adhesion, p_acteur: acteur });
 /** role : referent, partie_prenante, vacant (« vacant, coordination ») ou null pour retirer la personne. */

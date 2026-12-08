@@ -50,7 +50,7 @@ export const RUBRIQUES = [
   { cle: "enveloppe", titre: "Enveloppe", aide: "S'il y a de l'argent à partager, le montant et la répartition se décident dans le contrat de la quête sur ChangeTheGame." },
   { cle: "attentes", titre: "Ce qu'on attend des membres", aide: "Le temps à donner, les contributions, l'état d'esprit." },
   { cle: "confidentialite", titre: "Confidentialité et intimité", aide: "Ce qui peut sortir du groupe, ce qui reste dedans, l'usage des contenus produits." },
-  { cle: "type_groupe", titre: "Type de groupe", aide: "Ce que le reste du réseau voit du projet." },
+  { cle: "type_groupe", titre: "Type de groupe", aide: "Qui voit le projet : à chaque publication du cadre, ce choix règle la visibilité de la fiche (transparent = public, semi-transparent = membres, fermé = l'équipe seule)." },
   { cle: "qui_peut_entrer", titre: "Qui peut entrer", aide: "Les profils attendus : membres de Trois-Tiers, accompagnant·es, lieux concernés…" },
   { cle: "duree", titre: "Durée", aide: "Le temps du projet, ou le rythme des points d'étape s'il est au long cours." },
   { cle: "sortie", titre: "Conditions de sortie", aide: "Comment on quitte le projet, ce qu'on transmet en partant." },
