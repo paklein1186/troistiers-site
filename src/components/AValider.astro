@@ -3,8 +3,14 @@
 // Le mécanique (statut, échéance d'une tâche connue) passe seul ; ici, l'éditorial : on valide (texte corrigeable),
 // on commente ou on écarte. Une proposition remplacée par une plus récente disparaît d'elle-même.
 import type { Evolution, EvolutionsProjet } from "../lib/base";
-interface Props { evolutions: EvolutionsProjet; quete: boolean }
-const { evolutions, quete } = Astro.props;
+// Quête activée depuis le site (8/12, suite) : ce qui est validé peut partir sur la quête (case cochée par défaut), et le
+// référent ou la coordination peut y poster une mise à jour ou un besoin. Réunions et décisions : sur ChangeTheGame.
+interface Props { evolutions: EvolutionsProjet; gestes: boolean; lienQuete: string | null }
+const { evolutions, gestes, lienQuete } = Astro.props;
+const quete = Boolean(evolutions.quete);
+const versQuete: Partial<Record<Evolution["type"], string>> = {
+  synthese: "Aussi publier comme mise à jour de la quête", besoin: "Aussi ajouter ce besoin sur la quête", personne: "Aussi l'inscrire sur la quête",
+};
 const LIB: Record<Evolution["type"], { titre: string; effet: string }> = {
   synthese: { titre: "Synthèse du projet", effet: "Valider remplace la synthèse du projet par ce texte (corrigeable)." },
   besoin: { titre: "Nouveau besoin", effet: "Valider en fait un besoin du projet, non public (à régler ensuite dans Besoins)." },
@@ -18,7 +24,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
 <section class="panneau bloc" id="a-valider">
   <h2>À valider <span class="doux" style="font-size:1rem">({evolutions.en_attente.length})</span></h2>
   <p class="doux">Ce que le Pilote a repéré de neuf dans ce projet depuis le dernier passage. Rien ne change sur la fiche sans votre décision
-    (les statuts et échéances des tâches déjà connues, eux, suivent le Pilote tout seuls).{quete && " Ce qui est validé pourra ensuite partir sur la quête."}</p>
+    (les statuts et échéances des tâches déjà connues, eux, suivent le Pilote tout seuls).{quete && gestes && " Ce projet a une quête sur ChangeTheGame : ce que vous validez peut y partir en votre nom."}</p>
   {evolutions.en_attente.length === 0 && <p class="doux">Rien à valider pour l'instant.</p>}
   {evolutions.en_attente.map((e) => (
     <article class="evolution">
@@ -32,6 +38,9 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
           ? <textarea name="texte" rows={e.type === "synthese" ? 6 : 2} maxlength={e.type === "synthese" ? 8000 : 200} aria-label="Texte proposé">{e.apres}</textarea>
           : <p class="texte"><strong>{e.apres}</strong></p>}
         <p class="doux">{LIB[e.type].effet}</p>
+        {quete && gestes && versQuete[e.type] && (
+          <label class="case"><input type="checkbox" name="sur_quete" checked /> {versQuete[e.type]}</label>
+        )}
         <div class="rangee">
           <button type="submit" name="action" value="evolution_valider">Valider</button>
           <button type="submit" name="action" value="evolution_ecarter" class="bouton creux">Écarter</button>
@@ -47,12 +56,32 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
       </form>
     </article>
   ))}
+  {quete && gestes && (
+    <details class="gestes">
+      <summary>Agir sur la quête</summary>
+      <form method="post" class="formulaire">
+        <h3>Poster une mise à jour</h3>
+        <input name="titre" maxlength="200" required placeholder="Titre" aria-label="Titre de la mise à jour" />
+        <textarea name="texte" rows="4" maxlength="8000" required placeholder="Ce qui a avancé, en quelques phrases" aria-label="Texte de la mise à jour"></textarea>
+        <button type="submit" name="action" value="geste_mise_a_jour">Publier sur la quête</button>
+      </form>
+      <form method="post" class="formulaire">
+        <h3>Ajouter un besoin</h3>
+        <input name="titre" maxlength="200" required placeholder="De quoi le projet a-t-il besoin ?" aria-label="Besoin" />
+        <textarea name="texte" rows="2" maxlength="2000" placeholder="Précisions (facultatif)" aria-label="Précisions"></textarea>
+        <button type="submit" name="action" value="geste_besoin">Ajouter sur la quête</button>
+      </form>
+      {lienQuete && <p class="doux">Proposer une réunion ou lancer une décision : <a href={lienQuete} rel="noopener">sur la quête, dans ChangeTheGame</a>.</p>}
+    </details>
+  )}
   {evolutions.decidees.length > 0 && (
     <details>
       <summary>Décisions récentes ({evolutions.decidees.length})</summary>
       <ul class="simple">
         {evolutions.decidees.map((e) => (
           <li>{e.statut === "validee" ? "Validé" : "Écarté"} · {LIB[e.type].titre} : {e.texte_final ?? e.apres}
+            {e.ctg_envoye_le && <span class="pastille">sur la quête</span>}
+            {e.ctg_erreur && <span class="erreur-ctg"> · envoi vers la quête échoué : {e.ctg_erreur}</span>}
             <span class="doux"> · {e.decide_par ?? "—"}{e.decide_le && `, le ${date(e.decide_le)}`}{e.commentaires.length ? ` · ${e.commentaires.length} commentaire(s)` : ""}</span></li>
         ))}
       </ul>
@@ -67,4 +96,9 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
   .evolution textarea { width: 100%; }
   .commenter input { flex: 1 1 16rem; width: auto; }
   .commentaires { font-size: .92rem; }
+  .case { display: flex; gap: 6px; align-items: center; }
+  .gestes { margin-top: 16px; }
+  .gestes form { margin-top: 10px; }
+  .gestes h3 { margin: 0; font-size: 1rem; }
+  .erreur-ctg { color: var(--erreur, #a33); }
 </style>

@@ -6,7 +6,7 @@ import FaceCtgBloc from "../../../components/FaceCtg.astro";
 import {
   apercuProjet, baseConfiguree, candidater, changerEtape, deverrouillerEtape, etapes, mesDroits, NATURES,
   reglerDiffusion, reglerEnjeux, retoursProjet, reglerPresentationQuete, TYPES_QUETE, besoinsDuProjet, ecrireBesoin, peutDeciderPropositions, CATEGORIES_BESOIN, STATUTS_BESOIN, type BesoinsDuProjet, nouvellesProjet, reglerNouvelle, type NouvelleQuete, queteDuProjet, suppressionsProjet, type SuppressionPilote, reglerResume, publicationCtg, proposerPublicationCtg, enregistrerQueteCtg, adresseQueteCtg, resumeQuete, type ResumeQuete as Resume, changerNature, type FaceCtg, ROLES_CONTEXTUELS, rpc, SENSIBILITES, tachesProjet, typesContenu, validerDiffusion,
-  type Droits, type Etape, type ProjetVu, type Tache, profilCtg, evolutionsProjet, deciderEvolution, commenterEvolution, type EvolutionsProjet,
+  type Droits, type Etape, type ProjetVu, type Tache, profilCtg, evolutionsProjet, deciderEvolution, commenterEvolution, gesteQuete, type EvolutionsProjet,
 } from "../../../lib/base";
 import { chargerContenu } from "../../../lib/contenu";
 import DiscussionQuete from "../../../components/DiscussionQuete.astro";
@@ -23,7 +23,8 @@ import { reglerDroitMembre } from "../../../lib/base";
 import { accepterCadre, cadreProjet, deciderDemande, modifierIntention, publierCadre, reglerAdhesionChantier, rejoindreChantier, type CadreProjet } from "../../../lib/base";
 import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
-import { activationOuverte, besoinsDeLaQuete, deciderProposition, propositionsAide, publicationAutoActive, type BesoinQuete, type PropositionAide } from "../../../lib/publication-ctg";
+import { randomUUID } from "node:crypto";
+import { activationOuverte, envoyerEvolution, posterBesoin, posterNouvelle, besoinsDeLaQuete, deciderProposition, propositionsAide, publicationAutoActive, type BesoinQuete, type PropositionAide } from "../../../lib/publication-ctg";
 
 // Fiche d'un projet : ce que la personne en voit (filtré par la base), et les actions permises
 // (candidater, régler la diffusion, changer l'étape, valider la diffusion, aperçu en tant que).
@@ -159,9 +160,26 @@ if (Astro.request.method === "POST" && acteur) {
       return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}#besoins`, 303);
     } else if (action === "evolution_valider" || action === "evolution_ecarter") {
       // File « À valider » (8/12) : le référent ou la coordination décide (vérifié par la base).
-      const t = await deciderEvolution(acteur, String(f.get("evolution") ?? ""), action === "evolution_valider" ? "valider" : "ecarter",
+      const evolution = String(f.get("evolution") ?? "");
+      const d = await deciderEvolution(acteur, evolution, action === "evolution_valider" ? "valider" : "ecarter",
         f.has("texte") ? String(f.get("texte") ?? "").slice(0, 8000) : null);
-      return Astro.redirect(`${ici}?fait=${encodeURIComponent(action === "evolution_valider" ? `evolution_${t}` : action)}#a-valider`, 303);
+      // Quête activée depuis le site et case « Aussi sur la quête » cochée : le geste part au nom de la personne.
+      let fait = action === "evolution_valider" ? `evolution_${d.type}` : action;
+      if (action === "evolution_valider" && d.quete && f.get("sur_quete") === "on" && activationOuverte()) {
+        const err = await envoyerEvolution(d, evolution, acteur);
+        fait = err ? "evolution_quete_erreur" : `${fait}_quete`;
+      }
+      return Astro.redirect(`${ici}?fait=${encodeURIComponent(fait)}#a-valider`, 303);
+    } else if (action === "geste_mise_a_jour" || action === "geste_besoin") {
+      // Gestes directs vers la quête activée (référent ou coordination, vérifié par la base, qui garde la trace).
+      const titre = String(f.get("titre") ?? "").trim().slice(0, 200);
+      const texte = String(f.get("texte") ?? "").trim().slice(0, 8000);
+      if (!titre || (action === "geste_mise_a_jour" && !texte)) throw Object.assign(new Error("titre et texte requis"), { code: "23514" });
+      const type = action === "geste_mise_a_jour" ? "mise_a_jour" : "besoin";
+      const quete = await gesteQuete(acteur, id, type, `${titre}\n${texte}`);
+      if (type === "mise_a_jour") await posterNouvelle(id, quete, { id: `maj-${randomUUID()}`, titre, texte }, acteur);
+      else await posterBesoin(id, quete, { id: randomUUID(), titre, description: texte || null }, acteur);
+      return Astro.redirect(`${ici}?fait=${action}#a-valider`, 303);
     } else if (action === "evolution_commenter") {
       await commenterEvolution(acteur, String(f.get("evolution") ?? ""), String(f.get("commentaire") ?? "").slice(0, 2000));
       return Astro.redirect(`${ici}?fait=evolution_commenter#a-valider`, 303);
@@ -279,6 +297,12 @@ const FAITS: Record<string, string> = {
   evolution_personne: "Personne ajoutée à l'équipe comme partie prenante.",
   evolution_entite: "Nom gardé dans le projet.",
   evolution_tache: "Tâche retenue.",
+  evolution_synthese_quete: "Synthèse mise à jour, et publiée comme mise à jour de la quête.",
+  evolution_besoin_quete: "Besoin ajouté au projet et versé dans la quête.",
+  evolution_personne_quete: "Personne ajoutée à l'équipe et inscrite sur la quête.",
+  evolution_quete_erreur: "Validé ici, mais l'envoi vers la quête a échoué (détail sous « Décisions récentes »).",
+  geste_mise_a_jour: "Mise à jour publiée sur la quête.",
+  geste_besoin: "Besoin ajouté sur la quête.",
   evolution_ecarter: "Proposition écartée.",
   evolution_commenter: "Commentaire ajouté.",
   besoin_reprendre: "Besoin repris pour le projet : relisez-le (catégorie, public ou non) dans le bloc Besoins.",
@@ -374,8 +398,8 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         <p class="rangee"><a class="bouton" href={`/membre/projets/${encodeURIComponent(id)}/pilote`}>Ouvrir le Pilote</a> <span class="doux">tableau par couloirs et planning, comme l'artefact</span></p>
       )}
 
-      {evolutions && (evolutions.en_attente.length > 0 || evolutions.decidees.length > 0) && (
-        <AValider evolutions={evolutions} quete={Boolean(publication?.ctg_quete_id)} />
+      {evolutions && (evolutions.en_attente.length > 0 || evolutions.decidees.length > 0 || evolutions.quete) && (
+        <AValider evolutions={evolutions} gestes={activationOuverte()} lienQuete={evolutions.quete ? adresseQueteCtg(evolutions.quete, chargerContenu().liens.changethegame_guilde) : null} />
       )}
 
       {vb.equipe && (

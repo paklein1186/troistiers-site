@@ -18,8 +18,12 @@ let curseur: string | null = null;
 const curseurs: unknown[][] = [];
 const integres: unknown[][] = [];
 let integrerEchoue = false;
+const tracesEvolution: unknown[][] = [];
+let rappels: unknown[] = [];
 vi.mock("../src/lib/base", () => ({
   baseConfiguree: () => true,
+  noterEvolutionCtg: async (...a: unknown[]) => { tracesEvolution.push(a); },
+  rappelsAValider: async () => rappels,
   facesASynchroniser: async () => faces,
   noterSynchroCtg: async (...a: unknown[]) => { notes.push(a); },
   nouvellesAPublier: async () => aPublier,
@@ -406,5 +410,74 @@ describe("activation d'une quête par la coordination (8/12)", () => {
     expect(await m.inscrirePersonnes("p1", "q1", [{ id: "u1", niveau: "lead" }], fx as never)).toEqual([{ profil_id: "u1", etat: "inscrit" }]);
     expect(appels.map((x) => x.corps.action)).toEqual(["needs_push", "register_push"]);
     expect(appels[1].corps.personnes).toEqual([{ profil_id: "u1", niveau: "lead" }]);
+  });
+});
+
+describe("gestes vers la quête et rappels du lundi (8/12)", () => {
+  beforeEach(() => {
+    tracesEvolution.length = 0;
+    process.env.CTG_SITE_SYNC_KEY = "k".repeat(40);
+    process.env.SITE_URL = "https://troistiers.space/";
+    delete process.env.BAC_A_SABLE;
+  });
+  const decision = (o: Record<string, unknown>) => ({ type: "synthese", projet: "p1", texte: "Nouveau contexte", besoin: null, cible: null, quete: "q1", ...o }) as any;
+
+  it("synthèse validée → mise à jour de la quête au nom de la personne, une seule fois (identifiant stable)", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { update_id: "u9" } }));
+    expect(await m.envoyerEvolution(decision({}), "e1", "u0", fx as never)).toBeNull();
+    expect(appels[0].corps).toMatchObject({ action: "news", quest_id: "q1", auteur: "u0",
+      nouvelle: { id: "evolution-e1", titre: "Mise à jour du projet", texte: "Nouveau contexte" } });
+    expect(tracesEvolution).toEqual([["e1", null]]);
+  });
+
+  it("besoin → versé dans la quête ; personne → inscrite comme équipe ; erreur notée", async () => {
+    const { fx, appels } = fauxCtg(true, (c) => c.action === "register_push"
+      ? { status: 500, body: { error: "boom" } } : { status: 200, body: { quest_id: "q1", besoins: [] } });
+    expect(await m.envoyerEvolution(decision({ type: "besoin", besoin: "b1", texte: "Un juriste" }), "e2", "u0", fx as never)).toBeNull();
+    expect(appels[0].corps).toMatchObject({ action: "needs_push", besoins: [{ id: "b1", titre: "Un juriste", statut: "OPEN" }] });
+    expect(await m.envoyerEvolution(decision({ type: "personne", cible: "u7" }), "e3", "u0", fx as never)).toBe("boom");
+    expect(appels[1].corps.personnes).toEqual([{ profil_id: "u7", niveau: "equipe" }]);
+    expect(tracesEvolution).toEqual([["e2", null], ["e3", "boom"]]);
+  });
+
+  it("rien sans quête activée, rien pour un lieu ou une tâche", async () => {
+    const { fx, appels } = fauxCtg(true);
+    expect(await m.envoyerEvolution(decision({ quete: null }), "e4", "u0", fx as never)).toBeNull();
+    expect(await m.envoyerEvolution(decision({ type: "entite" }), "e5", "u0", fx as never)).toBeNull();
+    expect(appels).toEqual([]);
+    expect(tracesEvolution).toEqual([]);
+  });
+
+  it("semaine ISO et lundi matin à Bruxelles", () => {
+    expect(m.semaineIso(new Date("2026-12-07T10:00:00Z"))).toBe("2026-W50");
+    expect(m.semaineIso(new Date("2027-01-01T10:00:00Z"))).toBe("2026-W53");
+    expect(m.lundiMatinBruxelles(new Date("2026-12-07T08:30:00Z"))).toBe(true);   // 9 h 30 à Bruxelles
+    expect(m.lundiMatinBruxelles(new Date("2026-12-07T07:30:00Z"))).toBe(false);  // 8 h 30
+    expect(m.lundiMatinBruxelles(new Date("2026-12-08T08:30:00Z"))).toBe(false);  // mardi
+  });
+
+  it("rappels : une notification par personne et par semaine, lien vers le projet ou la page de la coordination", async () => {
+    rappels = [
+      { profil: "r1", coordination: false, projets: [{ projet: "p1", titre: "SDC", n: 3, types: {} }] },
+      { profil: "c1", coordination: true, projets: [{ projet: "p1", titre: "SDC", n: 3, types: {} }, { projet: "p2", titre: "Louvière", n: 1, types: {} }] },
+    ];
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { notifications: [{ etat: "envoyee" }, { etat: "deja_envoyee" }] } }));
+    expect(await m.envoyerRappels(new Date("2026-12-07T09:00:00Z"), fx as never)).toEqual({ envoyes: 1, deja: 1, hors: 0 });
+    const n = appels[0].corps.notifications;
+    expect(appels[0].corps.action).toBe("notify");
+    expect(n[0]).toMatchObject({ profil_id: "r1", titre: "3 nouveautés du Pilote à valider", lien: "https://troistiers.space/membre/projets/p1#a-valider", cle: "a-valider:2026-W50:r1" });
+    expect(n[1]).toMatchObject({ profil_id: "c1", titre: "4 nouveautés du Pilote à valider", lien: "https://troistiers.space/membre/coordination/a-valider" });
+    expect(n[1].texte).toContain("• Louvière (1)");
+  });
+
+  it("rappels coupés sans SITE_URL ou sans clé du site", async () => {
+    rappels = [{ profil: "r1", coordination: false, projets: [{ projet: "p1", titre: "SDC", n: 1, types: {} }] }];
+    const { fx, appels } = fauxCtg(true);
+    delete process.env.SITE_URL;
+    expect(await m.envoyerRappels(new Date(), fx as never)).toEqual({ envoyes: 0, deja: 0, hors: 0 });
+    process.env.SITE_URL = "https://troistiers.space";
+    delete process.env.CTG_SITE_SYNC_KEY;
+    expect(await m.envoyerRappels(new Date(), fx as never)).toEqual({ envoyes: 0, deja: 0, hors: 0 });
+    expect(appels).toEqual([]);
   });
 });
