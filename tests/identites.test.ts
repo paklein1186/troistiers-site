@@ -58,3 +58,21 @@ describe("rapprochement des lieux et organisations", () => {
     expect(c.map((x) => x.id)).toEqual(["g1", "s1"]);
   });
 });
+
+describe("lieux du Pilote : commune dans le champ « lieu », nom du lieu dans le titre", () => {
+  const fiches = [
+    { cible: "space2_lieu" as const, id: "s1", nom: "Le Phare", commune: "Andenne" },
+    { cible: "space2_lieu" as const, id: "s2", nom: "Ferme du Phare", commune: "Namur" },
+    { cible: "space2_lieu" as const, id: "s3", nom: "La Grange", commune: "Andenne" },
+  ];
+  it("retrouve le lieu par le titre de la mission et la commune", () => {
+    const c = candidatsEntite("Andenne", fiches, ["Le Phare (Andenne)"]);
+    expect(c[0].id).toBe("s1");
+    expect(c[0].score).toBeGreaterThanOrEqual(0.9);
+    expect(c.map((x) => x.id)).toContain("s3");   // même commune, moins probable
+  });
+  it("sans titre utile : seule la commune parle", () => {
+    const c = candidatsEntite("Andenne", fiches, ["Mission d'accompagnement"]);
+    expect(c.map((x) => x.id).sort()).toEqual(["s1", "s3"]);
+  });
+});

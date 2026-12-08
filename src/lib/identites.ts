@@ -12,7 +12,7 @@ import { urlRestCtg } from "./prix-ctg";
 export interface Candidat { id: string; nom: string; score: number; raison: string }
 export interface CandidatEntite extends Candidat { cible: "ctg_guild" | "ctg_company" | "space2_lieu" }
 export interface Compte { id: string; nom: string }
-export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string }
+export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string; commune?: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,8 +94,28 @@ export function candidatsPersonne(code: string, libelle: string | null, comptes:
   return meilleurs([...vus.values()]);
 }
 
-export function candidatsEntite(libelle: string, fiches: Fiche[]): CandidatEntite[] {
-  return meilleurs(fiches.map((f) => ({ cible: f.cible, id: f.id, nom: f.nom, ...scoreEntite(libelle, f.nom) })), 4, 0.35);
+/**
+ * Candidats pour un nom cité. `indices` : autres textes qui parlent du même endroit (titres des missions qui le citent).
+ * Le Pilote range souvent la commune dans le champ « lieu » (« Andenne ») et le nom du lieu dans le titre de la mission
+ * (« Le Phare (Andenne) ») : on compare donc aussi les titres, et une fiche située dans cette commune gagne des points.
+ */
+export function candidatsEntite(libelle: string, fiches: Fiche[], indices: string[] = []): CandidatEntite[] {
+  const textes = [libelle, ...indices.flatMap((t) => [t, t.replace(/\([^)]*\)/g, " "), ...(t.match(/\(([^)]*)\)/g) ?? []).map((x) => x.slice(1, -1))])]
+    .map((t) => t.trim()).filter((t, i, l) => t && l.indexOf(t) === i);
+  const cle = normaliser(libelle);
+  return meilleurs(fiches.map((f) => {
+    let meilleur = { score: 0, raison: "" };
+    for (const t of textes) {
+      const r = scoreEntite(t, f.nom);
+      if (r.score > meilleur.score) meilleur = t === libelle ? r : { score: r.score, raison: `${r.raison} (titre de la mission)` };
+    }
+    if (f.commune && normaliser(f.commune) === cle) {
+      meilleur = meilleur.score > 0
+        ? { score: Math.min(0.98, Math.round((meilleur.score + 0.25) * 100) / 100), raison: `${meilleur.raison}, même commune` }
+        : { score: 0.4, raison: "même commune" };
+    }
+    return { cible: f.cible, id: f.id, nom: f.nom, ...meilleur };
+  }), 4, 0.35);
 }
 
 /** Un candidat est « sûr » s'il dépasse 0,85 et devance le suivant d'au moins 0,15 (affichage seulement). */

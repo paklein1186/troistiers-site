@@ -52,7 +52,7 @@ if (donnees) {
   try {
     const r = await chargerLieux();
     if (!r.exemple) lieux = r.lieux.filter((l) => l.space2_id && l.tiers_lieu)
-      .map((l) => ({ cible: "space2_lieu" as const, id: String(l.space2_id), nom: l.tiers_lieu }));
+      .map((l) => ({ cible: "space2_lieu" as const, id: String(l.space2_id), nom: l.tiers_lieu, commune: l.commune ?? null }));
   } catch (e) { console.error("Identités, lieux Space2 :", e); }
 }
 
@@ -72,8 +72,12 @@ if (Astro.request.method === "POST" && donnees) {
         .map((p) => ({ source: p.source, alias: p.alias, candidats: candidatsPersonne(p.alias, p.libelle, listeComptes) }));
       const entites = [];
       for (const e of donnees.entites.filter((x) => x.statut === "a_valider")) {
-        const ctg = await fichesCtgProches(e.libelle, jetons.acces).catch(() => []);
-        entites.push({ cle: e.cle, candidats: candidatsEntite(e.libelle, [...lieux, ...ctg]) });
+        // Titres des missions qui citent ce nom : le nom du lieu y est souvent (« Le Phare (Andenne) »).
+        const titres = e.occurrences.map((o) => o.titre).filter(Boolean);
+        const recherches = [e.libelle, ...titres.map((t) => t.replace(/\([^)]*\)/g, " ").trim())].filter((t, i, l) => t && l.indexOf(t) === i).slice(0, 3);
+        const ctg = (await Promise.all(recherches.map((t) => fichesCtgProches(t, jetons.acces).catch(() => [])))).flat()
+          .filter((f, i, l) => l.findIndex((x) => x.cible === f.cible && x.id === f.id) === i);
+        entites.push({ cle: e.cle, candidats: candidatsEntite(e.libelle, [...lieux, ...ctg], titres) });
       }
       await proposerIdentites(acteur, personnes, entites);
       return Astro.redirect(`${ici}?fait=cherche`, 303);
@@ -164,10 +168,8 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                         <label class="choix"><input type="radio" name="choix" value={c.id} checked={i === 0} /> {c.nom} <span class="doux">· {pct(c.score)}{c.raison ? ` · ${c.raison}` : ""}</span></label>
                       ))}
                     </fieldset>
-                  ) : <p class="doux">Aucun candidat proposé{p.candidats.length === 0 ? " (cliquez sur « Chercher les correspondances », ou choisissez dans la liste)" : ""}.</p>}
-                  <div class="rangee">
-                    <button class="bouton" disabled={p.candidats.length === 0}>Valider ce compte</button>
-                  </div>
+                  ) : <p class="doux">Aucun candidat proposé : cliquez sur « Chercher les correspondances », ou choisissez dans la liste.</p>}
+                  {p.candidats.length > 0 && <div class="rangee"><button class="bouton">Valider ce compte</button></div>}
                 </form>
                 <form method="post" class="rangee">
                   <input type="hidden" name="action" value="personne" />
@@ -212,8 +214,8 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                         <label class="choix"><input type="radio" name="choix" value={`${c.cible}:${c.id}`} checked={i === 0} /> {c.nom} <span class="doux">· {LIBELLE_CIBLE[c.cible]} · {pct(c.score)}</span></label>
                       ))}
                     </fieldset>
-                  ) : <p class="doux">Aucune fiche proposée.</p>}
-                  <div class="rangee"><button class="bouton" disabled={e.candidats.length === 0}>Valider cette fiche</button></div>
+                  ) : <p class="doux">{e.propose_le ? "Aucune fiche ressemblante trouvée : choisissez un lieu dans la liste, ou « Sans fiche »." : "Pas encore cherché : cliquez sur « Chercher les correspondances »."}</p>}
+                  {e.candidats.length > 0 && <div class="rangee"><button class="bouton">Valider cette fiche</button></div>}
                 </form>
                 {lieux.length > 0 && (
                   <form method="post" class="rangee">
@@ -280,9 +282,12 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
 
 <style>
   .identites { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+  .identites > .panneau { min-width: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .identites h3 { margin: 0 0 .25rem; }
   fieldset { border: 0; padding: 0; margin: .5rem 0; }
   .choix { display: block; padding: .2rem 0; }
   .rangee { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
-  .rangee select, .rangee input[name="motif"] { flex: 1 1 10rem; min-width: 0; }
+  .rangee select, .rangee input[name="motif"] { flex: 1 1 10rem; min-width: 0; width: 100%; }
+  .rangee button { flex: none; }
 </style>
