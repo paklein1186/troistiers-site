@@ -531,6 +531,28 @@ visibilité, correspondance avec le formulaire d'activation montrée à PA. **En
 par objet, traitement par lots, date de bascule, délai d'alerte, seuil de confiance du rattachement, accompagnants et
 existence des missions, « Nourrir le Pilote » général ouvert à tous les membres ou aux actifs.
 
+**Note complémentaire au pont (décision de PA du 8/12) : le cadre pour rejoindre un chantier** (section du même nom dans
+le document « Pont »). Cycle d'un projet : 1 **détection** par le Pilote (une proposition en salle d'attente, jamais un projet
+consultable) → 2 **validation** par la coordination (rien n'est consultable avant ; ensuite selon le niveau d'affichage) → 3
+**attribution** (référent, sinon « vacant, coordination », et premières parties prenantes) → 4 **cadre** rédigé par le référent
+(on peut déjà rejoindre sur 3TS) → 5 **quête** (référent ou coordination), seulement avec un cadre publié. Un chantier est
+administré par son référent ou la coordination, personne d'autre. **Cadre** versionné : intention ; modalités pour rejoindre
+(qui peut entrer, attentes en temps, réunions et contributions, confidentialité et usage des contenus, durée) ; personnes
+pressenties ; versé dans la quête à l'activation. **Rejoindre** (fiche 3TS ou quête CTG, même formulaire, trois étapes
+obligatoires) : valider le cadre actuel, accepter les modalités actuelles, formuler son intention en une phrase. L'intention
+s'affiche sous le nom de la personne (**tagline**) partout où la liste des membres apparaît ; la personne peut la modifier.
+Avant la quête : cadre, demandes et intentions dans la base 3TS (demande acceptée = partie prenante) ; à l'activation : tout
+déplacé une fois dans la quête (membres avec intention, version acceptée et date), avec les tâches ; ensuite : tout dans CTG
+(une demande faite sur 3TS est écrite dans la quête par le MCP au nom de la personne ; 3TS lit liste et taglines en direct).
+Nouveau cadre : membres prévenus et invités à accepter ; pour chacun, version acceptée et date. Site : bloc « Cadre » et bouton
+« Rejoindre » sur la fiche, liste des membres avec tagline, activation refusée sans cadre publié ni référent (ou « vacant,
+coordination »), tableau de coordination (demandes en attente, membres sans la dernière version). Pilote : propose un premier
+jet du cadre dans « À valider » du référent, ne le publie jamais ; lit les intentions pour suggérer des rapprochements, sans
+les recopier. CTG (session générique) : cadre versionné par quête, intention et version acceptée par membre, formulaire en trois
+étapes (réutiliser `quest_access_requests` / `quest_access_grants`), tagline, MCP pour le site. **En attente de PA (réglages
+prévus)** : demande validée par le référent ou acceptée d'office si « ouvert » (réglage par chantier, `validation` par défaut) ;
+accès d'un membre qui n'accepte pas le nouveau cadre (gardé par défaut) ; longueur de l'intention (140 caractères par défaut).
+
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
 CTG passe à des catégories cumulables : plusieurs rôles et plusieurs formules par personne, un niveau par rôle ou
