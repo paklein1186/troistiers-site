@@ -10,9 +10,9 @@ import { env, guildeCtg } from "./ctg";
 import { urlRestCtg } from "./prix-ctg";
 
 export interface Candidat { id: string; nom: string; score: number; raison: string }
-export interface CandidatEntite extends Candidat { cible: "ctg_guild" | "ctg_company" | "space2_lieu" }
+export interface CandidatEntite extends Candidat { cible: "ctg_guild" | "ctg_company" | "space2_lieu" | "ctg_territoire" }
 export interface Compte { id: string; nom: string }
-export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string; commune?: string | null }
+export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string; commune?: string | null; niveau?: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -161,4 +161,37 @@ export async function fichesCtgProches(libelle: string, jeton: string, f: typeof
 
 export const LIBELLE_CIBLE: Record<CandidatEntite["cible"], string> = {
   ctg_guild: "Guilde ChangeTheGame", ctg_company: "Organisation ChangeTheGame", space2_lieu: "Lieu Space2",
+  ctg_territoire: "Territoire ChangeTheGame",
 };
+
+/** Niveaux des territoires de ChangeTheGame, en français. */
+export const NIVEAU_TERRITOIRE: Record<string, string> = {
+  TOWN: "commune", LOCALITY: "localité", PROVINCE: "province", REGION: "région", BIOREGION: "biorégion",
+  NATIONAL: "pays", CONTINENT: "continent", GLOBAL: "monde", OTHER: "autre",
+};
+
+/**
+ * Territoires de ChangeTheGame (communes, provinces, régions…), lisibles par tous avec la clé publique : aucun jeton.
+ * Rien n'est écrit chez CTG.
+ */
+export async function territoiresCtg(f: typeof fetch = fetch): Promise<Fiche[]> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle) return [];
+  const r = await f(`${rest}/territories?is_deleted=eq.false&select=id,name,level&order=name&limit=2000`,
+    { headers: { apikey: cle }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`territoires ${r.status}`);
+  return ((await r.json()) as { id?: string; name?: string; level?: string }[])
+    .filter((x) => x.id && UUID.test(x.id) && x.name?.trim())
+    .map((x) => ({ cible: "ctg_territoire" as const, id: String(x.id), nom: x.name!.trim(), niveau: x.level ?? null }));
+}
+
+/**
+ * Le nom du lieu tel que le Pilote l'écrit en tête du titre d'une mission (« La Briktrie · collecte (Ottignies) » →
+ * « La Briktrie »), ou null si le titre ne commence pas par un nom (pas de séparateur, ou rien qu'une commune).
+ */
+export function lieuDuTitre(titre: string, commune?: string | null): string | null {
+  const tete = titre.split(/\s[·–—|:-]\s|\(/)[0].trim();
+  if (!tete || tete === titre.trim() || tete.length < 2 || tete.length > 120) return null;
+  if (commune && normaliser(tete) === normaliser(commune)) return null;
+  return tete;
+}

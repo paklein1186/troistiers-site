@@ -2,13 +2,13 @@
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import {
-  baseConfiguree, identitesARapprocher, proposerIdentites, trancherIdentiteEntite, trancherIdentitePersonne,
+  baseConfiguree, citerLieu, identitesARapprocher, proposerIdentites, trancherIdentiteEntite, trancherIdentitePersonne,
   type IdentiteEntite, type IdentitePersonne, type IdentitesARapprocher,
 } from "../../../lib/base";
 import { jetonsValides } from "../../../lib/ctg";
 import {
-  candidatSur, candidatsEntite, candidatsPersonne, fichesCtgProches, LIBELLE_CIBLE, membresGuilde,
-  type Compte, type Fiche,
+  candidatSur, candidatsEntite, candidatsPersonne, fichesCtgProches, LIBELLE_CIBLE, lieuDuTitre, membresGuilde,
+  NIVEAU_TERRITOIRE, territoiresCtg, type Compte, type Fiche,
 } from "../../../lib/identites";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import { chargerLieux } from "../../../lib/space2";
@@ -56,9 +56,20 @@ if (donnees) {
   } catch (e) { console.error("Identités, lieux Space2 :", e); }
 }
 
+// Territoires de ChangeTheGame (communes, provinces, régions…) : le Pilote range souvent la commune dans le champ « lieu ».
+let territoires: Fiche[] = [];
+let territoiresMuets = false;
+if (donnees) {
+  try { territoires = await territoiresCtg(); } catch (e) { console.error("Identités, territoires CTG :", e); territoiresMuets = true; }
+}
+const nomTerritoire = (t: Fiche) => `${t.nom}${t.niveau && NIVEAU_TERRITOIRE[t.niveau] ? ` (${NIVEAU_TERRITOIRE[t.niveau]})` : ""}`;
+
 const FAITS: Record<string, string> = {
   cherche: "Correspondances cherchées : vérifiez-les ci-dessous.", personne: "Décision enregistrée.", entite: "Décision enregistrée.",
+  lieu: "Lieu ajouté : il apparaît parmi les noms à relier. Cliquez sur « Chercher les correspondances » pour lui trouver une fiche.",
+  retire: "Lieu retiré.",
 };
+const entites0 = donnees?.entites ?? [];
 if (Astro.request.method === "POST" && donnees) {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
@@ -77,7 +88,8 @@ if (Astro.request.method === "POST" && donnees) {
         const recherches = [e.libelle, ...titres.map((t) => t.replace(/\([^)]*\)/g, " ").trim())].filter((t, i, l) => t && l.indexOf(t) === i).slice(0, 3);
         const ctg = (await Promise.all(recherches.map((t) => fichesCtgProches(t, jetons.acces).catch(() => [])))).flat()
           .filter((f, i, l) => l.findIndex((x) => x.cible === f.cible && x.id === f.id) === i);
-        entites.push({ cle: e.cle, candidats: candidatsEntite(e.libelle, [...lieux, ...ctg], titres) });
+        const fiches = e.type_entite === "organisation" ? [...lieux, ...ctg] : [...lieux, ...ctg, ...territoires];
+        entites.push({ cle: e.cle, candidats: candidatsEntite(e.libelle, fiches, titres) });
       }
       await proposerIdentites(acteur, personnes, entites);
       return Astro.redirect(`${ici}?fait=cherche`, 303);
@@ -102,11 +114,24 @@ if (Astro.request.method === "POST" && donnees) {
       else if (choix === "reprendre") await trancherIdentiteEntite(acteur, e.cle, { sans_fiche: false });
       else {
         const [cible, ...reste] = choix.split(":"); const id = reste.join(":");
-        const fiche = e.candidats.find((c) => c.cible === cible && c.id === id) ?? lieux.find((l) => l.cible === cible && l.id === id);
+        const fiche = e.candidats.find((c) => c.cible === cible && c.id === id)
+          ?? [...lieux, ...territoires].find((l) => l.cible === cible && l.id === id);
         if (!fiche) throw Object.assign(new Error("Choisissez une fiche dans la liste."), { code: "choix" });
         await trancherIdentiteEntite(acteur, e.cle, { cible: fiche.cible, id: fiche.id, nom: fiche.nom });
       }
       return Astro.redirect(`${ici}?fait=entite#entites`, 303);
+    }
+    if (action === "lieu") {
+      // Le projet doit être une mission qui cite déjà un nom de la liste ; le nom vient du formulaire (modifiable).
+      const projet = String(f.get("projet") ?? "");
+      const nom = String(f.get("nom") ?? "").trim().slice(0, 120);
+      if (!entites0.some((x) => x.occurrences.some((o) => o.projet === projet))) {
+        throw Object.assign(new Error("Cette mission n'est pas dans la liste. Rechargez la page."), { code: "choix" });
+      }
+      if (nom.length < 2) throw Object.assign(new Error("Écrivez le nom du lieu."), { code: "choix" });
+      const retirer = f.get("retirer") === "1";
+      await citerLieu(acteur, projet, nom, retirer);
+      return Astro.redirect(`${ici}?fait=${retirer ? "retire" : "lieu"}#lieux-titres`, 303);
     }
   } catch (e) {
     const code = (e as { code?: string })?.code;
@@ -121,7 +146,21 @@ const pTranches = personnes.filter((p) => p.statut !== "a_valider");
 const eAValider = entites.filter((e) => e.statut === "a_valider");
 const eTranches = entites.filter((e) => e.statut !== "a_valider");
 const pct = (s: number) => `${Math.round(s * 100)} %`;
-const ROLE: Record<string, string> = { lieu_concerne: "lieu", partenaire: "partenaire", financeur: "financeur", commanditaire: "commanditaire" };
+const TYPE: Record<string, string> = { lieu: "Lieu", organisation: "Organisation", territoire: "Territoire" };
+// Missions dont le champ « lieu » est un nom de commune ou de territoire, et dont le titre commence par un autre nom :
+// la coordination peut en faire un lieu à relier (une fois). Les lieux déjà nommés à la main sont listés pour les retirer.
+const cles = new Set(entites.map((e) => e.cle));
+const nommes = new Map<string, { projet: string; nom: string; titre: string }[]>();
+for (const e of entites) for (const o of e.occurrences) if (o.role === "lieu_titre") {
+  nommes.set(o.projet, [...(nommes.get(o.projet) ?? []), { projet: o.projet, nom: e.libelle, titre: o.titre }]);
+}
+const aNommer = entites.filter((e) => e.type_entite !== "organisation")
+  .flatMap((e) => e.occurrences.filter((o) => o.role === "lieu_concerne").map((o) => ({ ...o, commune: e.libelle })))
+  .map((o) => ({ ...o, propose: lieuDuTitre(o.titre, o.commune) }))
+  .filter((o, i, l) => o.propose && !nommes.has(o.projet) && !cles.has(o.propose!.trim().replace(/\s+/g, " ").toLowerCase())
+    && l.findIndex((x) => x.projet === o.projet) === i);
+const dejaNommes = [...nommes.values()].flat();
+const ROLE: Record<string, string> = { lieu_concerne: "lieu", lieu_titre: "titre de la mission", partenaire: "partenaire", financeur: "financeur", commanditaire: "commanditaire" };
 const titreCode = (p: IdentitePersonne) => `${p.alias}${p.libelle ? ` (${p.libelle})` : ""}`;
 const nomCompte = (p: IdentitePersonne) => p.ctg_nom ?? comptes.get(p.ctg_user_id ?? "") ?? p.ctg_user_id;
 const citations = (e: IdentiteEntite) => e.occurrences.slice(0, 4).map((o) => `${o.titre} (${ROLE[o.role] ?? o.role})`).join(" · ")
@@ -136,12 +175,13 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
   </section>
   {fait && <p class="pastille" role="status">{fait}</p>}
   {message && <p class="avertissement" role="alert">{message}</p>}
+  {territoiresMuets && <p class="doux">Les territoires de ChangeTheGame n'ont pas pu être lus : rechargez la page dans un moment.</p>}
   {ctgMuet && <p class="avertissement" role="alert">Les membres de la guilde n'ont pas pu être lus sur ChangeTheGame (il faut en être admin). Seules les personnes déjà connues du site sont proposées. <a href={connexion}>Se reconnecter</a></p>}
 
   {donnees && (
     <>
       <section class="bloc">
-        <p>{pAValider.length} code(s) de personne et {eAValider.length} nom(s) de lieu ou d'organisation à valider · {listeComptes.length} compte(s) possibles · {lieux.length} lieu(x) Space2.</p>
+        <p>{pAValider.length} code(s) de personne et {eAValider.length} nom(s) de lieu, de territoire ou d'organisation à valider · {listeComptes.length} compte(s) possibles · {lieux.length} lieu(x) Space2 · {territoires.length} territoire(s) ChangeTheGame.</p>
         <form method="post">
           <input type="hidden" name="action" value="chercher" />
           <button class="bouton">Chercher les correspondances</button>
@@ -197,12 +237,12 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
       </section>
 
       <section class="bloc" id="entites">
-        <h2>Lieux et organisations à valider · {eAValider.length}</h2>
+        <h2>Lieux, territoires et organisations à valider · {eAValider.length}</h2>
         {eAValider.length === 0 ? <p class="doux">Tous les noms cités sont tranchés.</p> : (
           <div class="identites">
             {eAValider.map((e) => (
               <article class="panneau">
-                <h3>{e.libelle} <span class="etiquette">{e.type_entite === "lieu" ? "Lieu" : "Organisation"}</span></h3>
+                <h3>{e.libelle} <span class="etiquette">{TYPE[e.type_entite] ?? e.type_entite}</span></h3>
                 <p class="doux">Cité dans : {citations(e)}</p>
                 <form method="post">
                   <input type="hidden" name="action" value="entite" />
@@ -229,6 +269,18 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                     <button class="bouton creux">Relier</button>
                   </form>
                 )}
+                {e.type_entite !== "organisation" && territoires.length > 0 && (
+                  <form method="post" class="rangee">
+                    <input type="hidden" name="action" value="entite" />
+                    <input type="hidden" name="cle" value={e.cle} />
+                    <label class="sr" for={`t-${e.cle}`}>C'est un territoire</label>
+                    <select id={`t-${e.cle}`} name="choix" required>
+                      <option value="">C'est un territoire…</option>
+                      {territoires.map((t) => <option value={`${t.cible}:${t.id}`}>{nomTerritoire(t)}</option>)}
+                    </select>
+                    <button class="bouton creux">Relier</button>
+                  </form>
+                )}
                 <form method="post" class="rangee">
                   <input type="hidden" name="action" value="entite" />
                   <input type="hidden" name="cle" value={e.cle} />
@@ -241,6 +293,48 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
           </div>
         )}
       </section>
+
+      {(aNommer.length > 0 || dejaNommes.length > 0) && (
+        <section class="bloc" id="lieux-titres">
+          <h2>Lieux nommés dans les titres · {aNommer.length}</h2>
+          <p class="doux">Le Pilote met souvent la commune dans le champ « lieu » et le nom du lieu dans le titre de la mission. Ajoutez le lieu : il devient un nom à relier à sa fiche, la commune reste reliée à son territoire.</p>
+          {aNommer.length > 0 && (
+            <ul class="simple">
+              {aNommer.map((o) => (
+                <li>
+                  <span class="doux">{o.titre}</span>
+                  <form method="post" class="rangee">
+                    <input type="hidden" name="action" value="lieu" />
+                    <input type="hidden" name="projet" value={o.projet} />
+                    <label class="sr" for={`n-${o.projet}`}>Nom du lieu</label>
+                    <input id={`n-${o.projet}`} name="nom" value={o.propose} required minlength="2" maxlength="120" />
+                    <button class="bouton creux">Ajouter ce lieu</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          {dejaNommes.length > 0 && (
+            <>
+              <h3>Déjà ajoutés · {dejaNommes.length}</h3>
+              <ul class="simple">
+                {dejaNommes.map((n) => (
+                  <li>
+                    <strong>{n.nom}</strong> <span class="doux">· {n.titre}</span>
+                    <form method="post" style="display:inline">
+                      <input type="hidden" name="action" value="lieu" />
+                      <input type="hidden" name="projet" value={n.projet} />
+                      <input type="hidden" name="nom" value={n.nom} />
+                      <input type="hidden" name="retirer" value="1" />
+                      <button class="lien">Retirer</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
 
       {(pTranches.length > 0 || eTranches.length > 0) && (
         <section class="bloc">
