@@ -6,8 +6,8 @@
 \set export `cat tests/fixtures/pilote-v1-1-exemple.json`
 SET ROLE service_role;
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'coord@ex.org', 'Coordination', 'equipe', NULL);
-SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a2', 'eq@ex.org', 'Équipe', 'equipe', NULL);
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a2', 'eq@ex.org', 'Adhérente', 'adherent', NULL);
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 SELECT public.importer_pilote_missions('pilote-x', :'export'::jsonb) IS NOT NULL;
 RESET ROLE;
 CREATE FUNCTION pg_temp.ok(quoi text, got text, attendu text) RETURNS text LANGUAGE sql AS $$
@@ -26,7 +26,7 @@ CREATE TEMP TABLE n (k text, v text); GRANT ALL ON n TO PUBLIC;
 INSERT INTO n SELECT 'missions', count(*)::text FROM projets WHERE source_pilote = 'pilote-x' AND parent_id IS NOT NULL;
 
 SET ROLE service_role;
-SELECT pg_temp.ok('équipe sans badge Coordination : salle fermée', pg_temp.essai(format('SELECT public.salle_champs(%L)', :eq)), 'refusé');
+SELECT pg_temp.ok('adhérente sans badge Coordination : salle fermée', pg_temp.essai(format('SELECT public.salle_champs(%L)', :eq)), 'refusé');
 SELECT pg_temp.ok('compteur avant captation = nombre de missions',
   public.nb_champs(:coord)::text, (SELECT v FROM n WHERE k = 'missions'));
 SELECT pg_temp.ok('captation : une mission = un champ', public.capter_missions_pilote(:coord)::text, (SELECT v FROM n WHERE k = 'missions'));
@@ -42,7 +42,7 @@ SELECT pg_temp.ok('chaque mission captée porte sa mission et un niveau proposé
 INSERT INTO n SELECT 'a', (c ->> 'id') FROM jsonb_array_elements(public.salle_champs(:coord) -> 'champs') c WHERE c ->> 'provenance' = 'pilote' ORDER BY c ->> 'titre' LIMIT 1;
 INSERT INTO n SELECT 'b', (c ->> 'id') FROM jsonb_array_elements(public.salle_champs(:coord) -> 'champs') c WHERE c ->> 'provenance' = 'pilote-cr';
 INSERT INTO n SELECT 'c', (c ->> 'id') FROM jsonb_array_elements(public.salle_champs(:coord) -> 'champs') c WHERE c ->> 'provenance' = 'pilote' ORDER BY c ->> 'titre' OFFSET 1 LIMIT 1;
-SELECT pg_temp.ok('équipe ne qualifie pas', pg_temp.essai(format('SELECT public.qualifier_champ(%L, NULL, NULL, NULL, %L)', (SELECT v FROM n WHERE k = 'a'), :eq)), 'refusé');
+SELECT pg_temp.ok('adhérente ne qualifie pas', pg_temp.essai(format('SELECT public.qualifier_champ(%L, NULL, NULL, NULL, %L)', (SELECT v FROM n WHERE k = 'a'), :eq)), 'refusé');
 INSERT INTO n SELECT 'projet', public.qualifier_champ((SELECT v FROM n WHERE k = 'a')::uuid, 'Projet de test', 'gt', 'membres', :coord)::text;
 RESET ROLE;
 SELECT pg_temp.ok('projet créé : qualifié, type, niveau, provenance Pilote, mission liée',
