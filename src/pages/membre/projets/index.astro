@@ -1,7 +1,8 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
-import { baseConfiguree, etapes, mesPropositions, NATURES, pilotesVisibles, profilCtg, projetsVisibles, proposerChamp, TYPES_PROJET, type MaProposition, type PiloteVisible, type ProjetVu, type TypeChantier } from "../../../lib/base";
+import { baseConfiguree, etapes, mesPropositions, NATURES, pilotesVisibles, profilCtg, projetsMembre, proposerChamp, TYPES_PROJET, type MaProposition, type PiloteVisible, type ProjetMembre, type TypeChantier } from "../../../lib/base";
+import { estCoordination } from "../../../lib/coordination";
 import { chargerContenu } from "../../../lib/contenu";
 import VignettesProjets from "../../../components/VignettesProjets.astro";
 
@@ -46,13 +47,18 @@ const ETAT_PROPOSITION = (p: MaProposition) => p.statut === "en_attente" ? "en a
   : p.statut === "ecarte" ? "non retenue"
   : p.devenue_projet ? `devenue le projet « ${p.projet} » (vous en êtes partie prenante)` : `réunie au projet « ${p.projet} »`;
 
-let projets: ProjetVu[] = [];
+// Vue coordination (demande de PA du 8/12) : réservée à la coordination, désactivée par défaut ; sans elle, la coordination
+// voit la liste comme un·e membre (plus les projets dont elle fait partie).
+const q = Astro.url.searchParams;
+const coordination = acteur ? await estCoordination(acteur, false) : false;
+const vueCoordination = coordination && q.get("vue_coordination") === "1";
+let projets: ProjetMembre[] = [];
 let libellesEtapes: Record<string, string> = {};
 let pilotes: PiloteVisible[] = [];
 if (baseConfiguree()) {
   try {
     [projets, libellesEtapes, pilotes] = await Promise.all([
-      projetsVisibles(acteur),
+      projetsMembre(acteur, vueCoordination),
       etapes().then((l) => Object.fromEntries(l.map((e) => [e.code, e.libelle]))),
       acteur ? pilotesVisibles(acteur).catch(() => []) : Promise.resolve([]),
     ]);
@@ -64,34 +70,25 @@ if (baseConfiguree()) {
   }
 }
 
-// Vues et filtres (dans l'adresse, sans JavaScript) : vignettes ou liste ; famille ; groupe de travail ; classe de quête.
-const q = Astro.url.searchParams;
+// Vues et filtres (dans l'adresse, sans JavaScript) : vignettes ou liste ; mes projets ; type de projet.
 const vue = q.get("vue") === "liste" ? "liste" : "vignettes";
-const FAMILLES: Record<string, string> = { coordination: "Coordination", groupe: "Groupes de travail", socle: "Fonction socle", autres: "Autres projets" };
-const familleDe = (p: ProjetVu) => p.famille?.famille ?? "autres";
-const familleChoisie = FAMILLES[q.get("famille") ?? ""] ? q.get("famille")! : "toutes";
-const groupesDispo = [...new Map(projets.filter((p) => p.famille?.famille === "groupe").map((p) => [p.famille!.code, p.famille!])).values()]
-  .sort((a, b) => a.ordre - b.ordre);
-const groupeChoisi = familleChoisie === "groupe" && groupesDispo.some((g) => g.code === q.get("groupe")) ? q.get("groupe")! : "";
-const classesDispo = [...new Map(projets.filter((p) => p.classe).map((p) => [p.classe!.code, p.classe!])).values()]
-  .sort((a, b) => a.ordre - b.ordre);
-const classeChoisie = classesDispo.some((c) => c.code === q.get("classe")) ? q.get("classe")! : "";
-const filtres = projets
-  .filter((p) => !classeChoisie || p.classe?.code === classeChoisie)
-  .filter((p) => familleChoisie === "toutes" || familleDe(p) === familleChoisie)
-  .filter((p) => !groupeChoisi || p.famille?.code === groupeChoisi)
-  .sort((a, b) => (a.famille?.ordre ?? 99) - (b.famille?.ordre ?? 99) || a.titre.localeCompare(b.titre, "fr"));
-const compteFamille = (f: string) => projets.filter((p) => familleDe(p) === f).length;
+const mes = q.get("mes") === "1";
+const typesDispo = (Object.keys(TYPES_PROJET) as TypeChantier[]).filter((t) => projets.some((p) => p.type === t));
+const typeChoisi = typesDispo.find((t) => t === q.get("type")) ?? "";
+const parmi = mes ? projets.filter((p) => p.role) : projets;
+const filtres = parmi
+  .filter((p) => !typeChoisi || p.type === typeChoisi)
+  .sort((a, b) => Number(!a.role) - Number(!b.role) || a.titre.localeCompare(b.titre, "fr"));
 const lien = (m: Record<string, string>) => {
-  const u = new URLSearchParams({ vue, famille: familleChoisie, groupe: groupeChoisi, classe: classeChoisie, ...m });
-  for (const [k, v] of [...u]) if (!v || (k === "famille" && v === "toutes") || (k === "vue" && v === "vignettes")) u.delete(k);
+  const u = new URLSearchParams({ vue, mes: mes ? "1" : "", type: typeChoisi, vue_coordination: vueCoordination ? "1" : "", ...m });
+  for (const [k, v] of [...u]) if (!v || (k === "vue" && v === "vignettes")) u.delete(k);
   const t = u.toString();
   return t ? `${ici}?${t}` : ici;
 };
 const lienGuilde = chargerContenu().liens.changethegame_guilde;
-const profil = (p: ProjetVu) => (p.lead?.id ? profilCtg(p.lead.id, lienGuilde) : null);
+const profil = (p: ProjetMembre) => (p.lead?.id ? profilCtg(p.lead.id, lienGuilde) : null);
 const brouillons = projets.filter((p) => p.niveau >= 4 && ((p.resume && !p.resume_valide) || (p.enjeux && !p.enjeux_valide))).length;
-const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.famille] ?? ""} · ${p.famille.libelle}` : (NATURES[p.nature] ?? p.nature);
+const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ?? NATURES[p.nature] ?? p.nature;
 ---
 <Base titre="Projets et missions">
   <p class="surtitre"><a href="/membre">Espace membres</a> · Projets</p>
@@ -117,13 +114,19 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
           ))}
         </div>
       )}
+      {coordination && (
+        <p class="bascule">
+          <a href={lien({ vue_coordination: vueCoordination ? "" : "1" })} role="switch" aria-checked={vueCoordination ? "true" : "false"}>
+            <span class="interrupteur" aria-hidden="true"></span> Vue coordination
+          </a>
+          <span class="doux">{vueCoordination ? "Tous les projets, tels que la coordination les voit." : "Vous voyez la liste comme un·e membre, plus les projets dont vous faites partie."}</span>
+        </p>
+      )}
       {projets.length > 0 && (
         <div class="outils">
-          <nav class="puces" aria-label="Filtrer par famille">
-            <a href={lien({ famille: "toutes", groupe: "" })} aria-current={familleChoisie === "toutes" ? "true" : undefined}>Toutes · {projets.length}</a>
-            {Object.entries(FAMILLES).filter(([f]) => compteFamille(f) > 0).map(([f, l]) => (
-              <a href={lien({ famille: f, groupe: "" })} aria-current={familleChoisie === f ? "true" : undefined}>{l} · {compteFamille(f)}</a>
-            ))}
+          <nav class="puces" aria-label="Filtrer mes projets">
+            <a href={lien({ mes: "" })} aria-current={!mes ? "true" : undefined}>Tous · {projets.length}</a>
+            <a href={lien({ mes: "1" })} aria-current={mes ? "true" : undefined}>Mes projets · {projets.filter((p) => p.role).length}</a>
           </nav>
           {brouillons > 0 && <a class="bouton creux" href={`${ici}/brouillons`}>Brouillons à valider · {brouillons}</a>}
           <nav class="vues" aria-label="Affichage">
@@ -132,19 +135,11 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
           </nav>
         </div>
       )}
-      {classesDispo.length > 1 && (
-        <nav class="puces sous" aria-label="Filtrer par classe de quête">
-          <a href={lien({ classe: "" })} aria-current={!classeChoisie ? "true" : undefined}>Toutes les classes</a>
-          {classesDispo.map((c) => (
-            <a href={lien({ classe: c.code })} aria-current={classeChoisie === c.code ? "true" : undefined}>{c.libelle} · {projets.filter((p) => p.classe?.code === c.code).length}</a>
-          ))}
-        </nav>
-      )}
-      {familleChoisie === "groupe" && groupesDispo.length > 1 && (
-        <nav class="puces sous" aria-label="Filtrer par groupe de travail">
-          <a href={lien({ groupe: "" })} aria-current={!groupeChoisi ? "true" : undefined}>Tous les groupes</a>
-          {groupesDispo.map((g) => (
-            <a href={lien({ groupe: g.code })} aria-current={groupeChoisi === g.code ? "true" : undefined}>{g.libelle} · {projets.filter((p) => p.famille?.code === g.code).length}</a>
+      {typesDispo.length > 1 && (
+        <nav class="puces sous" aria-label="Filtrer par type de projet">
+          <a href={lien({ type: "" })} aria-current={!typeChoisi ? "true" : undefined}>Tous les types</a>
+          {typesDispo.map((t) => (
+            <a href={lien({ type: t })} aria-current={typeChoisi === t ? "true" : undefined}>{TYPES_PROJET[t]} · {parmi.filter((p) => p.type === t).length}</a>
           ))}
         </nav>
       )}
@@ -152,7 +147,7 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
       {projets.length === 0 ? (
         <p class="doux">Aucun projet visible pour l'instant.</p>
       ) : filtres.length === 0 ? (
-        <p class="doux">Aucun projet dans ce filtre.</p>
+        <p class="doux">{mes ? "Vous ne faites partie de l'équipe d'aucun projet de ce filtre." : "Aucun projet dans ce filtre."}</p>
       ) : vue === "vignettes" ? (
         <VignettesProjets projets={filtres} libellesEtapes={libellesEtapes} />
       ) : (
@@ -160,8 +155,9 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
           {filtres.map((p) => (
             <li>
               <a href={`${ici}/${encodeURIComponent(p.id)}`}><b>{p.titre}</b></a>
-              <span class="etiquette">{etiquetteFamille(p)}</span>
-              {p.niveau >= 4 && <span class="pastille">Votre équipe</span>}
+              <span class="etiquette">{etiquette(p)}</span>
+              {p.role ? <span class="pastille">{p.role === "referent" ? "Vous êtes référent·e" : "Partie prenante"}</span>
+                : p.niveau >= 4 && <span class="pastille">Votre équipe</span>}
               <p class="doux">
                 {[p.territoire, p.etape ? libellesEtapes[p.etape] ?? p.etape : null].filter(Boolean).join(" · ") || (p.phrase ?? "")}
               </p>
@@ -212,6 +208,12 @@ const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.fami
   .puces.sous a { min-height: 34px; font-weight: 500; font-size: .88rem; }
   .vues a { border-radius: 8px; }
   .puces a[aria-current="true"], .vues a[aria-current="true"] { background: var(--encre); color: var(--fond); border-color: var(--encre); }
+  .bascule { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 14px; }
+  .bascule a { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font-weight: 600; color: var(--encre); text-decoration: none; }
+  .interrupteur { width: 36px; height: 20px; border-radius: 999px; background: var(--trait); position: relative; transition: background .15s; }
+  .interrupteur::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: left .15s; }
+  .bascule a[aria-checked="true"] .interrupteur { background: var(--accent); }
+  .bascule a[aria-checked="true"] .interrupteur::after { left: 18px; }
   .lead-contact { margin: 0; font-size: .86rem; color: var(--doux); overflow-wrap: anywhere; }
   .ligne-resume { margin-top: 4px; font-size: .94rem; max-width: 75ch; }
   .pilotes { display: grid; gap: 10px; margin-bottom: 18px; }

@@ -65,7 +65,7 @@ SELECT pg_temp.ok('reprendre un écarté : retour dans la salle',
 RESET ROLE;
 SELECT pg_temp.ok('type proposé d''après la famille',
   public.type_depuis_famille('gt-pistes') || ' ' || public.type_depuis_famille('gt-sdc') || ' ' || public.type_depuis_famille('socle-admin')
-  || ' ' || public.type_depuis_famille('coordination-spw'), 'piste gt mission_interne mission_accompagnants');
+  || ' ' || public.type_depuis_famille('coordination-spw'), 'piste gt socle mission_accompagnants');
 
 -- Vitrine à valider : une mission n'y apparaît qu'une fois devenue projet dans la salle d'attente.
 UPDATE projets SET resume_public = 'Résumé proposé.', resume_valide = false WHERE source_pilote = 'pilote-x' AND parent_id IS NOT NULL;

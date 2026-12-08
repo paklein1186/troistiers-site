@@ -20,6 +20,11 @@ export function messageBase(e: unknown, defaut = "L'action n'a pas abouti. Rées
   if (/déjà en attente/.test(m)) return "Votre candidature est déjà en attente.";
   if (/déjà traitée/.test(m)) return "Cette proposition a déjà été traitée.";
   if (code === "23514" || code === "22023") return "Valeur refusée par la base.";
+  // La base ne connaît pas la fonction appelée : une migration n'a pas encore été appliquée.
+  if (code === "PGRST202" || code === "42883")
+    return "La base Trois-Tiers n'a pas encore cette fonction : une migration reste à appliquer (SQL Editor de Supabase).";
+  if (code === "42P01") return "La base Trois-Tiers n'a pas encore cette table : une migration reste à appliquer.";
+  if (code) return `${defaut} (code ${code})`;
   return defaut;
 }
 
