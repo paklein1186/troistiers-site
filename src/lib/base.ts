@@ -783,19 +783,23 @@ export const projetsMembre = (acteur: string | null, vueCoordination = false) =>
   rpc<ProjetMembre[]>("projets_membre", { p_acteur: acteur, p_vue_coordination: vueCoordination });
 export interface EquipeProjet {
   chantier: string; type: TypeChantier | null; type_confirme: boolean; referent_vacant: boolean;
-  peut_gerer: boolean; peut_designer_referent: boolean;
-  membres: { id: string; nom: string | null; role: RoleEquipe; intention: string | null; ajoute_le: string }[];
+  peut_gerer: boolean; peut_designer_referent: boolean; adhesion: "ouvert" | "sous_validation" | "ferme"; cadre_version: number | null;
+  membres: { id: string; nom: string | null; role: RoleEquipe; intention: string | null; ajoute_le: string;
+    droit: "edition" | "lecture"; lecture_cadre: boolean; cadre_version: number | null }[];
   candidats: { id: string; nom: string }[] | null;
 }
 /** Équipe du projet (référent, parties prenantes) : null si la personne n'a pas à la voir ou si le projet n'est pas qualifié. */
 export const equipeProjet = (projet: string, acteur: string) => rpc<EquipeProjet | null>("equipe_projet", { p_projet: projet, p_acteur: acteur });
+/** Droit d'une partie prenante sur le projet : édition (par défaut) ou lecture. Référent·e ou coordination. */
+export const reglerDroitMembre = (acteur: string, projet: string, personne: string, droit: "edition" | "lecture") =>
+  rpc<null>("regler_droit_membre", { p_projet: projet, p_personne: personne, p_droit: droit, p_acteur: acteur });
 export const reglerTypeProjet = (acteur: string, projet: string, type: TypeChantier) =>
   rpc<null>("regler_type_projet", { p_projet: projet, p_type: type, p_acteur: acteur });
 /** Cadre pour rejoindre un projet (note complémentaire au pont, 8/12), selon le rang de la personne sur son chantier. */
 export interface CadreProjet {
-  chantier: string; rang: number; statut: string; adhesion: "validation" | "ouvert"; quete: string | null; intention_max: number;
+  chantier: string; rang: number; statut: string; adhesion: "ouvert" | "sous_validation" | "ferme"; quete: string | null; intention_max: number;
   cadre: { version: number; intention: string; publie_le: string; pressenties: string[] | null;
-    modalites: { qui_peut_entrer?: string; attentes?: string; confidentialite?: string; duree?: string; sortie?: string } } | null;
+    modalites: import("./cadre").Modalites } | null;
   mon_role: { role: RoleEquipe; intention: string | null; cadre_version: number | null } | null;
   ma_demande: { id: string; statut: "en_attente" | "acceptee" | "refusee" | "retiree"; intention: string } | null;
   demandes: { id: string; personne: string; nom: string | null; intention: string; cadre_version: number; le: string }[] | null;
@@ -813,7 +817,7 @@ export const accepterCadre = (acteur: string, chantier: string, version: number,
   rpc<null>("accepter_cadre", { p_chantier: chantier, p_cadre_version: version, p_intention: intention, p_acteur: acteur });
 export const modifierIntention = (acteur: string, chantier: string, intention: string) =>
   rpc<null>("modifier_intention", { p_chantier: chantier, p_intention: intention, p_acteur: acteur });
-export const reglerAdhesionChantier = (acteur: string, chantier: string, adhesion: "validation" | "ouvert") =>
+export const reglerAdhesionChantier = (acteur: string, chantier: string, adhesion: "ouvert" | "sous_validation" | "ferme") =>
   rpc<null>("regler_adhesion_chantier", { p_chantier: chantier, p_adhesion: adhesion, p_acteur: acteur });
 /** role : referent, partie_prenante, vacant (« vacant, coordination ») ou null pour retirer la personne. */
 export const designerEquipeProjet = (acteur: string, projet: string, personne: string | null, role: RoleEquipe | "vacant" | null) =>

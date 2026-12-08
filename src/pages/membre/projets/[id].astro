@@ -15,6 +15,8 @@ import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion }
 import ReperesProjet from "../../../components/ReperesProjet.astro";
 import { citerLieu, nomsDuProjet, trancherIdentiteEntite, type NomCite } from "../../../lib/base";
 import { designerEquipeProjet, equipeProjet, reglerTypeProjet, TYPES_PROJET, type EquipeProjet, type TypeChantier } from "../../../lib/base";
+import { CONFIDENTIALITE, ENVELOPPE, lireModalites, MODELES, MODES_ENTREE, REUNIONS, RUBRIQUES, rubriquesRemplies, TYPE_GROUPE, type Brouillon, type ModeEntree } from "../../../lib/cadre";
+import { reglerDroitMembre } from "../../../lib/base";
 import { accepterCadre, cadreProjet, deciderDemande, modifierIntention, publierCadre, reglerAdhesionChantier, rejoindreChantier, type CadreProjet } from "../../../lib/base";
 import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
@@ -90,12 +92,12 @@ if (Astro.request.method === "POST" && acteur) {
       const coche = (n: string) => f.get(n) === "on";
       let suite = action;
       if (action === "cadre_publier") {
-        const champ = (n: string) => String(f.get(n) ?? "").trim().slice(0, 2000);
-        const modalites = Object.fromEntries(["qui_peut_entrer", "attentes", "confidentialite", "duree", "sortie"].map((k) => [k, champ(k)]).filter(([, v]) => v));
-        const pressenties = champ("pressenties").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 50);
-        await publierCadre(acteur, c.chantier, champ("intention_cadre"), modalites, pressenties);
+        const pressenties = String(f.get("pressenties") ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 50);
+        await publierCadre(acteur, c.chantier, String(f.get("intention_cadre") ?? "").trim().slice(0, 2000), lireModalites(f) as Record<string, string>, pressenties);
       } else if (action === "cadre_adhesion") {
-        await reglerAdhesionChantier(acteur, c.chantier, f.get("adhesion") === "ouvert" ? "ouvert" : "validation");
+        const mode = String(f.get("adhesion") ?? "");
+        if (!(mode in MODES_ENTREE)) throw Object.assign(new Error("mode d'entrée inconnu"), { code: "23514" });
+        await reglerAdhesionChantier(acteur, c.chantier, mode as ModeEntree);
       } else if (action === "rejoindre") {
         if (!coche("cadre_ok") || !coche("modalites_ok")) throw Object.assign(new Error("il faut valider le cadre et accepter ses modalités"), { code: "23514" });
         const r = await rejoindreChantier(acteur, c.chantier, version, true, intention);
@@ -114,6 +116,9 @@ if (Astro.request.method === "POST" && acteur) {
       const t = String(f.get("type") ?? "");
       if (!(t in TYPES_PROJET)) throw Object.assign(new Error("choisissez un type"), { code: "23514" });
       await reglerTypeProjet(acteur, id, t as TypeChantier);
+    } else if (action === "droit_lecture" || action === "droit_edition") {
+      await reglerDroitMembre(acteur, id, String(f.get("personne") ?? ""), action === "droit_lecture" ? "lecture" : "edition");
+      return Astro.redirect(`${ici}?fait=${action}#equipe`, 303);
     } else if (action === "equipe_ajouter" || action === "equipe_role" || action === "equipe_retirer" || action === "equipe_vacant") {
       // Équipe du projet : la coordination désigne le référent ; le référent gère les parties prenantes (la base vérifie).
       const personne = String(f.get("personne") ?? "");
@@ -252,7 +257,9 @@ const FAITS: Record<string, string> = {
   resume_valider: "Résumé et enjeux validés : le résumé s'affiche là où le titre est visible, les enjeux là où les besoins le sont.",
   resume_retirer: "Validation retirée : résumé et enjeux ne s'affichent plus hors de l'équipe.",
   type: "Type du projet enregistré.",
-  cadre_publier: "Cadre publié. Les parties prenantes sont invitées à accepter la nouvelle version.",
+  droit_lecture: "Cette personne voit le projet en lecture seule.",
+  droit_edition: "Cette personne peut de nouveau modifier le projet.",
+  cadre_publier: "Cadre publié. Les parties prenantes sont invitées à accepter la nouvelle version ; d'ici là, elles le voient en lecture seule.",
   cadre_adhesion: "Réglage enregistré.",
   rejoindre: "Demande envoyée : le ou la référent·e (ou la coordination) va la lire.",
   rejoint: "Bienvenue dans l'équipe : le projet est ouvert, vous en êtes partie prenante.",
@@ -486,14 +493,24 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
 
       {cadre && cadre.statut === "qualifie" && (() => {
         const k = cadre.cadre;
+        const m = k?.modalites ?? {};
         const gere = cadre.rang >= 3;
-        const MODALITES: [keyof NonNullable<typeof k>["modalites"], string][] = [
-          ["qui_peut_entrer", "Qui peut entrer"], ["attentes", "Ce qui est attendu (temps, réunions, contributions)"],
-          ["confidentialite", "Confidentialité et usage des contenus"], ["duree", "Durée"],
-          ["sortie", "Conditions de sortie"],
-        ];
-        const peutDemander = !cadre.mon_role && cadre.rang >= 1 && k && !cadre.quete && cadre.ma_demande?.statut !== "en_attente";
+        // Ce que le référent part : le cadre publié, sinon un modèle (type choisi dans l'adresse, sinon le type du projet).
+        const choixModele = Astro.url.searchParams.get("modele");
+        const modele = (choixModele && choixModele in MODELES ? choixModele : equipe?.type ?? null) as keyof typeof MODELES | null;
+        const depart: Brouillon = k && !choixModele ? { intention: k.intention, modalites: k.modalites } : modele ? MODELES[modele] : { intention: "", modalites: {} };
+        const peutDemander = !cadre.mon_role && cadre.rang >= 1 && k && !cadre.quete && cadre.adhesion !== "ferme" && cadre.ma_demande?.statut !== "en_attente";
         const aJour = !cadre.mon_role || !k || cadre.mon_role.role === "referent" || cadre.mon_role.cadre_version === k.version;
+        const lignes: [string, string | undefined][] = [
+          ["Engagements", m.reunions ? REUNIONS[m.reunions] + (m.reunions_note ? `. ${m.reunions_note}` : "") : m.reunions_note],
+          ["Enveloppe", m.enveloppe ? ENVELOPPE[m.enveloppe] + (m.enveloppe === "prevue" ? " : elle se décide dans le contrat de la quête sur ChangeTheGame." : ".") : undefined],
+          ["Ce qu'on attend des membres", m.attentes],
+          ["Confidentialité et intimité", [m.confidentialite_niveau ? CONFIDENTIALITE[m.confidentialite_niveau] : null, m.confidentialite].filter(Boolean).join(". ") || undefined],
+          ["Type de groupe", m.type_groupe ? TYPE_GROUPE[m.type_groupe] : undefined],
+          ["Qui peut entrer", m.qui_peut_entrer], ["Durée", m.duree], ["Conditions de sortie", m.sortie],
+          ["Personnes pressenties", (k?.pressenties ?? []).join(", ") || undefined],
+        ];
+        const aide = (cle: string) => RUBRIQUES.find((r) => r.cle === cle)?.aide;
         return (
           <section class="panneau bloc" id="cadre">
             <h2>Cadre pour rejoindre</h2>
@@ -503,16 +520,16 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
             ) : (
               <>
                 <p class="intention-cadre">{k.intention}</p>
-                <dl class="modalites">
-                  {MODALITES.filter(([c]) => k.modalites[c]).map(([c, l]) => <><dt>{l}</dt><dd>{k.modalites[c]}</dd></>)}
-                  {(k.pressenties ?? []).length > 0 && <><dt>Personnes pressenties</dt><dd>{k.pressenties!.join(", ")}</dd></>}
-                </dl>
-                <p class="doux">Version {k.version}, publiée le {new Date(k.publie_le).toLocaleDateString("fr-BE")}.
-                  {" "}{cadre.adhesion === "ouvert" ? "Projet ouvert : on y entre directement." : "Chaque demande est lue par le ou la référent·e, ou la coordination."}</p>
+                <dl class="modalites">{lignes.filter(([, v]) => v).map(([l, v]) => <><dt>{l}</dt><dd>{v}</dd></>)}</dl>
+                <p class="doux">Version {k.version}, publiée le {new Date(k.publie_le).toLocaleDateString("fr-BE")}. {MODES_ENTREE[cadre.adhesion]}.</p>
+                {m.enveloppe === "prevue" && !cadre.quete && gere && (
+                  <p class="encart">Une enveloppe est prévue : son montant et sa répartition se décident dans le contrat de la quête, sur ChangeTheGame. Pour cela, ce projet doit devenir une quête.</p>
+                )}
               </>
             )}
 
             {cadre.quete && !cadre.mon_role && <p>La quête de ce projet est active : la demande pour rejoindre se fait sur ChangeTheGame.</p>}
+            {cadre.adhesion === "ferme" && !cadre.mon_role && k && <p class="doux">Ce projet est fermé : on y entre sur invitation du ou de la référent·e, ou de la coordination.</p>}
             {cadre.ma_demande?.statut === "en_attente" && <p class="pastille">Votre demande attend une réponse. Votre intention : « {cadre.ma_demande.intention} »</p>}
             {cadre.ma_demande?.statut === "refusee" && !cadre.mon_role && <p class="doux">Votre dernière demande n'a pas été retenue. Vous pouvez en faire une nouvelle.</p>}
 
@@ -532,7 +549,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
             {cadre.mon_role && k && !aJour && (
               <form method="post" class="formulaire rejoindre">
                 <h3>Le cadre a changé</h3>
-                <p class="doux">Vous aviez accepté la version {cadre.mon_role.cadre_version ?? "précédente"}. Vous gardez votre accès ; acceptez la version {k.version} quand vous l'avez lue.</p>
+                <p class="doux">Vous aviez accepté la version {cadre.mon_role.cadre_version ?? "précédente"}. En attendant, vous voyez le projet en lecture seule ; acceptez la version {k.version} pour retrouver l'édition.</p>
                 <input type="hidden" name="action" value="cadre_accepter" />
                 <input type="hidden" name="version" value={k.version} />
                 <label class="case"><input type="checkbox" name="cadre_ok" required /> J'ai lu le cadre (version {k.version}) et je le valide.</label>
@@ -543,7 +560,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
             {cadre.mon_role && (
               <form method="post" class="formulaire">
                 <input type="hidden" name="action" value="intention" />
-                <label for="mon-intention">Mon intention dans ce projet <span class="doux">(sous mon nom dans l'équipe)</span></label>
+                <label for="mon-intention">Mon intention dans ce projet <span class="doux">(sous mon nom dans l'équipe ; {cadre.intention_max} caractères au plus)</span></label>
                 <textarea id="mon-intention" name="intention" rows="2" maxlength={cadre.intention_max} required>{cadre.mon_role.intention ?? ""}</textarea>
                 <div><button type="submit" class="bouton creux">Enregistrer</button></div>
               </form>
@@ -568,36 +585,63 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
               </div>
             )}
             {gere && (cadre.en_retard ?? []).length > 0 && (
-              <p class="doux">Pas encore accepté la dernière version : {cadre.en_retard!.map((r) => `${r.nom ?? "(sans nom)"} (v${r.version ?? "–"})`).join(", ")}.</p>
+              <p class="doux">Pas encore accepté la dernière version (en lecture seule d'ici là) : {cadre.en_retard!.map((r) => `${r.nom ?? "(sans nom)"} (v${r.version ?? "–"})`).join(", ")}.</p>
             )}
             {gere && (
-              <details class="rediger" open={!k}>
+              <details class="rediger" open={!k || !!choixModele}>
                 <summary><strong>{k ? `Publier une nouvelle version (v${k.version + 1})` : "Rédiger et publier le cadre"}</strong></summary>
+                <p class="doux modeles">Partir d'un modèle : {Object.keys(MODELES).map((t, n) => (
+                  <>{n > 0 && " · "}<a href={`${ici}?modele=${t}#cadre`} aria-current={modele === t && (!k || choixModele) ? "true" : undefined}>{TYPES_PROJET[t as TypeChantier]}</a></>
+                ))}. Le modèle remplit le formulaire ; rien n'est publié avant votre relecture.</p>
+                <p class="doux">{rubriquesRemplies(depart)} rubriques remplies sur 9.</p>
                 <form method="post" class="formulaire">
                   <input type="hidden" name="action" value="cadre_publier" />
-                  <label for="intention_cadre">Intention du projet</label>
-                  <textarea id="intention_cadre" name="intention_cadre" rows="3" maxlength="2000" required>{k?.intention ?? ""}</textarea>
-                  {MODALITES.map(([c, l]) => (
+                  <label for="intention_cadre">Intention du projet <span class="aide">{aide("intention")}</span></label>
+                  <textarea id="intention_cadre" name="intention_cadre" rows="3" maxlength="2000" required>{depart.intention}</textarea>
+
+                  <fieldset><legend>Engagements <span class="aide">{aide("reunions")}</span></legend>
+                    {Object.entries(REUNIONS).map(([v, l]) => <label class="case"><input type="radio" name="reunions" value={v} checked={depart.modalites.reunions === v} /> {l}</label>)}
+                    <input name="reunions_note" maxlength="2000" placeholder="Note : rythme, format, lieu" value={depart.modalites.reunions_note ?? ""} />
+                  </fieldset>
+
+                  <fieldset><legend>Enveloppe <span class="aide">{aide("enveloppe")}</span></legend>
+                    {Object.entries(ENVELOPPE).map(([v, l]) => <label class="case"><input type="radio" name="enveloppe" value={v} checked={depart.modalites.enveloppe === v} /> {l}</label>)}
+                  </fieldset>
+
+                  <label for="attentes">Ce qu'on attend des membres <span class="aide">{aide("attentes")}</span></label>
+                  <textarea id="attentes" name="attentes" rows="2" maxlength="2000">{depart.modalites.attentes ?? ""}</textarea>
+
+                  <fieldset><legend>Confidentialité et intimité <span class="aide">{aide("confidentialite")}</span></legend>
+                    {Object.entries(CONFIDENTIALITE).map(([v, l]) => <label class="case"><input type="radio" name="confidentialite_niveau" value={v} checked={depart.modalites.confidentialite_niveau === v} /> {l}</label>)}
+                    <textarea name="confidentialite" rows="2" maxlength="2000" placeholder="Note : usage des contenus, ce qui peut être publié">{depart.modalites.confidentialite ?? ""}</textarea>
+                  </fieldset>
+
+                  <fieldset><legend>Type de groupe <span class="aide">{aide("type_groupe")}</span></legend>
+                    {Object.entries(TYPE_GROUPE).map(([v, l]) => <label class="case"><input type="radio" name="type_groupe" value={v} checked={depart.modalites.type_groupe === v} /> {l}</label>)}
+                  </fieldset>
+
+                  {(["qui_peut_entrer", "duree", "sortie"] as const).map((c) => (
                     <>
-                      <label for={c}>{l}</label>
-                      <textarea id={c} name={c} rows="2" maxlength="2000">{k?.modalites[c] ?? ""}</textarea>
+                      <label for={c}>{RUBRIQUES.find((r) => r.cle === c)!.titre} <span class="aide">{aide(c)}</span></label>
+                      <textarea id={c} name={c} rows="2" maxlength="2000">{depart.modalites[c] ?? ""}</textarea>
                     </>
                   ))}
-                  <label for="pressenties">Personnes pressenties <span class="doux">(noms séparés par des virgules ; lisibles des parties prenantes seulement)</span></label>
+                  <label for="pressenties">Personnes pressenties <span class="aide">Noms séparés par des virgules ; lisibles des parties prenantes seulement.</span></label>
                   <input id="pressenties" name="pressenties" maxlength="2000" value={(k?.pressenties ?? []).join(", ")} />
-                  <p class="doux">Chaque publication crée une nouvelle version. Les parties prenantes gardent leur accès et sont invitées à l'accepter.</p>
+                  <p class="doux">Chaque publication crée une nouvelle version. Les parties prenantes qui ne l'ont pas encore acceptée passent en lecture seule jusqu'à ce qu'elles l'acceptent.</p>
                   <div><button type="submit">Publier</button></div>
                 </form>
-                <form method="post" class="formulaire">
-                  <input type="hidden" name="action" value="cadre_adhesion" />
-                  <label for="adhesion">Les demandes pour rejoindre</label>
-                  <select id="adhesion" name="adhesion">
-                    <option value="validation" selected={cadre.adhesion === "validation"}>sont validées par le ou la référent·e (ou la coordination)</option>
-                    <option value="ouvert" selected={cadre.adhesion === "ouvert"}>sont acceptées d'office (projet ouvert)</option>
-                  </select>
-                  <div><button type="submit" class="bouton creux">Enregistrer</button></div>
-                </form>
               </details>
+            )}
+            {gere && (
+              <form method="post" class="formulaire">
+                <input type="hidden" name="action" value="cadre_adhesion" />
+                <label for="adhesion">Mode d'entrée</label>
+                <select id="adhesion" name="adhesion">
+                  {Object.entries(MODES_ENTREE).map(([v, l]) => <option value={v} selected={cadre.adhesion === v}>{l}</option>)}
+                </select>
+                <div><button type="submit" class="bouton creux">Enregistrer</button></div>
+              </form>
             )}
           </section>
         );
@@ -622,6 +666,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
                     <li>
                       <div>
                         <b>{m.nom ?? "(sans nom)"}</b> <span class="pastille">{m.role === "referent" ? "Référent·e" : "Partie prenante"}</span>
+                        {m.role !== "referent" && m.droit === "lecture" && <span class="doux"> · lecture seule{m.lecture_cadre ? ` (cadre v${equipe!.cadre_version} pas encore accepté)` : ""}</span>}
                         {m.intention && <p class="doux intention">« {m.intention} »</p>}
                       </div>
                       {equipe!.peut_gerer && (m.role !== "referent" || equipe!.peut_designer_referent) && (
@@ -631,6 +676,9 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
                           {equipe!.peut_designer_referent && m.role !== "referent" && (
                             <button type="submit" name="action" value="equipe_role" class="bouton creux">Désigner référent·e</button>
                           )}
+                          {m.role !== "referent" && (m.droit === "lecture"
+                            ? <button type="submit" name="action" value="droit_edition" class="bouton creux">Rendre l'édition</button>
+                            : <button type="submit" name="action" value="droit_lecture" class="bouton creux">Lecture seule</button>)}
                           {m.role === "referent" && equipe!.peut_designer_referent
                             ? <button type="submit" name="action" value="equipe_vacant" class="bouton creux">Rendre le poste vacant</button>
                             : <button type="submit" name="action" value="equipe_retirer" class="bouton creux">Retirer</button>}
@@ -890,6 +938,11 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
   .rejoindre h3, .demandes h3 { margin: 0 0 4px; }
   .case { display: flex; gap: 8px; align-items: flex-start; }
   .demandes, .rediger { margin-top: 16px; }
+  .aide { display: block; font-weight: 400; font-size: .86rem; color: var(--doux); }
+  fieldset { border: 1px solid var(--trait); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; margin: 0; min-width: 0; }
+  legend { font-weight: 600; padding: 0 4px; }
+  .modeles a[aria-current="true"] { font-weight: 700; }
+  .encart { padding: 10px 12px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 6px; }
   .titre { overflow-wrap: anywhere; }
   .besoin { border-top: 1px solid var(--trait, #ddd); padding-top: 10px; margin-top: 10px; }
   .besoin .rangee { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

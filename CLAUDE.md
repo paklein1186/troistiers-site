@@ -548,14 +548,18 @@ reçoit un badge de projet (`referent_mission` ou `membre_equipe`, N4, retiré a
 Page Projets (`projets_membre`) : filtres « Mes projets » et Type, bascule **« Vue coordination »** (coordination seule, fermée par
 défaut : la coordination voit alors comme un·e membre, plus ses projets). Fiche : blocs « Équipe du projet » et « Type du projet ».
 Migration `20261209220000_projets_liste_unique.sql`, tests `supabase/tests/projets_equipe.sql`.
-**Cadre et « Rejoindre » sur la fiche (8/12, branche `projets/cadre-rejoindre`)** : bloc « Cadre pour rejoindre » de la fiche du
-projet (`cadre_projet`, migration `20261209230000_cadre_projet.sql` ; le reste existait : `publier_cadre`, `rejoindre_chantier`,
-`decider_demande`, `accepter_cadre`, `modifier_intention`, `regler_adhesion_chantier`) : le référent ou la coordination rédige
-et publie le cadre (intention, qui peut entrer, attentes, confidentialité, durée, conditions de sortie, personnes pressenties),
-choisit « validation » ou « ouvert », lit les demandes et ceux qui n'ont pas accepté la dernière version ; un membre rejoint en
-trois étapes (cadre validé, modalités acceptées, intention ≤ 400 caractères), accepte une nouvelle version (accès gardé), change
-son intention. **À relier au contrat de quête de CTG** (`quest_contracts`, signatures, avenants votés, module OCU) : décision
-de PA attendue sur le rapport entre les deux.
+**Cadre et « Rejoindre » sur la fiche (8/12, branche `projets/cadre-rejoindre`)** : bloc « Cadre pour rejoindre » de la fiche
+(`cadre_projet`, migrations `20261209230000_cadre_projet.sql` et `20261209240000_cadre_modalites.sql` ; existaient déjà :
+`publier_cadre`, `rejoindre_chantier`, `decider_demande`, `accepter_cadre`, `modifier_intention`, `regler_adhesion_chantier`).
+**Option B de PA** : le cadre sert à entrer ; le **contrat de quête de CTG** (`quest_contracts`, OCU) vient ensuite pour les quêtes
+qui partagent de l'argent, et reprend le cadre comme point de départ ; enveloppe « prévue » → pousse le référent vers la quête.
+Rubriques (`src/lib/cadre.ts`, contrôlées par `verifier_modalites`) : intention, engagements (réunions + note), enveloppe
+(absente / prévue), attentes, confidentialité (ouverte / interne / intime + note), type de groupe (transparent / semi-transparent /
+fermé ; n'agit pas encore sur le niveau d'affichage), qui peut entrer, durée, sortie, personnes pressenties ; **un modèle par type
+de projet** pour aider le référent. **Réglages de PA du 8/12** : mode d'entrée `ouvert` / `sous_validation` / `ferme` (invitations
+seulement) ; droits édition par défaut, lecture réglable par le référent (`regler_droit_membre`, badge `lecteur_projet` N4 droit
+`lire`) ; nouvelle version → lecture seule jusqu'à acceptation (édition rendue à l'acceptation ou par le référent) ; **intention
+300 caractères**, contrôlée par la base. Fiche pour la session CTG : `docs/chantiers/cadre-ctg.md`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
@@ -613,7 +617,7 @@ jet du cadre dans « À valider » du référent, ne le publie jamais ; lit les 
 les recopier. CTG (session générique) : cadre versionné par quête, intention et version acceptée par membre, formulaire en trois
 étapes (réutiliser `quest_access_requests` / `quest_access_grants`), tagline, MCP pour le site. **En attente de PA (réglages
 prévus)** : demande validée par le référent ou acceptée d'office si « ouvert » (réglage par chantier, `validation` par défaut) ;
-accès d'un membre qui n'accepte pas le nouveau cadre (gardé par défaut) ; longueur de l'intention : **400 caractères au plus** (décision de PA du 8/12).
+accès d'un membre qui n'accepte pas le nouveau cadre (gardé par défaut) ; longueur de l'intention : **300 caractères au plus** (décision de PA du 8/12, remplace 400).
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
