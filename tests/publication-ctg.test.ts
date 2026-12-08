@@ -245,35 +245,14 @@ describe("publication automatique des quêtes (visibilité)", () => {
     expect(ferme.fx).not.toHaveBeenCalled();
   });
 
-  it("création automatique : transparent → publique ; semi validé → membres ; semi nouveau → brouillon en attente ; doublon → attente", async () => {
+  it("création automatique abandonnée (8/12) : create_auto n'est jamais appelée, même interrupteur ouvert", async () => {
     enregistres.length = 0; attentes.length = 0;
-    transparents = [
-      { projet: "p1", titre: "Atelier compost à Ciney", territoire: "Ciney", face: face({ titre: "Atelier compost à Ciney" }), attente: null, en_attente: false },
-      { projet: "p2", titre: "Journée de clôture AAP tiers-lieux", territoire: null, face: face(), attente: null, en_attente: false },
-      { projet: "p3", titre: "Réseau des GAL wallons", territoire: null, face: face({ visibilite: N2 }), attente: null, en_attente: false },
-      { projet: "p4", titre: "Tiers-lieux en maison de retraite", territoire: null, face: face({ visibilite: N3, validee_le: null }), attente: null, en_attente: true },
-    ];
-    const quetes = [{ id: "q9", title: "Journée de clôture AAP tiers-lieux ruraux", description: "", web_tags: [], projet_id: null },
-                    { id: "q8", title: "Atelier compost à Ciney", description: "", web_tags: [], projet_id: "pX" }];
-    const { fx, appels } = fauxCtg(true, (c) => ({ status: 200, body: c.action === "guild_quests" ? { quests: quetes } : c.action === "status" ? { ok: true } : { quest_id: `q-${c.projet_id}` } }));
-    expect(await m.publierAutomatiques(fx as any)).toEqual({ publiees: 3, en_attente: 1, erreurs: 0 });
-    const creations = appels.filter((a) => a.corps.action === "create_auto");
-    expect(creations.map((a) => [a.corps.projet_id, a.corps.visibilite.mode, a.corps.en_attente ?? false])).toEqual(
-      [["p1", "public", false], ["p3", "membres", false], ["p4", "membres", true]]);
-    expect(creations.every((a) => a.jeton === undefined)).toBe(true);
-    expect(enregistres.map((e) => [e[0], e[1], e[3]])).toEqual([["p1", "q-p1", false], ["p3", "q-p3", false], ["p4", "q-p4", true]]);
-    expect(enregistres[2][2]).toBe("retrait");
-    expect(attentes.map((a) => a[0])).toEqual(["p2"]);
-    expect(String(attentes[0][1])).toContain("quête proche");
-  });
-
-  it("création automatique d'une quête réservée : rien tant que CTG ne protège pas la visibilité", async () => {
-    enregistres.length = 0; attentes.length = 0;
-    transparents = [{ projet: "p3", titre: "Réseau des GAL wallons", territoire: null, face: face({ visibilite: N2 }), attente: null, en_attente: false }];
-    const { fx, appels } = fauxCtg(false, (c) => ({ status: 200, body: c.action === "guild_quests" ? { quests: [] } : { ok: true } }));
-    expect(await m.publierAutomatiques(fx as any)).toEqual({ publiees: 0, en_attente: 0, erreurs: 1 });
+    transparents = [{ projet: "p1", titre: "Atelier compost à Ciney", territoire: "Ciney", face: face({ titre: "Atelier compost à Ciney" }), attente: null, en_attente: false }];
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { quests: [] } }));
+    expect(await m.publierAutomatiques(fx as any)).toEqual({ publiees: 0, en_attente: 0, erreurs: 0 });
+    await expect(m.publierAuto(transparents[0] as any, fx as any)).rejects.toMatchObject({ statut: 410 });
     expect(appels.some((a) => a.corps.action === "create_auto")).toBe(false);
-    expect(String(attentes[0][1])).toContain("protège");
+    expect(enregistres).toEqual([]);
   });
 
   it("salle d'attente : non validée → retrait « privé » ; validée → mise à jour « validée » ; décisions CTG reprises au relevé", async () => {
