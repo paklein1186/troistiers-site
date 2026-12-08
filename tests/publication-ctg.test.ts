@@ -364,7 +364,7 @@ describe("perméabilité, étape 3 : retours depuis ChangeTheGame", () => {
 });
 
 describe("activation d'une quête par la coordination (8/12)", () => {
-  const faceA = { titre: "SDC", resume: "Aider les communes.", nature: "PROJECT", statut: "OPEN", etiquettes: [], lien_retour: "https://troistiers.space/projets/p1" } as const;
+  const faceA = { titre: "SDC", resume: "Aider les communes.", nature: "PROJECT", statut: "OPEN", etiquettes: [], lien_retour: "https://troistiers.space/projets/p1" } as any;
   beforeEach(() => {
     oublierProtection();
     delete process.env.CTG_PUBLICATION_AUTO;   // l'interrupteur de la synchro reste fermé : l'activation n'en dépend pas
