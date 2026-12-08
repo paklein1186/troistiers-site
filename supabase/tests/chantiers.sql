@@ -128,7 +128,7 @@ SELECT pg_temp.ok('rejoindre : ancienne version du cadre → refusé', pg_temp.e
 SELECT pg_temp.ok('rejoindre : intention vide → refusé', pg_temp.en('authenticated', :adh, format(
   'SELECT public.rejoindre_chantier(%L, 1, true, ''  '')', current_setting('t.sdc'))), 'refusé');
 SELECT pg_temp.ok('rejoindre : intention trop longue → refusé', pg_temp.en('authenticated', :adh, format(
-  'SELECT public.rejoindre_chantier(%L, 1, true, %L)', current_setting('t.sdc'), repeat('x', 141))), 'refusé');
+  'SELECT public.rejoindre_chantier(%L, 1, true, %L)', current_setting('t.sdc'), repeat('x', 401))), 'refusé');
 SELECT pg_temp.ok('rejoindre : demande en attente (validation par défaut)', pg_temp.en('authenticated', :adh, format(
   'SELECT public.rejoindre_chantier(%L, 1, true, ''Je connais bien le SDC de Ciney.'')', current_setting('t.sdc'))), 'en_attente');
 SELECT pg_temp.ok('l''observateur ne voit pas le chantier, ne le rejoint pas', pg_temp.en('authenticated', :obs, format(

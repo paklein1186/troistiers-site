@@ -180,7 +180,7 @@ CREATE TABLE public.reglages_chantiers (
 INSERT INTO public.reglages_chantiers (cle, valeur, note) VALUES
   ('seuil_rattachement', 'null', 'Confiance au-dessus de laquelle un signal est rattaché sans passer par la salle d''attente (en attente de PA).'),
   ('nourrir_general_niveau', '3', 'Niveau réseau minimal pour « Nourrir le Pilote » hors d''une fiche (en attente de PA : 2 = membres, 3 = actifs).'),
-  ('intention_longueur_max', '140', 'Longueur maximale de l''intention pour rejoindre (en attente de PA : une phrase, environ 140 caractères).'),
+  ('intention_longueur_max', '400', 'Longueur maximale de l''intention pour rejoindre (décision de PA du 8/12 : 400 caractères).'),
   ('acces_sans_dernier_cadre', '"garde"', 'Un membre qui n''a pas accepté le dernier cadre garde son accès (« garde ») ou le perd (« perd ») ; en attente de PA.');
 
 -- Cadre pour rejoindre, versionné. Seul le dernier publié s'applique ; les anciennes versions restent pour l'historique.
