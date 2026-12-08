@@ -611,6 +611,14 @@ pendant un veto, plus aucun geste vers la quête. `qui_active_quete`, `chantiers
 https://troistiers.space,http://localhost:4321`) côté ChangeTheGame ; `CTG_SITE_SYNC_KEY` et `SITE_URL=https://new.troistiers.space`
 sur la version d'essai (Infomaniak). Activation, gestes vers la quête et rappels du lundi ouverts sur l'essai ; la version d'essai
 crée de **vraies** quêtes dans la guilde (toujours sur un clic après relecture). `CTG_PUBLICATION_AUTO` reste `false`.
+**Activation complète (changethegame#99, 9/12 ; branche `quetes/activation-complete`)** : `create` emporte le **cadre** (rubriques
+de `cadre_modalites`, mode d'entrée, pressenties ; versé une fois, CTG en fait un **contrat en brouillon** au nom de qui active),
+les **territoires** (ids `territories`) et les **entités** (lieux : guilde CTG, ou fiche Space2 par son `ctg_entity_id` ; organisations
+GUILD / COMPANY avec leur rôle ; l'entité donne son accord sur CTG, `en_attente` sinon) ; `register_push` emporte l'intention
+(tagline, CTG ne remplit qu'une intention vide) et la version du cadre acceptée (ne fait que monter). Quête activée avant :
+« Verser dans la quête » (`cadre_push`, `liens_push`, une fois, noté par `noter_versement_ctg`). Ce qui n'a pas de fiche CTG reste
+sur le site (listé à recopier). Point 3 (réunions, décisions : actions `meeting` / `decision` au nom de la personne) : PR CTG à venir.
+Migration `20261210140000_activation_complete.sql`, tests `supabase/tests/activation_complete.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
