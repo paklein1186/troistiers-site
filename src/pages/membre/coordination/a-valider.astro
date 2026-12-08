@@ -1,0 +1,57 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { acteurConnecte, messageBase } from "../../../lib/acteur";
+import { baseConfiguree, evolutionsAValider, type TypeEvolution } from "../../../lib/base";
+
+// Nouveautés du Pilote à valider (8/12, 1B / 2A / 3A) : vue d'ensemble pour la coordination. Chaque référent·e les
+// traite sur la fiche de son projet (bloc « À valider ») ; un projet sans référent·e revient à la coordination.
+const u = Astro.locals.utilisateur;
+const ici = "/membre/coordination/a-valider";
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+if (!baseConfiguree()) return Astro.redirect("/membre");
+const acteur = await acteurConnecte(Astro.cookies);
+if (!acteur) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+
+let liste: Awaited<ReturnType<typeof evolutionsAValider>> = [];
+let message = "";
+try {
+  liste = await evolutionsAValider(acteur);
+} catch (e) {
+  message = (e as { code?: string })?.code === "42501" ? "Cette page est réservée à la coordination." : messageBase(e, "La liste n'a pas pu être chargée.");
+}
+const LIB: Record<TypeEvolution, [string, string]> = {
+  synthese: ["synthèse", "synthèses"], besoin: ["besoin", "besoins"], personne: ["personne", "personnes"],
+  entite: ["lieu ou organisation", "lieux ou organisations"], tache: ["tâche", "tâches"],
+};
+const detail = (t: Partial<Record<TypeEvolution, number>>) =>
+  Object.entries(t).map(([k, n]) => `${n} ${LIB[k as TypeEvolution][n! > 1 ? 1 : 0]}`).join(", ");
+---
+<Base titre="Nouveautés du Pilote à valider">
+  <section class="hero">
+    <h1>Nouveautés du Pilote à valider</h1>
+    <p class="lead">Ce que le Pilote a repéré de neuf dans les projets qualifiés : synthèse, besoins, personnes, lieux et organisations, tâches.
+      Le ou la référent·e valide sur la fiche du projet ; vous voyez ici tous les projets qui attendent.</p>
+  </section>
+  {message && <p class="avertissement" role="alert">{message}</p>}
+  {!message && (
+    <section class="panneau bloc">
+      <h2>Projets · {liste.length}</h2>
+      {liste.length === 0 ? <p class="doux">Rien à valider.</p> : (
+        <ul class="liste">
+          {liste.map((x) => (
+            <li>
+              <div><a href={`/membre/projets/${encodeURIComponent(x.projet)}#a-valider`}><b>{x.titre}</b></a>
+                <span class="doux"> · {detail(x.types)} · {x.referent ? `référent·e : ${x.referent}` : "sans référent·e : à vous"}</span></div>
+              <span class="pastille">{x.n}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )}
+</Base>
+
+<style>
+  .liste { list-style: none; margin: 0; padding: 0; }
+  .liste li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding-block: 10px; border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
+</style>

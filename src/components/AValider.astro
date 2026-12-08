@@ -1,0 +1,70 @@
+---
+// File « À valider » d'un projet (8/12) : ce que le Pilote a appris de neuf, proposé au référent et à la coordination.
+// Le mécanique (statut, échéance d'une tâche connue) passe seul ; ici, l'éditorial : on valide (texte corrigeable),
+// on commente ou on écarte. Une proposition remplacée par une plus récente disparaît d'elle-même.
+import type { Evolution, EvolutionsProjet } from "../lib/base";
+interface Props { evolutions: EvolutionsProjet; quete: boolean }
+const { evolutions, quete } = Astro.props;
+const LIB: Record<Evolution["type"], { titre: string; effet: string }> = {
+  synthese: { titre: "Synthèse du projet", effet: "Valider remplace la synthèse du projet par ce texte (corrigeable)." },
+  besoin: { titre: "Nouveau besoin", effet: "Valider en fait un besoin du projet, non public (à régler ensuite dans Besoins)." },
+  personne: { titre: "Nouvelle personne", effet: "Valider l'ajoute à l'équipe comme partie prenante." },
+  entite: { titre: "Lieu ou organisation cité", effet: "Valider le garde dans le projet ; la coordination le relie à sa fiche (bloc Lieu, territoire et organisations)." },
+  tache: { titre: "Nouvelle tâche", effet: "Valider la retient pour la quête ; elle est déjà dans la copie du Pilote." },
+};
+const corrigeable = (t: Evolution["type"]) => t === "synthese" || t === "besoin";
+const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
+---
+<section class="panneau bloc" id="a-valider">
+  <h2>À valider <span class="doux" style="font-size:1rem">({evolutions.en_attente.length})</span></h2>
+  <p class="doux">Ce que le Pilote a repéré de neuf dans ce projet depuis le dernier passage. Rien ne change sur la fiche sans votre décision
+    (les statuts et échéances des tâches déjà connues, eux, suivent le Pilote tout seuls).{quete && " Ce qui est validé pourra ensuite partir sur la quête."}</p>
+  {evolutions.en_attente.length === 0 && <p class="doux">Rien à valider pour l'instant.</p>}
+  {evolutions.en_attente.map((e) => (
+    <article class="evolution">
+      <p class="tete"><span class="pastille">{LIB[e.type].titre}</span> <span class="doux">{e.source ? `${e.source} · ` : ""}repéré le {date(e.cree_le)}</span></p>
+      {e.type === "synthese" && e.avant && (
+        <details><summary>Synthèse actuelle</summary><p class="texte">{e.avant}</p></details>
+      )}
+      <form method="post" class="formulaire">
+        <input type="hidden" name="evolution" value={e.id} />
+        {corrigeable(e.type)
+          ? <textarea name="texte" rows={e.type === "synthese" ? 6 : 2} maxlength={e.type === "synthese" ? 8000 : 200} aria-label="Texte proposé">{e.apres}</textarea>
+          : <p class="texte"><strong>{e.apres}</strong></p>}
+        <p class="doux">{LIB[e.type].effet}</p>
+        <div class="rangee">
+          <button type="submit" name="action" value="evolution_valider">Valider</button>
+          <button type="submit" name="action" value="evolution_ecarter" class="bouton creux">Écarter</button>
+        </div>
+      </form>
+      {e.commentaires.length > 0 && (
+        <ul class="simple commentaires">{e.commentaires.map((c) => <li><strong>{c.auteur ?? "—"}</strong> <span class="doux">{date(c.le)}</span> : {c.texte}</li>)}</ul>
+      )}
+      <form method="post" class="rangee commenter">
+        <input type="hidden" name="evolution" value={e.id} />
+        <input name="commentaire" maxlength="2000" placeholder="Ajouter un commentaire" aria-label="Commentaire" required />
+        <button type="submit" name="action" value="evolution_commenter" class="bouton creux">Commenter</button>
+      </form>
+    </article>
+  ))}
+  {evolutions.decidees.length > 0 && (
+    <details>
+      <summary>Décisions récentes ({evolutions.decidees.length})</summary>
+      <ul class="simple">
+        {evolutions.decidees.map((e) => (
+          <li>{e.statut === "validee" ? "Validé" : "Écarté"} · {LIB[e.type].titre} : {e.texte_final ?? e.apres}
+            <span class="doux"> · {e.decide_par ?? "—"}{e.decide_le && `, le ${date(e.decide_le)}`}{e.commentaires.length ? ` · ${e.commentaires.length} commentaire(s)` : ""}</span></li>
+        ))}
+      </ul>
+    </details>
+  )}
+</section>
+
+<style>
+  .evolution { border-top: 1px solid var(--trait, #ddd); padding-top: 12px; margin-top: 12px; display: grid; gap: 6px; }
+  .evolution .tete { margin: 0; }
+  .evolution .texte { white-space: pre-wrap; margin: 0; }
+  .evolution textarea { width: 100%; }
+  .commenter input { flex: 1 1 16rem; width: auto; }
+  .commentaires { font-size: .92rem; }
+</style>

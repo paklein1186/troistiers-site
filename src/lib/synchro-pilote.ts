@@ -13,7 +13,7 @@ import { importerComSiActif } from "./actualites";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { baseConfiguree, rpc, type BilanImport } from "./base";
+import { baseConfiguree, capterEvolutionsPilote, rpc, type BilanImport } from "./base";
 import { estBacASable } from "./bac-a-sable";
 
 const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
@@ -61,6 +61,9 @@ export async function synchroniserDepuisFichier(force = false): Promise<EtatSync
     // Contrat 1.2 : communications, opportunités et fiches de capitalisation (si les paquets sont actifs).
     const com = await importerComSiActif(SOURCE, donnees, null);
     if (com) console.log(`Synchro Pilote 3/3 : ${com.communications} communication(s), ${com.opportunites} opportunité(s), ${com.fiches} fiche(s).`);
+    // File « À valider » : ce que le Pilote a appris de neuf sur les projets qualifiés (8/12).
+    const evol = await capterEvolutionsPilote();
+    if (evol) console.log(`Synchro Pilote 3/3 : ${evol} nouveauté(s) à valider.`);
     const nouvel: EtatSynchro = { empreinte, le: essai_le, essai_le, bilan, fichier_lu: fichier };
     ecrireEtat(nouvel);
     console.log(`Synchro Pilote 3/3 : ${bilan.missions} missions, ${bilan.taches} tâches, ${bilan.retirees} retirée(s), contrat ${bilan.version ?? "?"}` +

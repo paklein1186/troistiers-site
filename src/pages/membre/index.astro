@@ -6,7 +6,7 @@ import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
-import { baseConfiguree, etapes, maRevue, mesDemandesATraiter, mesQuetes, mesTaches, type DemandeATraiter, adresseQueteCtg, type MaQuete, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { baseConfiguree, etapes, maRevue, mesDemandesATraiter, mesEvolutionsAValider, mesQuetes, mesTaches, type DemandeATraiter, adresseQueteCtg, type MaQuete, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { compteursMenu } from "../../lib/compteurs-coordination";
 import { estCoordination } from "../../lib/coordination";
 import { aLeBadge } from "../../lib/acces";
@@ -72,6 +72,8 @@ let tachesOuvertes: number | null = null;
 let appels = 0;
 // Demandes pour rejoindre en attente sur les projets dont la personne est référente.
 let demandes: DemandeATraiter[] = [];
+// Nouveautés du Pilote à valider sur les projets dont la personne est référente (8/12, 3A).
+let evolutions: { projet: string; titre: string; n: number }[] = [];
 // « Mes quêtes » (perméabilité, étape 4) : projets reliés à une quête où la personne est au registre.
 let quetes: MaQuete[] = [];
 let projets: ProjetVu[] = [];
@@ -95,9 +97,10 @@ if (onglet === "accueil" && oppActive()) {
   appels = await opportunitesVisibles(acteur).then((o) => (o.acces ? o.liste.length : 0)).catch(() => 0);
 }
 if (acteur && onglet === "accueil") {
-  [quetes, demandes] = await Promise.all([
+  [quetes, demandes, evolutions] = await Promise.all([
     mesQuetes(acteur).catch(() => []),
     mesDemandesATraiter(acteur).catch((e) => { console.error("Demandes à traiter :", e); return []; }),
+    mesEvolutionsAValider(acteur).catch((e) => { console.error("À valider :", e); return []; }),
   ]);
 }
 // Un seul projet concerné : la tuile mène droit à sa fiche ; sinon à « Mes projets ».
@@ -189,6 +192,12 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               <span>{demandes.length > 1 ? "demandes pour rejoindre" : "demande pour rejoindre"} {projetsDemandes.length > 1 ? "vos projets" : `« ${demandes[0].titre} »`}</span>
             </a>
           )}
+          {evolutions.length > 0 && (
+            <a class="cellule tuile" href={evolutions.length === 1 ? `/membre/projets/${encodeURIComponent(evolutions[0].projet)}#a-valider` : "/membre/projets?mes=1"}>
+              <span class="nombre">{evolutions.reduce((t, x) => t + x.n, 0)}</span>
+              <span>{evolutions.reduce((t, x) => t + x.n, 0) > 1 ? "nouveautés du Pilote" : "nouveauté du Pilote"} à valider {evolutions.length > 1 ? "dans vos projets" : `dans « ${evolutions[0].titre} »`}</span>
+            </a>
+          )}
           {aExaminer > 0 && (
             <a class="cellule tuile" href="/membre/revue">
               <span class="nombre">{aExaminer}</span>
@@ -208,7 +217,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             </a>
           )}
         </div>
-        {tachesOuvertes === null && aExaminer + codes.length + appels + demandes.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+        {tachesOuvertes === null && aExaminer + codes.length + appels + demandes.length + evolutions.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
 
       {quetes.length > 0 && (

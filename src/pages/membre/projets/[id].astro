@@ -6,7 +6,7 @@ import FaceCtgBloc from "../../../components/FaceCtg.astro";
 import {
   apercuProjet, baseConfiguree, candidater, changerEtape, deverrouillerEtape, etapes, mesDroits, NATURES,
   reglerDiffusion, reglerEnjeux, retoursProjet, reglerPresentationQuete, TYPES_QUETE, besoinsDuProjet, ecrireBesoin, peutDeciderPropositions, CATEGORIES_BESOIN, STATUTS_BESOIN, type BesoinsDuProjet, nouvellesProjet, reglerNouvelle, type NouvelleQuete, queteDuProjet, suppressionsProjet, type SuppressionPilote, reglerResume, publicationCtg, proposerPublicationCtg, enregistrerQueteCtg, adresseQueteCtg, resumeQuete, type ResumeQuete as Resume, changerNature, type FaceCtg, ROLES_CONTEXTUELS, rpc, SENSIBILITES, tachesProjet, typesContenu, validerDiffusion,
-  type Droits, type Etape, type ProjetVu, type Tache, profilCtg,
+  type Droits, type Etape, type ProjetVu, type Tache, profilCtg, evolutionsProjet, deciderEvolution, commenterEvolution, type EvolutionsProjet,
 } from "../../../lib/base";
 import { chargerContenu } from "../../../lib/contenu";
 import DiscussionQuete from "../../../components/DiscussionQuete.astro";
@@ -14,6 +14,7 @@ import ResumeQuete from "../../../components/ResumeQuete.astro";
 import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion } from "../../../lib/discussion-ctg";
 import ReperesProjet from "../../../components/ReperesProjet.astro";
 import BesoinsLieux from "../../../components/BesoinsLieux.astro";
+import AValider from "../../../components/AValider.astro";
 import { besoinsDesLieux, sourceBesoinLieu, type BesoinsLieu } from "../../../lib/besoins-lieux";
 import { citerLieu, nomsDuProjet, trancherIdentiteEntite, type NomCite } from "../../../lib/base";
 import { designerEquipeProjet, equipeProjet, reglerTypeProjet, TYPES_PROJET, type EquipeProjet, type TypeChantier } from "../../../lib/base";
@@ -156,6 +157,14 @@ if (Astro.request.method === "POST" && acteur) {
         categorie: String(f.get("categorie") ?? "GENERAL"), statut: String(f.get("statut") ?? "OPEN"), public: f.get("public") === "on",
       }, action === "besoin_retirer");
       return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}#besoins`, 303);
+    } else if (action === "evolution_valider" || action === "evolution_ecarter") {
+      // File « À valider » (8/12) : le référent ou la coordination décide (vérifié par la base).
+      const t = await deciderEvolution(acteur, String(f.get("evolution") ?? ""), action === "evolution_valider" ? "valider" : "ecarter",
+        f.has("texte") ? String(f.get("texte") ?? "").slice(0, 8000) : null);
+      return Astro.redirect(`${ici}?fait=${encodeURIComponent(action === "evolution_valider" ? `evolution_${t}` : action)}#a-valider`, 303);
+    } else if (action === "evolution_commenter") {
+      await commenterEvolution(acteur, String(f.get("evolution") ?? ""), String(f.get("commentaire") ?? "").slice(0, 2000));
+      return Astro.redirect(`${ici}?fait=evolution_commenter#a-valider`, 303);
     } else if (action === "besoin_reprendre") {
       // Option B (8/12) : un besoin exprimé par un lieu relié devient un besoin du projet (relu chez Space2, pas recopié du formulaire).
       const lieu = (await besoinsDesLieux(id)).find((l) => l.id === String(f.get("lieu") ?? ""));
@@ -211,6 +220,8 @@ let equipe: EquipeProjet | null = null;
 let cadre: CadreProjet | null = null;
 // Besoins exprimés par les lieux reliés (Space2, lus à l'affichage).
 let besoinsLieux: BesoinsLieu[] = [];
+// File « À valider » : nouveautés du Pilote (référent et coordination seulement ; null pour les autres).
+let evolutions: EvolutionsProjet | null = null;
 const niveauApercu = Astro.url.searchParams.get("en_tant_que");
 try {
   [p, droits, listeEtapes, libellesTypes] = await Promise.all([
@@ -226,6 +237,7 @@ try {
     acteur ? cadreProjet(id, acteur).catch((e) => { console.error("Cadre du projet :", e); return null; }) : Promise.resolve(null),
   ]);
   if (p) besoinsLieux = await besoinsDesLieux(id).catch((e) => { console.error("Besoins des lieux :", e); return []; });
+  if (p && acteur) evolutions = await evolutionsProjet(id, acteur).catch((e) => { console.error("À valider :", e); return null; });
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, await jetonDe(Astro.cookies)).catch((e) => {
       console.error("Discussion CTG :", e);
@@ -262,6 +274,13 @@ const FAITS: Record<string, string> = {
   retour: "Envoyé à l'artefact : appliqué ici au prochain import du Pilote.",
   candidater: "Candidature envoyée : l'équipe du projet va l'examiner.",
   commenter: "Message publié dans la discussion de la quête.",
+  evolution_synthese: "Synthèse du projet mise à jour.",
+  evolution_besoin: "Besoin ajouté au projet (non public) : réglez-le dans le bloc Besoins.",
+  evolution_personne: "Personne ajoutée à l'équipe comme partie prenante.",
+  evolution_entite: "Nom gardé dans le projet.",
+  evolution_tache: "Tâche retenue.",
+  evolution_ecarter: "Proposition écartée.",
+  evolution_commenter: "Commentaire ajouté.",
   besoin_reprendre: "Besoin repris pour le projet : relisez-le (catégorie, public ou non) dans le bloc Besoins.",
   presentation_quete: "Présentation de la quête enregistrée.",
   statut: "Statut enregistré.",
@@ -353,6 +372,10 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
 
       {droits && droits.niveau >= 4 && (
         <p class="rangee"><a class="bouton" href={`/membre/projets/${encodeURIComponent(id)}/pilote`}>Ouvrir le Pilote</a> <span class="doux">tableau par couloirs et planning, comme l'artefact</span></p>
+      )}
+
+      {evolutions && (evolutions.en_attente.length > 0 || evolutions.decidees.length > 0) && (
+        <AValider evolutions={evolutions} quete={Boolean(publication?.ctg_quete_id)} />
       )}
 
       {vb.equipe && (
