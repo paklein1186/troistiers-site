@@ -14,6 +14,7 @@ import ResumeQuete from "../../../components/ResumeQuete.astro";
 import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion } from "../../../lib/discussion-ctg";
 import ReperesProjet from "../../../components/ReperesProjet.astro";
 import { citerLieu, nomsDuProjet, trancherIdentiteEntite, type NomCite } from "../../../lib/base";
+import { designerEquipeProjet, equipeProjet, reglerTypeProjet, TYPES_PROJET, type EquipeProjet, type TypeChantier } from "../../../lib/base";
 import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
 import { deciderProposition, propositionsAide, publicationAutoActive, type PropositionAide } from "../../../lib/publication-ctg";
@@ -79,8 +80,19 @@ if (Astro.request.method === "POST" && acteur) {
     } else if (action === "resume" || action === "resume_valider" || action === "resume_retirer") {
       await reglerResume(acteur, id, String(f.get("resume") ?? "").slice(0, 600), action === "resume_valider");
       await reglerEnjeux(acteur, id, String(f.get("enjeux") ?? "").slice(0, 1200), action === "resume_valider");
-    } else if (action === "nature") {
-      await changerNature(acteur, id, String(f.get("nature") ?? ""));
+    } else if (action === "type" && coordination) {
+      // Type du projet (liste unique, 8/12) : la coordination seule ; la nature suit.
+      const t = String(f.get("type") ?? "");
+      if (!(t in TYPES_PROJET)) throw Object.assign(new Error("choisissez un type"), { code: "23514" });
+      await reglerTypeProjet(acteur, id, t as TypeChantier);
+    } else if (action === "equipe_ajouter" || action === "equipe_role" || action === "equipe_retirer" || action === "equipe_vacant") {
+      // Équipe du projet : la coordination désigne le référent ; le référent gère les parties prenantes (la base vérifie).
+      const personne = String(f.get("personne") ?? "");
+      if (action !== "equipe_vacant" && !/^[0-9a-f-]{36}$/i.test(personne)) throw Object.assign(new Error("choisissez une personne"), { code: "23514" });
+      const role = action === "equipe_retirer" ? null : action === "equipe_vacant" ? "vacant"
+        : f.get("role") === "referent" ? "referent" : "partie_prenante";
+      await designerEquipeProjet(acteur, id, action === "equipe_vacant" ? null : personne, role);
+      return Astro.redirect(`${ici}?fait=${action}#equipe`, 303);
     } else if (action === "proposer_ctg") {
       await proposerPublicationCtg(acteur, id, String(f.get("message") ?? "").slice(0, 1000));
     } else if (action === "quete_ctg" || action === "retirer_ctg") {
@@ -149,6 +161,8 @@ let propositions: PropositionAide[] | null = null;
 let quete: Awaited<ReturnType<typeof queteDuProjet>> = null;
 // Résumé des 7 derniers jours de la quête, filtré par le niveau de la personne (perméabilité, étape 4).
 let resume: Resume | null = null;
+// Équipe du projet (référent, parties prenantes) : lue pour l'équipe, la coordination et les membres actifs.
+let equipe: EquipeProjet | null = null;
 const niveauApercu = Astro.url.searchParams.get("en_tant_que");
 try {
   [p, droits, listeEtapes, libellesTypes] = await Promise.all([
@@ -157,9 +171,10 @@ try {
     etapes().then((l) => l.sort((a, b) => a.ordre - b.ordre)),
     typesContenu().then((l) => Object.fromEntries(l.map((t) => [t.code, t.libelle]))),
   ]);
-  [quete, resume] = await Promise.all([
+  [quete, resume, equipe] = await Promise.all([
     queteDuProjet(id, acteur).catch(() => null),
     acteur ? resumeQuete(id, acteur).catch(() => null) : Promise.resolve(null),
+    acteur ? equipeProjet(id, acteur).catch((e) => { console.error("Équipe du projet :", e); return null; }) : Promise.resolve(null),
   ]);
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, await jetonDe(Astro.cookies)).catch((e) => {
@@ -204,7 +219,11 @@ const FAITS: Record<string, string> = {
   resume: "Résumé et enjeux enregistrés comme brouillons : ils ne s'affichent pas encore hors de l'équipe.",
   resume_valider: "Résumé et enjeux validés : le résumé s'affiche là où le titre est visible, les enjeux là où les besoins le sont.",
   resume_retirer: "Validation retirée : résumé et enjeux ne s'affichent plus hors de l'équipe.",
-  nature: "Nature du projet changée.",
+  type: "Type du projet enregistré.",
+  equipe_ajouter: "Ajouté·e à l'équipe : le projet apparaît maintenant dans son espace membre.",
+  equipe_role: "Rôle changé.",
+  equipe_retirer: "Retiré·e de l'équipe.",
+  equipe_vacant: "Poste de référent vacant : la coordination administre le projet.",
   proposer_ctg: "Publication proposée : elle attend la validation de la coordination (file de revue).",
   quete_ctg: "Lien vers la quête enregistré : le projet est relié à ChangeTheGame.",
   retirer_ctg: "Lien vers la quête retiré.",
@@ -424,13 +443,79 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         </form>
       )}
 
-      {droits && droits.niveau >= 5 && (
+      {(equipe || coordination) && (
+        <section class="panneau bloc" id="equipe">
+          <h2>Équipe du projet</h2>
+          {!equipe ? (
+            <p class="doux">Ce projet n'a pas encore d'équipe. Choisissez son type ci-dessous : il pourra alors recevoir un·e référent·e et des parties prenantes.</p>
+          ) : (
+            <>
+              <p class="doux">
+                {equipe.referent_vacant || !equipe.membres.some((m) => m.role === "referent")
+                  ? "Référent·e : vacant, la coordination administre le projet."
+                  : "Le ou la référent·e gère les parties prenantes. La coordination garde toujours la main sur le projet."}
+                {" "}Chaque personne de l'équipe voit le projet dans son espace membre.
+              </p>
+              {equipe.membres.length === 0 ? <p>Personne pour l'instant.</p> : (
+                <ul class="equipe">
+                  {equipe.membres.map((m) => (
+                    <li>
+                      <div>
+                        <b>{m.nom ?? "(sans nom)"}</b> <span class="pastille">{m.role === "referent" ? "Référent·e" : "Partie prenante"}</span>
+                        {m.intention && <p class="doux intention">« {m.intention} »</p>}
+                      </div>
+                      {equipe!.peut_gerer && (m.role !== "referent" || equipe!.peut_designer_referent) && (
+                        <form method="post" class="actions-equipe">
+                          <input type="hidden" name="personne" value={m.id} />
+                          <input type="hidden" name="role" value="referent" />
+                          {equipe!.peut_designer_referent && m.role !== "referent" && (
+                            <button type="submit" name="action" value="equipe_role" class="bouton creux">Désigner référent·e</button>
+                          )}
+                          {m.role === "referent" && equipe!.peut_designer_referent
+                            ? <button type="submit" name="action" value="equipe_vacant" class="bouton creux">Rendre le poste vacant</button>
+                            : <button type="submit" name="action" value="equipe_retirer" class="bouton creux">Retirer</button>}
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {equipe.peut_gerer && (equipe.candidats ?? []).length > 0 && (
+                <form method="post" class="formulaire ajout-equipe">
+                  <input type="hidden" name="action" value="equipe_ajouter" />
+                  <label for="personne">Ajouter une personne</label>
+                  <select id="personne" name="personne" required>
+                    <option value="">Choisir…</option>
+                    {equipe.candidats!.map((c) => <option value={c.id}>{c.nom}</option>)}
+                  </select>
+                  {equipe.peut_designer_referent ? (
+                    <>
+                      <label for="role">Rôle</label>
+                      <select id="role" name="role">
+                        <option value="partie_prenante">Partie prenante</option>
+                        <option value="referent">Référent·e (remplace l'actuel·le, qui reste partie prenante)</option>
+                      </select>
+                    </>
+                  ) : <input type="hidden" name="role" value="partie_prenante" />}
+                  <div><button type="submit">Ajouter à l'équipe</button></div>
+                </form>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      {coordination && (
         <form method="post" class="panneau bloc formulaire">
-          <h2>Nature du projet</h2>
-          <input type="hidden" name="action" value="nature" />
-          <label for="nature">Nature <span class="doux">(décide de la quête ChangeTheGame : mission → MISSION ; projet et groupe de travail → PROJECT ; idée → IDEA ; opportunité → pas de quête)</span></label>
-          <select id="nature" name="nature">{Object.entries(NATURES).map(([c, l]) => <option value={c} selected={c === p!.nature}>{l}</option>)}</select>
-          <div><button type="submit">Changer la nature</button></div>
+          <h2>Type du projet</h2>
+          <input type="hidden" name="action" value="type" />
+          <label for="type">Type <span class="doux">(le même que dans la salle d'attente ; la nature utilisée pour ChangeTheGame en découle)</span></label>
+          <select id="type" name="type" required>
+            {!equipe?.type && <option value="">À préciser</option>}
+            {Object.entries(TYPES_PROJET).map(([c, l]) => <option value={c} selected={c === equipe?.type}>{l}</option>)}
+          </select>
+          {equipe?.type && !equipe.type_confirme && <p class="doux">Type proposé d'après le Pilote ou l'ancienne nature : à confirmer.</p>}
+          <div><button type="submit">{equipe?.type_confirme ? "Changer le type" : "Confirmer le type"}</button></div>
         </form>
       )}
 
@@ -631,6 +716,11 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
 </Base>
 
 <style>
+  .equipe { list-style: none; margin: 8px 0 0; padding: 0; }
+  .equipe li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding-block: 10px; border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
+  .equipe .intention { margin: 4px 0 0; font-style: italic; }
+  .actions-equipe { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ajout-equipe { margin-top: 14px; }
   .titre { overflow-wrap: anywhere; }
   .besoin { border-top: 1px solid var(--trait, #ddd); padding-top: 10px; margin-top: 10px; }
   .besoin .rangee { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

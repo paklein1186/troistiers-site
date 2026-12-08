@@ -1,14 +1,15 @@
 ---
 // Vignettes des projets visibles (page Projets de l'espace membres et onglet « Projets » de /membre).
-import { NATURES, profilCtg, type ProjetVu } from "../lib/base";
+import { NATURES, profilCtg, TYPES_PROJET, type ProjetMembre, type ProjetVu } from "../lib/base";
 import { chargerContenu } from "../lib/contenu";
-interface Props { projets: ProjetVu[]; libellesEtapes: Record<string, string> }
+interface Props { projets: (ProjetVu & Partial<Pick<ProjetMembre, "type" | "role">>)[]; libellesEtapes: Record<string, string> }
 const { projets, libellesEtapes } = Astro.props;
 const ici = "/membre/projets";
 const FAMILLES: Record<string, string> = { coordination: "Coordination", groupe: "Groupes de travail", socle: "Fonction socle", autres: "Autres projets" };
 const lienGuilde = chargerContenu().liens.changethegame_guilde;
 const profil = (p: ProjetVu) => (p.lead?.id ? profilCtg(p.lead.id, lienGuilde) : null);
-const etiquetteFamille = (p: ProjetVu) => p.famille ? `${FAMILLES[p.famille.famille] ?? ""} · ${p.famille.libelle}` : (NATURES[p.nature] ?? p.nature);
+// Le type du projet (liste unique, 8/12) l'emporte ; sinon la famille du Pilote, sinon la nature.
+const etiquetteFamille = (p: Props["projets"][number]) => p.type ? TYPES_PROJET[p.type] ?? p.type : p.famille ? `${FAMILLES[p.famille.famille] ?? ""} · ${p.famille.libelle}` : (NATURES[p.nature] ?? p.nature);
 const filtres = projets;
 ---
 <ul class="vignettes">
@@ -18,7 +19,8 @@ const filtres = projets;
       <h2><a href={`${ici}/${encodeURIComponent(p.id)}`}>{p.titre}</a></h2>
       <p class="meta">
         {[p.territoire, p.etape ? libellesEtapes[p.etape] ?? p.etape : null].filter(Boolean).join(" · ")}
-        {p.niveau >= 4 && <span class="pastille">Votre équipe</span>}
+        {p.role ? <span class="pastille">{p.role === "referent" ? "Vous êtes référent·e" : "Partie prenante"}</span>
+          : p.niveau >= 4 && <span class="pastille">Votre équipe</span>}
       </p>
       {p.resume ? <p class="resume">{p.resume}{p.niveau >= 4 && !p.resume_valide && <span class="brouillon">brouillon</span>}</p> : p.phrase && <p class="resume">{p.phrase}</p>}
       {p.enjeux && (

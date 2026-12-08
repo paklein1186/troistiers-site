@@ -735,7 +735,7 @@ export const citerLieu = (acteur: string, projet: string, nom: string, retirer =
   rpc<string>("citer_lieu", { p_projet: projet, p_nom: nom, p_retirer: retirer, p_acteur: acteur });
 
 /** Salle d'attente des Champs (étape 1 du parcours Champs → Projets → Quêtes, coordination). */
-export type TypeChantier = "gt" | "mission_interne" | "mission_accompagnants" | "piste" | "opportunite";
+export type TypeChantier = "gt" | "mission_interne" | "mission_accompagnants" | "socle" | "piste" | "opportunite";
 export type NiveauAffichage = "sensible" | "parties_prenantes" | "membres" | "public";
 export interface Champ {
   id: string; source: string; titre: string | null; contenu: string | null; lien: string | null; recu_le: string;
@@ -771,8 +771,29 @@ export const creerProjetManuel = (acteur: string, p: { titre: string; type: Type
 /** Types de projet du handbook (décision de PA du 8/12), seul endroit des libellés. */
 export const TYPES_PROJET: Record<TypeChantier, string> = {
   gt: "Groupe de travail", mission_interne: "Mission interne", mission_accompagnants: "Mission avec accompagnant·es",
-  piste: "Piste", opportunite: "Opportunité",
+  socle: "Coordination / socle", piste: "Piste", opportunite: "Opportunité",
 };
+/** Un projet de la liste unique (page Projets) : la vue habituelle, plus son type, et le rôle de la personne dans son équipe. */
+export interface ProjetMembre extends ProjetVu {
+  type: TypeChantier | null; type_confirme: boolean; role: RoleEquipe | null; chantier: string | null;
+}
+export type RoleEquipe = "referent" | "partie_prenante";
+/** Liste unique des projets. La coordination voit par défaut comme un·e membre ; « vue coordination » montre tout. */
+export const projetsMembre = (acteur: string | null, vueCoordination = false) =>
+  rpc<ProjetMembre[]>("projets_membre", { p_acteur: acteur, p_vue_coordination: vueCoordination });
+export interface EquipeProjet {
+  chantier: string; type: TypeChantier | null; type_confirme: boolean; referent_vacant: boolean;
+  peut_gerer: boolean; peut_designer_referent: boolean;
+  membres: { id: string; nom: string | null; role: RoleEquipe; intention: string | null; ajoute_le: string }[];
+  candidats: { id: string; nom: string }[] | null;
+}
+/** Équipe du projet (référent, parties prenantes) : null si la personne n'a pas à la voir ou si le projet n'est pas qualifié. */
+export const equipeProjet = (projet: string, acteur: string) => rpc<EquipeProjet | null>("equipe_projet", { p_projet: projet, p_acteur: acteur });
+export const reglerTypeProjet = (acteur: string, projet: string, type: TypeChantier) =>
+  rpc<null>("regler_type_projet", { p_projet: projet, p_type: type, p_acteur: acteur });
+/** role : referent, partie_prenante, vacant (« vacant, coordination ») ou null pour retirer la personne. */
+export const designerEquipeProjet = (acteur: string, projet: string, personne: string | null, role: RoleEquipe | "vacant" | null) =>
+  rpc<null>("designer_equipe_projet", { p_projet: projet, p_personne: personne, p_role: role, p_acteur: acteur });
 /** Proposer un projet (membres qui cotisent) : la proposition entre dans la salle d'attente des Champs. */
 export const proposerChamp = (acteur: string, p: { titre: string; type: TypeChantier | null; contenu: string | null; territoire: string | null }) =>
   rpc<string>("proposer_champ", { p_titre: p.titre, p_type: p.type, p_contenu: p.contenu, p_territoire: p.territoire, p_acteur: acteur });
