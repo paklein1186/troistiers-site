@@ -22,7 +22,7 @@ SELECT public.synchroniser_personne('00000000-0000-0000-0000-00000000a005', 'adh
 RESET ROLE;
 INSERT INTO badge_attributions (personne_id, badge_code, source, statut, motif)
 VALUES ('00000000-0000-0000-0000-00000000a004', 'financeur', 'manuel', 'actif', 'accordé par la coordination'),
-       ('00000000-0000-0000-0000-00000000a005', 'membre_sympathisant', 'changethegame', 'actif', 'ancien');
+       ('00000000-0000-0000-0000-00000000a005', 'membre_sympathisant', 'changethegame', 'actif', 'ancien') ON CONFLICT DO NOTHING;
 SELECT pg_temp.ok('avant : alliée en N3', public.niveau_reseau('00000000-0000-0000-0000-00000000a001')::text, '3');
 SELECT pg_temp.ok('avant : lieu', pg_temp.badges('00000000-0000-0000-0000-00000000a002'), 'citoyen_soutenant membre_lieu@2027-03-01');
 

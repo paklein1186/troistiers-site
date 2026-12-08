@@ -1,7 +1,8 @@
 /**
  * Espace coordination (demande de PA du 8/12) : réservé au badge « Coordination » de la base Trois-Tiers (niveau 5),
- * le même qui décide déjà qui peut trancher dans les files. Réponse gardée une minute par personne ; la lecture
- * n'attend jamais plus d'une seconde et demie.
+ * le même qui décide déjà qui peut trancher dans les files. Ce badge vient de ChangeTheGame (décision de PA du 8/12) :
+ * être admin de la guilde Trois-Tiers sur CTG le donne, à chaque lecture du profil (migration 20261209160000).
+ * Réponse gardée une minute par personne ; la lecture n'attend jamais plus d'une seconde et demie.
  *
  * Repli (`repli`, en pratique badge equipe ou administrateur de ChangeTheGame) : tant que la fonction n'existe pas dans
  * la base (migration 20261209140000 pas encore appliquée), ou si la base ne répond pas à temps. Les pages de la

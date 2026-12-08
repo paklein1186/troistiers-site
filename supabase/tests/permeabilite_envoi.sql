@@ -26,7 +26,7 @@ SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c3', 'ref
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b2', 'adh@ex.org', 'Adh', 'adherent', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000d4', 'autre@ex.org', 'Autre', 'adherent', NULL);
 RESET ROLE;
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 
 -- P1 : mission transparente reliée par la publication automatique. P2 : sensible (jamais). P3 : reliée à la main.
 INSERT INTO projets (id, nature, titre, sensibilite, etape, resume_public, resume_valide, ctg_quete_id, ctg_publie_le) VALUES
@@ -38,7 +38,7 @@ UPDATE projets SET ctg_lien_auto = true WHERE id IN ('66666666-0000-0000-0000-00
 RESET tt.publication_auto;
 INSERT INTO badge_attributions (personne_id, badge_code, source, portee_type, portee_id) VALUES
   ('00000000-0000-0000-0000-0000000000c3', 'referent_mission', 'manuel', 'projet', '66666666-0000-0000-0000-000000000001'),
-  ('00000000-0000-0000-0000-0000000000d4', 'membre_equipe', 'changethegame', 'projet', '66666666-0000-0000-0000-000000000001');
+  ('00000000-0000-0000-0000-0000000000d4', 'membre_equipe', 'changethegame', 'projet', '66666666-0000-0000-0000-000000000001') ON CONFLICT DO NOTHING;
 INSERT INTO taches (id, projet_id, titre, provenance, echeance, ouverte_contribution, responsable, responsables, absence) VALUES
   ('77777777-0000-0000-0000-000000000002', '66666666-0000-0000-0000-000000000001', 'Atelier', 'site', '2099-01-10', true,
    '00000000-0000-0000-0000-0000000000c3', '{00000000-0000-0000-0000-0000000000c3,00000000-0000-0000-0000-0000000000ff}', false),

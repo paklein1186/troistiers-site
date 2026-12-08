@@ -240,41 +240,14 @@ export async function releverQuetesAClasser(fx: typeof fetch = fetch): Promise<n
  * guilde ressemble au projet (score ≥ 0,5), rien n'est créé ; le projet attend la coordination (/membre/quetes/a-publier).
  */
 export const SEUIL_DOUBLON = 0.5;
-export async function publierAuto(a: ACreerAuto, fx: typeof fetch = fetch): Promise<string> {
-  if (!publicationAutoActive()) throw new ErreurPublication(503, "La publication automatique n'est pas ouverte.");
-  const v = visibiliteDe(a.face);
-  if (!a.face?.publiable || !v) throw new ErreurPublication(422, "Ce projet ne peut pas devenir une quête.");
-  if (v.mode === "membres" && !(await protectionCtg(fx))) {
-    throw new ErreurPublication(422, "ChangeTheGame ne protège pas encore les quêtes réservées aux membres.", "visibility_not_enforced");
-  }
-  const r = await appeler({ action: "create_auto", projet_id: a.projet, face: faceEnvoyee(a.face), visibilite: v,
-    ...(a.en_attente ? { en_attente: true } : {}) }, undefined, fx);
-  await enregistrerCreationAuto(a.projet, r.quest_id!, empreinte(a.face), a.en_attente);
-  return r.quest_id!;
+// Abandonné le 8/12 (process des chantiers : « le Pilote capte, les humains décident ») : une quête ne naît plus que
+// d'une activation explicite par le référent ou la coordination. ChangeTheGame répond 410 à create_auto (changethegame#93).
+// Le site n'appelle donc plus create_auto, même si CTG_PUBLICATION_AUTO est ouvert.
+export async function publierAuto(_a: ACreerAuto, _fx: typeof fetch = fetch): Promise<string> {
+  throw new ErreurPublication(410, "La création automatique des quêtes est abandonnée (8/12) : une quête naît d'une activation.");
 }
-export async function publierAutomatiques(fx: typeof fetch = fetch): Promise<{ publiees: number; en_attente: number; erreurs: number }> {
-  const bilan = { publiees: 0, en_attente: 0, erreurs: 0 };
-  if (!publicationAutoActive()) return bilan;
-  const liste = await projetsACreerAuto();
-  if (!liste.length) return bilan;
-  const r = await appeler({ action: "guild_quests" }, undefined, fx);
-  const libres = ((r.quests ?? []) as (QueteCtg & { projet_id?: string | null })[]).filter((q) => !q.projet_id);
-  for (const a of liste) {
-    try {
-      const proche = quetesProches({ titre: a.titre, territoire: a.territoire }, libres, 1)[0];
-      if (proche && proche.score >= SEUIL_DOUBLON) {
-        await noterAttentePublication(a.projet, `quête proche déjà dans la guilde : « ${proche.quete.title} »`);
-        bilan.en_attente++;
-        continue;
-      }
-      await publierAuto(a, fx);
-      bilan.publiees++;
-    } catch (e) {
-      await noterAttentePublication(a.projet, `erreur : ${e instanceof Error ? e.message : String(e)}`).catch(() => {});
-      bilan.erreurs++;
-    }
-  }
-  return bilan;
+export async function publierAutomatiques(_fx: typeof fetch = fetch): Promise<{ publiees: number; en_attente: number; erreurs: number }> {
+  return { publiees: 0, en_attente: 0, erreurs: 0 };
 }
 
 /** Empreinte de ce qui part vers la quête (classe, tâches, registre, retraits). */
@@ -349,8 +322,6 @@ export function demarrerSynchroQuetes() {
   const tour = async () => {
     // Décisions prises sur ChangeTheGame d'abord : une validation faite là-bas n'est jamais défaite par la synchro.
     await etape("Quêtes CTG", () => releverQuetesAClasser(), (n) => n ? `${n} nouvelle(s) à classer.` : null);
-    await etape("Création automatique des quêtes", () => publierAutomatiques(),
-      (b) => b.publiees || b.en_attente || b.erreurs ? `${b.publiees} créée(s), ${b.en_attente} en attente (doublon possible), ${b.erreurs} erreur(s).` : null);
     await etape("Synchro quêtes CTG", () => synchroniserQuetes(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} envoyée(s), ${b.erreurs} erreur(s).` : null);
     await etape("Nouvelles de quête CTG", () => publierNouvelles(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} publiée(s), ${b.erreurs} erreur(s).` : null);
     // Les retours d'abord ; s'ils n'ont pas pu être lus, rien n'est envoyé ce tour-ci (rien ne serait défait sur CTG).

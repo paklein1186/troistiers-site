@@ -23,7 +23,7 @@ RESET ROLE;
 SELECT pg_temp.ok('adhérent + actif (rôles inconnus ou de fonction ignorés)', pg_temp.badges(), 'actif@2026-12-20 adherent@2027-12-01');
 SELECT pg_temp.ok('niveau réseau 3', public.niveau_reseau('00000000-0000-0000-0000-0000000000c1')::text, '3');
 -- Badge accordé ici (Financeur, fonction N3) : jamais touché par la recopie.
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000c1', 'financeur', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000c1', 'financeur', 'manuel') ON CONFLICT DO NOTHING;
 SET ROLE service_role;
 -- La mission est finie : actif n'est plus renvoyé.
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'c@ex.org', 'C', 'adherent', '2027-12-01', ARRAY[]::text[], '[]');

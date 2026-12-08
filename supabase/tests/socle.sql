@@ -15,13 +15,13 @@ SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000e1', 'equ
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000f1', 'coord@ex.org', 'Coordinatrice', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b1', 'obs@ex.org', 'Observateur', 'observateur', NULL);
 INSERT INTO badge_attributions (personne_id, badge_code, source, accorde_par)
-  VALUES ('00000000-0000-0000-0000-0000000000f1', 'coordination', 'manuel', NULL);
+  VALUES ('00000000-0000-0000-0000-0000000000f1', 'coordination', 'manuel', NULL) ON CONFLICT DO NOTHING;
 
 -- Un projet transparent, avec un élément de chaque type et ses rendus N0 à N3.
 INSERT INTO projets (id, nature, titre, theme, territoire, etape, sensibilite)
   VALUES ('70000000-0000-0000-0000-000000000001', 'mission', 'Mission Spa', 'Foncier', 'Liège', 'deploiement', 'transparent');
 INSERT INTO badge_attributions (personne_id, badge_code, portee_type, portee_id, source)
-  VALUES ('00000000-0000-0000-0000-0000000000e1', 'membre_equipe', 'projet', '70000000-0000-0000-0000-000000000001', 'manuel');
+  VALUES ('00000000-0000-0000-0000-0000000000e1', 'membre_equipe', 'projet', '70000000-0000-0000-0000-000000000001', 'manuel') ON CONFLICT DO NOTHING;
 INSERT INTO elements (id, projet_id, type_contenu, texte)
 SELECT ('71000000-0000-0000-0000-' || lpad(t.ordre::text, 12, '0'))::uuid, '70000000-0000-0000-0000-000000000001', t.code, t.code || ' (brut)'
 FROM types_contenu t WHERE t.code NOT IN ('titre', 'statut');
