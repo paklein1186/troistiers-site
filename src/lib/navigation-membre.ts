@@ -85,6 +85,7 @@ export function sectionsCoordination(): SectionMembre[] {
     s("revue", "/membre/revue", "Revue", "projets", ""),
     s("brouillons", "/membre/projets/brouillons", "Vitrine à valider", "projets", ""),
     s("demandes", "/membre/coordination/demandes", "Demandes pour rejoindre", "projets", ""),
+    s("a-valider", "/membre/coordination/a-valider", "Nouveautés du Pilote à valider", "projets", ""),
     s("identites", "/membre/coordination/identites", "Identités", "pont", ""),
   ];
 }

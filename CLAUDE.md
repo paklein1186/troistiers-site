@@ -573,6 +573,16 @@ l'équipe), besoins à verser, parties prenantes à inscrire (référent → lea
 (`enregistrer_activation_quete`, migration `20261210100000_activation_quete.sql`). Interrupteur : la seule clé `CTG_SITE_SYNC_KEY`
 (`activationOuverte()`), indépendant de `CTG_PUBLICATION_AUTO` (toujours fermé). Territoires, lieux, organisations et contrat :
 à recopier sur la quête tant que CTG ne les reçoit pas. Après l'activation, la fiche lit les besoins de la quête en direct.
+**File « À valider » (décisions de PA du 8/12 : 1B, 2A, 3A + B ; branche `pilote/a-valider`)** : après chaque import du Pilote
+(synchro et dépôt manuel), `capter_evolutions_pilote()` compare ce que le Pilote dit d'un projet qualifié avec ce qu'il en avait
+vu (`pilote_vus` ; premier passage : mémorisé sans rien proposer) et range l'éditorial en propositions (`evolutions_projet`) :
+synthèse (contexte de la mission → `chantiers.synthese`, corrigeable), besoin (nouvelle ligne des demandes → besoin non public),
+personne (porte une tâche sans être dans l'équipe → partie prenante), lieu ou organisation cité, nouvelle tâche (retenue pour la
+quête). Le mécanique (statut, échéance d'une tâche connue) passe seul (1B). Valident : le référent et la coordination (2A) ;
+valider, corriger, commenter, écarter ; une synthèse remplacée est « périmée ». Bloc « À valider » de la fiche, tuile de
+l'accueil (3A), page `/membre/coordination/a-valider` et compteur. Récapitulatif hebdomadaire par notification CTG (3B) : fiche
+`docs/chantiers/recap-hebdo-ctg.md`, à livrer côté CTG. Gestes vers la quête (mise à jour, besoin, réunion, décision) : étape
+suivante. Migration `20261210110000_evolutions_pilote.sql`, tests `supabase/tests/evolutions.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
