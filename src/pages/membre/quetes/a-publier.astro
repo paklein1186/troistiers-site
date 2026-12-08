@@ -56,7 +56,7 @@ if (Astro.request.method === "POST") {
     }
   } catch (e) {
     message = e instanceof ErreurPublication
-      ? (e.statut === 403 ? "ChangeTheGame ne vous reconnaît pas comme admin de la guilde." : e.statut === 503 ? "La publication automatique n'est pas encore ouverte côté ChangeTheGame." : `Publication refusée : ${e.message}`)
+      ? (e.statut === 403 ? "ChangeTheGame ne vous reconnaît pas comme admin de la guilde." : e.statut === 503 ? "La publication automatique n'est pas encore ouverte côté ChangeTheGame." : e.statut === 410 ? e.message : `Publication refusée : ${e.message}`)
       : (e as { code?: string })?.code === "23514" ? `Refusé : ${(e as Error).message}` : messageBase(e);
   }
 }
