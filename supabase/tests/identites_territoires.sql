@@ -73,3 +73,10 @@ SELECT pg_temp.ok('lieu retiré', pg_temp.en('authenticated', :coord,
   $q$SELECT public.citer_lieu('99999999-0000-0000-0000-000000000001', 'Briktrie erreur', true)$q$), 'briktrie erreur');
 SELECT pg_temp.ok('… et disparu de la liste', (SELECT count(*)::text FROM alias_entites WHERE cle = 'briktrie erreur'), '0');
 SELECT pg_temp.ok('lieux_cites fermée', pg_temp.en('authenticated', :coord, 'SELECT count(*)::text FROM lieux_cites'), 'refusé');
+-- Noms cités par un projet, pour la fiche (coordination seule).
+SELECT pg_temp.ok('noms du projet : refusé aux membres', pg_temp.en('authenticated', :adh,
+  $q$SELECT public.noms_du_projet('99999999-0000-0000-0000-000000000001')::text$q$), 'refusé');
+SELECT pg_temp.ok('noms du projet : commune et lieu du titre', pg_temp.en('authenticated', :coord,
+  $q$SELECT string_agg((x->>'libelle') || ':' || (x->>'type_entite') || ':' || (x->'roles'->>0), ' / ' ORDER BY x->>'libelle')
+     FROM jsonb_array_elements(public.noms_du_projet('99999999-0000-0000-0000-000000000001')) x$q$),
+  'La Briktrie:lieu:lieu_titre / Ottignies:territoire:lieu_concerne');

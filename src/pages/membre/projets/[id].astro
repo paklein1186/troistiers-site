@@ -12,6 +12,10 @@ import { chargerContenu } from "../../../lib/contenu";
 import DiscussionQuete from "../../../components/DiscussionQuete.astro";
 import ResumeQuete from "../../../components/ResumeQuete.astro";
 import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion } from "../../../lib/discussion-ctg";
+import ReperesProjet from "../../../components/ReperesProjet.astro";
+import { citerLieu, nomsDuProjet, trancherIdentiteEntite, type NomCite } from "../../../lib/base";
+import { estCoordination } from "../../../lib/coordination";
+import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
 import { deciderProposition, propositionsAide, publicationAutoActive, type PropositionAide } from "../../../lib/publication-ctg";
 
 // Fiche d'un projet : ce que la personne en voit (filtré par la base), et les actions permises
@@ -25,12 +29,38 @@ const acteur = await acteurConnecte(Astro.cookies);
 
 let message = "";
 const fait = Astro.url.searchParams.get("fait");
+// Lieu, territoire et organisations cités : reliés ici par la coordination (option 2 de PA du 8/12).
+const coordination = acteur ? await estCoordination(acteur, false) : false;
+type Reperes = { lieux: (Fiche & { guilde: string | null })[]; territoires: Fiche[]; muets: string[] };
+const cacheReperes: { v: Reperes | null } = { v: null };
+const chargerReperes = async () => (cacheReperes.v ??= await fichesLocales());
 if (Astro.request.method === "POST" && acteur) {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const f = await Astro.request.formData();
   const action = String(f.get("action") ?? "");
   try {
+    if ((action === "repere" || action === "repere_lieu") && coordination) {
+      if (action === "repere_lieu") {
+        const nom = String(f.get("nom") ?? "").trim().slice(0, 120);
+        if (nom.length < 2) throw Object.assign(new Error("écrivez le nom du lieu"), { code: "23514" });
+        await citerLieu(acteur, id, nom, f.get("retirer") === "1");
+      } else {
+        const noms = await nomsDuProjet(acteur, id);
+        const n = noms.find((x) => x.cle === f.get("cle"));
+        if (!n) throw Object.assign(new Error("ce nom n'est plus cité par le projet, rechargez la page"), { code: "23514" });
+        const choix = String(f.get("choix") ?? "");
+        if (choix === "sans") await trancherIdentiteEntite(acteur, n.cle, { sans_fiche: true, motif: String(f.get("motif") ?? "").trim().slice(0, 300) || null });
+        else if (choix === "reprendre") await trancherIdentiteEntite(acteur, n.cle, { sans_fiche: false });
+        else {
+          const r = await chargerReperes();
+          const fiche = await ficheChoisie(choix, [...r.lieux, ...r.territoires], await jetonDe(Astro.cookies));
+          if (!fiche) throw Object.assign(new Error("choisissez une fiche dans la recherche"), { code: "23514" });
+          await trancherIdentiteEntite(acteur, n.cle, { cible: fiche.cible, id: fiche.id, nom: fiche.nom });
+        }
+      }
+      return Astro.redirect(`${ici}?fait=repere#reperes`, 303);
+    }
     if (await actionTache(acteur, f)) return Astro.redirect(f.get("vers_artefact") === "1" ? `${ici}?fait=retour#taches` : `${ici}#taches`, 303);
     if (action === "candidater") {
       await candidater(acteur, id, String(f.get("role") ?? "membre_equipe"), String(f.get("message") ?? "").slice(0, 2000));
@@ -179,7 +209,22 @@ const FAITS: Record<string, string> = {
   quete_ctg: "Lien vers la quête enregistré : le projet est relié à ChangeTheGame.",
   retirer_ctg: "Lien vers la quête retiré.",
   refuser: "Diffusion hors équipe refusée.",
+  repere: "Enregistré.",
 };
+let noms: NomCite[] = [];
+let suggestion: string | null = null;
+if (p && coordination && acteur) {
+  try {
+    [noms] = await Promise.all([nomsDuProjet(acteur, id), chargerReperes()]);
+    const s = lieuDuTitre(p.titre, p.territoire);
+    const cle = s?.trim().replace(/\s+/g, " ").toLowerCase();
+    // Seulement pour une mission dont le Pilote cite un lieu (souvent la commune) : le vrai lieu est alors dans le titre.
+    const citeUnLieu = noms.some((n) => (n.roles ?? []).includes("lieu_concerne"));
+    suggestion = citeUnLieu && s && !noms.some((n) => n.cle === cle) ? s : null;
+  } catch (e) {
+    console.error("Repères du projet :", e);
+  }
+}
 const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre actif", "N4 équipe", "N5 coordination"];
 ---
 <Base titre={p?.titre ?? "Projet"}>
@@ -403,6 +448,10 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
             {p.etape_verrouillee && <button type="submit" name="action" value="deverrouiller" class="bouton creux" formnovalidate>Rendre la main aux agents</button>}
           </div>
         </form>
+      )}
+
+      {coordination && cacheReperes.v && (
+        <ReperesProjet noms={noms} lieux={cacheReperes.v.lieux} territoires={cacheReperes.v.territoires} suggestion={suggestion} muets={cacheReperes.v.muets} />
       )}
 
       {publication && (
