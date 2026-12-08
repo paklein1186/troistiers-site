@@ -167,7 +167,7 @@ export class ErreurBase extends Error {
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
 const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
-  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
+  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "reperes_projet", "activation_quete", "evolutions_projet", "mes_evolutions_a_valider", "nb_evolutions_a_valider", "evolutions_a_valider", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
 const estDelai = (e: unknown) => (e as { name?: string })?.name === "TimeoutError" || (e as { name?: string })?.name === "AbortError";
@@ -729,6 +729,12 @@ export interface NomCite {
 }
 export const nomsDuProjet = (acteur: string, projet: string) =>
   rpc<NomCite[]>("noms_du_projet", { p_projet: projet, p_acteur: acteur });
+/** Territoires et lieux reliés d'un projet (serveur seulement : sert à afficher, jamais renvoyé tel quel). */
+export interface ReperesDuProjet {
+  territoires: { id: string | null; nom: string | null }[];
+  lieux: { cible: CibleEntite | null; id: string | null; nom: string | null }[];
+}
+export const reperesProjet = (projet: string) => rpc<ReperesDuProjet>("reperes_projet", { p_projet: projet });
 
 /** Nommer (ou retirer) le vrai lieu d'une mission, lu dans son titre : il devient un nom à relier (coordination). */
 export const citerLieu = (acteur: string, projet: string, nom: string, retirer = false) =>
@@ -808,6 +814,50 @@ export interface CadreProjet {
   en_retard: { nom: string | null; version: number | null }[] | null;
 }
 export const cadreProjet = (projet: string, acteur: string) => rpc<CadreProjet | null>("cadre_projet", { p_projet: projet, p_acteur: acteur });
+/** Activation d'une quête (coordination, 8/12) : tout ce que le projet sait, à relire avant de créer la quête. */
+export type VisibiliteActivation = { mode: "public" } | { mode: "membres"; niveau_minimum: "N2" | "N3" } | { mode: "equipe" };
+export type NiveauQuete = "lead" | "equipe" | "contributeur" | "suivi";
+export interface ActivationQuete {
+  projet: string; titre_projet: string; chantier: string | null; type: TypeChantier | null; statut: string | null;
+  quete: string | null; active_le: string | null; manques: string[];
+  referent: { id: string; nom: string | null } | null; referent_vacant: boolean;
+  face: { titre: string | null; resume: string | null; resume_valide: boolean; nature: string | null; statut: string; etiquettes: string[]; lien_retour: string | null };
+  visibilite: VisibiliteActivation; sensibilite: string; classe: string | null;
+  cadre: { version: number; intention: string; modalites: import("./cadre").Modalites; publie_le: string } | null;
+  reperes: ReperesDuProjet | null;
+  organisations: { cible: CibleEntite | null; id: string | null; nom: string; role: string | null }[];
+  besoins: { id: string; titre: string; description: string | null; categorie: string; public: boolean }[];
+  personnes: { id: string; nom: string | null; role: "referent" | "partie_prenante"; droit: "edition" | "lecture"; intention: string | null;
+    cadre_version: number | null; informe_le: string | null; niveau: NiveauQuete }[];
+}
+export const activationQuete = (acteur: string, projet: string) =>
+  rpc<ActivationQuete | null>("activation_quete", { p_projet: projet, p_acteur: acteur });
+export const enregistrerActivationQuete = (acteur: string, projet: string, quete: string, besoins: string[], personnes: string[]) =>
+  rpc<string>("enregistrer_activation_quete", { p_projet: projet, p_quete: quete, p_besoins: besoins, p_personnes: personnes, p_acteur: acteur });
+/** File « À valider » (8/12, 1B / 2A / 3A) : nouveautés du Pilote sur un projet, validées par le référent ou la coordination. */
+export type TypeEvolution = "synthese" | "besoin" | "personne" | "entite" | "tache";
+export interface Evolution {
+  id: string; type: TypeEvolution; avant: string | null; apres: string; source: string | null; cible: string | null;
+  statut: "en_attente" | "validee" | "ecartee" | "perimee"; texte_final: string | null; cree_le: string;
+  decide_le: string | null; decide_par: string | null; commentaires: { auteur: string | null; texte: string; le: string }[];
+}
+export interface EvolutionsProjet { en_attente: Evolution[]; decidees: Evolution[] }
+export const evolutionsProjet = (projet: string, acteur: string) =>
+  rpc<EvolutionsProjet | null>("evolutions_projet", { p_projet: projet, p_acteur: acteur });
+export const deciderEvolution = (acteur: string, evolution: string, decision: "valider" | "ecarter", texte: string | null) =>
+  rpc<string>("decider_evolution", { p_evolution: evolution, p_decision: decision, p_texte: texte, p_acteur: acteur });
+export const commenterEvolution = (acteur: string, evolution: string, texte: string) =>
+  rpc<string>("commenter_evolution", { p_evolution: evolution, p_texte: texte, p_acteur: acteur });
+export const mesEvolutionsAValider = (acteur: string) =>
+  rpc<{ projet: string; titre: string; n: number }[]>("mes_evolutions_a_valider", { p_acteur: acteur });
+export const nbEvolutionsAValider = (acteur: string) => rpc<number>("nb_evolutions_a_valider", { p_acteur: acteur });
+export const evolutionsAValider = (acteur: string) =>
+  rpc<{ projet: string; titre: string; n: number; types: Partial<Record<TypeEvolution, number>>; referent: string | null }[]>("evolutions_a_valider", { p_acteur: acteur });
+/** Après chaque import du Pilote (serveur) : nouveautés → propositions. Ne jette jamais. */
+export async function capterEvolutionsPilote(): Promise<number> {
+  try { return await rpc<number>("capter_evolutions_pilote", {}); }
+  catch (e) { console.error("Pilote (évolutions à valider) :", e); return 0; }
+}
 export const publierCadre = (acteur: string, chantier: string, intention: string, modalites: Record<string, string>, pressenties: string[]) =>
   rpc<number>("publier_cadre", { p_chantier: chantier, p_intention: intention, p_modalites: modalites, p_pressenties: pressenties, p_acteur: acteur });
 export const rejoindreChantier = (acteur: string, chantier: string, version: number, modalitesAcceptees: boolean, intention: string) =>

@@ -1,0 +1,211 @@
+---
+// Activation d'une quête ChangeTheGame (décisions de PA du 8/12, soir) : création réelle réservée à la coordination.
+// « Pont intermédiaire » : tout ce que le projet sait, pré-rempli et relu avant de créer la quête dans la guilde, au nom
+// de la personne. Après création, la base ne garde que l'identifiant de la quête ; les besoins choisis sont versés une
+// fois dans la quête (ils y vivent ensuite) et les parties prenantes choisies y sont inscrites (prévenues avant).
+// Ce que CTG ne reçoit pas encore à la création (territoires, lieux, organisations, contrat) est donné à recopier.
+import Base from "../../../../layouts/Base.astro";
+import { acteurConnecte, messageBase } from "../../../../lib/acteur";
+import { activationQuete, adresseQueteCtg, baseConfiguree, CATEGORIES_BESOIN, enregistrerActivationQuete, TYPES_PROJET, type ActivationQuete } from "../../../../lib/base";
+import { activationOuverte, cleVisibilite, creerQueteActivation, ErreurPublication, inscrirePersonnes, verserBesoins, visibiliteDeCle,
+  visibilitesPermises, type FaceActivation } from "../../../../lib/publication-ctg";
+import { cadreEnTexte } from "../../../../lib/cadre";
+import { jetonsValides } from "../../../../lib/ctg";
+import { lireJetons } from "../../../../lib/jetons";
+import { chargerContenu } from "../../../../lib/contenu";
+
+const id = Astro.params.id ?? "";
+const fiche = `/membre/projets/${encodeURIComponent(id)}`;
+const ici = `${fiche}/activer`;
+const u = Astro.locals.utilisateur;
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+if (!baseConfiguree() || !/^[0-9a-f-]{36}$/i.test(id)) return Astro.redirect("/membre/projets");
+const acteur = await acteurConnecte(Astro.cookies);
+if (!acteur) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+
+const NATURES = { PROJECT: "Projet", MISSION: "Mission", IDEA: "Idée" } as const;
+const LIB_VIS: Record<string, string> = {
+  public: "Publique (tout le monde)", "membres:N2": "Membres de la guilde (à partir de N2, adhérent·es)",
+  "membres:N3": "Membres de la guilde à partir de N3", equipe: "Réservée à l'équipe de la quête",
+};
+const LIB_NIVEAU: Record<string, string> = { lead: "pilote (lead)", equipe: "équipe", contributeur: "contributeur", suivi: "suivi (lecture)" };
+const ETATS: Record<string, string> = {
+  inscrit: "inscrite", deja_inscrit: "déjà sur la quête", hors_guilde: "pas membre de la guilde : à inviter sur ChangeTheGame",
+  retire_par_la_personne: "s'était retirée de cette quête", ignore: "ignorée",
+};
+
+let a: ActivationQuete | null = null;
+let message = "";
+let bilan: string[] = [];
+const charger = () => activationQuete(acteur, id);
+
+if (Astro.request.method === "POST") {
+  const origine = Astro.request.headers.get("origin");
+  if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
+  const f = await Astro.request.formData();
+  try {
+    a = await charger();
+    if (!a) throw new ErreurPublication(404, "projet introuvable");
+    if (a.quete) throw new ErreurPublication(409, "Ce projet a déjà une quête.");
+    if (a.manques.length) throw new ErreurPublication(422, `Pas encore prêt : ${a.manques.join(" ; ")}.`);
+    const jetons = await jetonsValides(lireJetons(Astro.cookies));
+    if (!jetons) return Astro.redirect(`/auth/ctg?suite=${encodeURIComponent(ici)}`);
+    const vis = visibiliteDeCle(String(f.get("visibilite") ?? ""));
+    if (!vis || !visibilitesPermises(a.visibilite).includes(cleVisibilite(vis))) throw new ErreurPublication(422, "Visibilité refusée : jamais plus ouverte que ce que permet le projet.");
+    const nature = String(f.get("nature") ?? "");
+    if (!(nature in NATURES)) throw new ErreurPublication(422, "Nature inconnue.");
+    const titre = String(f.get("titre") ?? "").trim().slice(0, 200);
+    if (!titre || !a.face.lien_retour) throw new ErreurPublication(422, "Titre ou adresse de la fiche manquant.");
+    const face: FaceActivation = {
+      titre, resume: String(f.get("resume") ?? "").trim().slice(0, 3000), nature: nature as FaceActivation["nature"], statut: "OPEN",
+      etiquettes: String(f.get("etiquettes") ?? "").split(",").map((e) => e.trim()).filter(Boolean).slice(0, 20), lien_retour: a.face.lien_retour,
+    };
+    const { quete } = await creerQueteActivation(jetons.acces, id, face, vis, a.classe);
+    const besoins = a.besoins.filter((b) => f.getAll("besoin").includes(b.id));
+    const personnes = a.personnes.filter((p) => f.getAll("personne").includes(p.id));
+    // La quête existe : on l'enregistre tout de suite, puis besoins et personnes (une erreur n'annule pas la quête).
+    await enregistrerActivationQuete(acteur, id, quete, [], []);
+    const versesIds: string[] = [];
+    try {
+      const r = await verserBesoins(id, quete, besoins, acteur);
+      versesIds.push(...r.filter((x) => x.need_id).map((x) => x.id));
+      bilan.push(`${versesIds.length} besoin${versesIds.length > 1 ? "s" : ""} versé${versesIds.length > 1 ? "s" : ""} dans la quête.`);
+    } catch (e) { console.error("Activation, besoins :", e); bilan.push("Les besoins n'ont pas pu être versés : ajoutez-les sur la quête."); }
+    const inscrits: string[] = [];
+    try {
+      const r = await inscrirePersonnes(id, quete, personnes);
+      for (const x of r) {
+        const p = personnes.find((y) => y.id === x.profil_id);
+        if (x.etat === "inscrit" || x.etat === "deja_inscrit") inscrits.push(x.profil_id);
+        bilan.push(`${p?.nom ?? "Une personne"} : ${ETATS[x.etat] ?? x.etat}.`);
+      }
+    } catch (e) { console.error("Activation, personnes :", e); bilan.push("Les parties prenantes n'ont pas pu être inscrites : ajoutez-les sur la quête."); }
+    await enregistrerActivationQuete(acteur, id, quete, versesIds, inscrits);
+    a = await charger();
+  } catch (e) {
+    message = e instanceof ErreurPublication
+      ? (e.statut === 403 ? "ChangeTheGame ne vous reconnaît pas comme admin de la guilde Trois-Tiers." : e.statut === 503 && !activationOuverte() ? e.message
+        : e.statut === 503 ? "La création depuis le site n'est pas encore ouverte côté ChangeTheGame (clé du site à poser)." : e.message)
+      : messageBase(e);
+  }
+}
+if (!a && !message) {
+  try { a = await charger(); } catch (e) { message = messageBase(e, "L'activation n'a pas pu être chargée."); }
+}
+if (!a && !message) return Astro.redirect(fiche);
+const k = chargerContenu();
+const lienQuete = a?.quete ? adresseQueteCtg(a.quete, k.liens.changethegame_guilde) : null;
+const permises = a ? visibilitesPermises(a.visibilite) : [];
+const resumeDefaut = a ? (a.face.resume ?? a.cadre?.intention ?? "") : "";
+const contrat = a?.cadre ? cadreEnTexte(a.cadre.version, a.cadre.intention, a.cadre.modalites) : "";
+const lieux = (a?.reperes?.lieux ?? []).filter((l) => l.nom);
+const territoires = (a?.reperes?.territoires ?? []).filter((t) => t.nom);
+---
+<Base titre="Activer la quête">
+  <p class="surtitre"><a href={fiche}>{a?.titre_projet ?? "Projet"}</a></p>
+  <section class="hero">
+    <h1>Activer la quête</h1>
+    <p class="lead">Créer la quête de ce projet dans la guilde Trois-Tiers sur ChangeTheGame. Tout est pré-rempli d'après le projet :
+      relisez, corrigez, puis créez. Réservé à la coordination.</p>
+  </section>
+  {message && <p class="avertissement" role="alert">{message}</p>}
+
+  {a && a.quete ? (
+    <section class="panneau bloc">
+      <h2>Quête créée</h2>
+      <p>Le projet est relié à sa quête{lienQuete && <> : <a href={lienQuete} rel="noopener">ouvrir sur ChangeTheGame</a></>}.</p>
+      {bilan.length > 0 && <ul>{bilan.map((b) => <li>{b}</li>)}</ul>}
+      <p>À compléter sur la quête, à la main pour l'instant :</p>
+      <ul>
+        {territoires.length > 0 && <li>Territoires : {territoires.map((t) => t.nom).join(", ")}</li>}
+        {lieux.length > 0 && <li>Lieux concernés : {lieux.map((l) => l.nom).join(", ")}</li>}
+        {a.organisations.length > 0 && <li>Organisations : {a.organisations.map((o) => o.nom).join(", ")}</li>}
+        {contrat && <li>Le cadre, comme contrat en brouillon (texte ci-dessous)</li>}
+      </ul>
+      {contrat && <details><summary>Texte du cadre</summary><pre class="contrat">{contrat}</pre></details>}
+      <p><a class="bouton creux" href={fiche}>Retour à la fiche</a></p>
+    </section>
+  ) : a && (
+    <>
+      {!activationOuverte() && (
+        <p class="avertissement">La création depuis le site n'est pas encore ouverte : la clé du site (<code>CTG_SITE_SYNC_KEY</code>) doit être posée ici
+          et la même clé côté ChangeTheGame. Vous pouvez déjà relire l'écran.</p>
+      )}
+      {a.manques.length > 0 && (
+        <section class="panneau bloc">
+          <h2>Pas encore prêt</h2>
+          <ul>{a.manques.map((m) => <li>{m}</li>)}</ul>
+          <p><a href={fiche}>Compléter sur la fiche du projet</a></p>
+        </section>
+      )}
+      <form method="post" class="formulaire activation">
+        <section class="panneau bloc">
+          <h2>La quête</h2>
+          <label for="titre">Titre</label>
+          <input id="titre" name="titre" maxlength="200" required value={a.face.titre ?? a.titre_projet} />
+          <label for="resume">Description <span class="doux">({a.face.resume_valide ? "résumé public validé" : a.cadre ? "intention du cadre, faute de résumé validé" : "à écrire"})</span></label>
+          <textarea id="resume" name="resume" rows="6" maxlength="3000">{resumeDefaut}</textarea>
+          <label for="nature">Nature</label>
+          <select id="nature" name="nature">{Object.entries(NATURES).map(([c, l]) => <option value={c} selected={(a!.face.nature ?? "PROJECT") === c}>{l}</option>)}</select>
+          <label for="visibilite">Visibilité</label>
+          <select id="visibilite" name="visibilite">
+            {permises.map((c) => <option value={c} selected={c === cleVisibilite(a!.visibilite)}>{LIB_VIS[c]}</option>)}
+          </select>
+          <p class="doux">Déduite du type de groupe et de l'étape du projet{a.sensibilite === "sensible" ? " (projet sensible : jamais publique, seulement réservée à l'équipe)" : ""} ; on peut fermer davantage, jamais ouvrir plus.</p>
+          <label for="etiquettes">Étiquettes <span class="doux">(séparées par des virgules)</span></label>
+          <input id="etiquettes" name="etiquettes" value={a.face.etiquettes.join(", ")} />
+          <p class="doux">Type : {a.type ? TYPES_PROJET[a.type] : "à préciser"} · classe de la guilde : {a.classe ?? "aucune"} ·
+            référent·e : {a.referent?.nom ?? (a.referent_vacant ? "vacant, coordination" : "—")} · la quête renvoie vers la fiche du projet.</p>
+        </section>
+
+        <section class="panneau bloc">
+          <h2>Besoins à verser</h2>
+          {a.besoins.length === 0 ? <p class="doux">Aucun besoin ouvert sur la fiche.</p> : (
+            <>
+              <p class="doux">Versés une fois dans la quête, ils y vivent ensuite (on y propose son aide). Sur la quête, un besoin est lu par qui voit la quête.</p>
+              {a.besoins.map((b) => (
+                <label class="option"><input type="checkbox" name="besoin" value={b.id} checked={b.public} />
+                  {b.titre} <span class="doux">· {CATEGORIES_BESOIN[b.categorie] ?? b.categorie}{b.public ? "" : " · non public sur la fiche"}</span></label>
+              ))}
+            </>
+          )}
+        </section>
+
+        <section class="panneau bloc">
+          <h2>Parties prenantes à inscrire</h2>
+          {a.personnes.length === 0 ? <p class="doux">Personne dans l'équipe du projet.</p> : (
+            <>
+              <p class="doux">Elles apparaissent sur la quête : prévenez-les avant (<a href="https://github.com/paklein1186/troistiers-site/blob/phase1/squelette-astro/docs/quetes/prevenir-registre.md" rel="noopener">message type</a>).
+                Quelqu'un qui n'est pas membre de la guilde n'est pas inscrit : il faudra l'inviter sur ChangeTheGame.</p>
+              {a.personnes.map((p) => (
+                <label class="option"><input type="checkbox" name="personne" value={p.id} checked />
+                  {p.nom ?? "Sans nom"} <span class="doux">· {LIB_NIVEAU[p.niveau]}{p.informe_le ? " · déjà prévenue" : ""}{p.intention ? ` · « ${p.intention} »` : ""}</span></label>
+              ))}
+            </>
+          )}
+        </section>
+
+        <section class="panneau bloc">
+          <h2>À ajouter à la main sur la quête, ensuite</h2>
+          <p class="doux">ChangeTheGame ne les reçoit pas encore à la création.</p>
+          <ul>
+            <li>Territoires : {territoires.length ? territoires.map((t) => t.nom).join(", ") : <span class="doux">aucun relié</span>}</li>
+            <li>Lieux concernés : {lieux.length ? lieux.map((l) => l.nom).join(", ") : <span class="doux">aucun relié</span>}</li>
+            <li>Organisations : {a.organisations.length ? a.organisations.map((o) => o.nom).join(", ") : <span class="doux">aucune reliée</span>}</li>
+            <li>Contrat : {contrat ? "le cadre, en brouillon (texte ci-dessous)" : <span class="doux">pas de cadre publié</span>}</li>
+          </ul>
+          {contrat && <details><summary>Texte du cadre</summary><pre class="contrat">{contrat}</pre></details>}
+        </section>
+
+        <p><button type="submit" disabled={!activationOuverte() || a.manques.length > 0}>Créer la quête sur ChangeTheGame</button>
+          <a class="bouton creux" href={fiche}>Annuler</a></p>
+      </form>
+    </>
+  )}
+</Base>
+
+<style>
+  .activation { display: grid; gap: 16px; }
+  .activation .option { display: block; margin: 6px 0; }
+  .contrat { white-space: pre-wrap; font-family: inherit; background: var(--fond-doux, #f6f3ef); padding: 12px; border-radius: 10px; }
+</style>

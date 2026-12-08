@@ -1,0 +1,42 @@
+---
+// Besoins exprimés par les lieux reliés au projet (Space2, lus à l'affichage ; option A de PA du 8/12).
+// Option B : avec `reprendre`, le référent (ou la coordination) peut en faire un besoin du projet.
+import type { BesoinsLieu } from "../lib/besoins-lieux";
+interface Props { lieux: BesoinsLieu[]; reprendre?: boolean; deja?: string[] }
+const { lieux, reprendre = false, deja = [] } = Astro.props;
+const connus = new Set(deja.map((t) => t.trim().toLowerCase()));
+---
+{lieux.length > 0 && (
+  <section class="panneau bloc" id="besoins-lieux">
+    <h2>Ce que {lieux.length > 1 ? "les lieux ont" : "le lieu a"} exprimé</h2>
+    <p class="doux">Besoins mis en avant par {lieux.length > 1 ? "les lieux reliés" : "le lieu relié"} à ce projet lors de {lieux.length > 1 ? "leur" : "son"} entretien, tels qu'ils apparaissent dans l'annuaire des lieux.
+      {reprendre && " Vous pouvez en reprendre un comme besoin du projet : il apparaîtra alors dans les besoins ci-dessus (non public par défaut)."}</p>
+    {lieux.map((l) => (
+      <div class="lieu-besoins">
+        <h3><a href={`/lieux/${encodeURIComponent(l.id)}`}>{l.nom}</a></h3>
+        <ul class="simple">
+          {l.besoins.map((b) => (
+            <li>
+              {b}
+              {reprendre && (connus.has(b.toLowerCase()) ? <span class="doux"> · repris pour le projet</span> : (
+                <form method="post" class="reprendre">
+                  <input type="hidden" name="action" value="besoin_reprendre" />
+                  <input type="hidden" name="lieu" value={l.id} />
+                  <input type="hidden" name="titre" value={b} />
+                  <button type="submit" class="bouton creux">Reprendre pour le projet</button>
+                </form>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </section>
+)}
+
+<style>
+  .lieu-besoins h3 { margin: 12px 0 4px; font-size: 1rem; }
+  .lieu-besoins li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+  .reprendre { display: inline; }
+  .reprendre button { min-height: 30px; padding: 2px 10px; font-size: .82rem; }
+</style>

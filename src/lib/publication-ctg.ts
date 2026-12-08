@@ -336,3 +336,63 @@ export function demarrerSynchroQuetes() {
   setInterval(tour, minutes * 60_000).unref?.();
   console.log(`Synchro quêtes CTG : faces relues toutes les ${minutes} minutes.`);
 }
+
+/*
+ * Activation d'une quête par la coordination (décision de PA du 8/12, soir : création réelle réservée à la coordination).
+ * Indépendante de CTG_PUBLICATION_AUTO, qui reste fermé : rien d'automatique, une création à la fois, relue sur l'écran
+ * pré-rempli (le « pont intermédiaire »), au nom de la personne (admin de la guilde). Il suffit de la clé du site.
+ */
+export const activationOuverte = () => !estBacASable() && (env("CTG_SITE_SYNC_KEY")?.length ?? 0) >= 32 && ctgConfiguree() && baseConfiguree();
+
+export interface FaceActivation {
+  titre: string; resume: string; nature: "IDEA" | "PROJECT" | "MISSION"; statut: "OPEN" | "ACTIVE";
+  etiquettes: string[]; lien_retour: string;
+}
+export type VisibiliteQuete = { mode: "public" } | { mode: "membres"; niveau_minimum: "N2" | "N3" } | { mode: "equipe" };
+/** Ordre d'ouverture : on peut choisir plus fermé que ce que permet le gradient, jamais plus ouvert. */
+export const OUVERTURE: Record<string, number> = { public: 3, "membres:N2": 2, "membres:N3": 1, equipe: 0 };
+export const cleVisibilite = (v: VisibiliteQuete) => (v.mode === "membres" ? `membres:${v.niveau_minimum}` : v.mode);
+export const visibiliteDeCle = (c: string): VisibiliteQuete | null =>
+  c === "public" ? { mode: "public" } : c === "membres:N2" ? { mode: "membres", niveau_minimum: "N2" }
+    : c === "membres:N3" ? { mode: "membres", niveau_minimum: "N3" } : c === "equipe" ? { mode: "equipe" } : null;
+export const visibilitesPermises = (max: VisibiliteQuete) =>
+  Object.keys(OUVERTURE).filter((c) => OUVERTURE[c] <= OUVERTURE[cleVisibilite(max)]);
+
+/** Crée la quête dans la guilde (ou renvoie celle déjà reliée au projet : jamais de doublon). */
+export async function creerQueteActivation(jeton: string, projet: string, face: FaceActivation, visibilite: VisibiliteQuete,
+  classe: string | null, fx: typeof fetch = fetch): Promise<{ quete: string; creee: boolean }> {
+  if (!activationOuverte()) throw new ErreurPublication(503, "La création de quêtes n'est pas encore ouverte sur ce site (clé du site absente).");
+  // Une quête réservée (membres ou équipe) n'est créée que si la base de CTG la protège vraiment.
+  if (visibilite.mode !== "public" && !(await protectionCtg(fx))) {
+    throw new ErreurPublication(422, "ChangeTheGame ne protège pas encore les quêtes réservées : rien n'a été créé.", "visibility_not_enforced");
+  }
+  const r = await appeler({ action: "create", projet_id: projet, face: { ...face, audience: visibilite.mode === "public" ? "public" : "guilde" },
+    visibilite, ...(classe ? { classe } : {}) }, jeton, fx);
+  return { quete: r.quest_id!, creee: r.created !== false };
+}
+
+/** Verse une fois les besoins choisis dans la quête (ensuite, ils vivent sur la quête). Renvoie les besoins créés. */
+export async function verserBesoins(projet: string, quete: string,
+  besoins: { id: string; titre: string; description: string | null; categorie: string }[], auteur: string, fx: typeof fetch = fetch) {
+  if (!besoins.length) return [];
+  const envoi = besoins.map((b) => ({ id: b.id, titre: b.titre, description: b.description, categorie: b.categorie, statut: "OPEN" }));
+  const r = await appeler({ action: "needs_push", projet_id: projet, quest_id: quete, besoins: envoi, auteur }, undefined, fx);
+  await noterBesoinsPousses(projet, envoi, r.besoins ?? []);
+  return (r.besoins ?? []) as { id: string; need_id: string | null }[];
+}
+
+/** Inscrit les parties prenantes choisies sur la quête (CTG respecte les retraits et ignore qui n'est pas dans la guilde). */
+export async function inscrirePersonnes(projet: string, quete: string, personnes: { id: string; niveau: string }[], fx: typeof fetch = fetch) {
+  if (!personnes.length) return [];
+  const r = await appeler({ action: "register_push", projet_id: projet, quest_id: quete,
+    personnes: personnes.map((p) => ({ profil_id: p.id, niveau: p.niveau })) }, undefined, fx);
+  return ((r as { personnes?: unknown[] }).personnes ?? []) as { profil_id: string; etat: string }[];
+}
+
+/** Besoins de la quête, lus en direct (option C du 8/12 : après l'activation, ils vivent sur la quête). */
+export interface BesoinQuete { need_id: string; titre: string; description: string | null; categorie: string; statut: string; propositions_en_attente: number }
+export async function besoinsDeLaQuete(projet: string, quete: string, fx: typeof fetch = fetch): Promise<BesoinQuete[]> {
+  if (!activationOuverte()) return [];
+  const r = await appeler({ action: "needs", projet_id: projet, quest_id: quete }, undefined, fx);
+  return ((r.besoins ?? []) as BesoinQuete[]).filter((b) => b.statut === "OPEN");
+}

@@ -569,6 +569,29 @@ garantie du site) ; **pont intermédiaire** : un écran pré-rempli de toute la 
 niveaux : référent → pilote, édition → équipe, lecture seule → pan travail sans écriture (à créer dans CTG). Côté CTG à faire :
 signataires du contrat (bug), deux pans, lecture seule, création par le référent, territoires / liens / thèmes à la création,
 intention (tagline), mode d'entrée.
+**Besoins (décision de PA du 8/12, A + B + C)** : A, les besoins exprimés par un lieu relié au projet (entretien Space2,
+`besoins_mis_en_avant`, déjà publics dans l'annuaire) s'affichent sur la fiche membre et la fiche publique du projet, lus à
+l'affichage, jamais copiés (`src/lib/besoins-lieux.ts`, `BesoinsLieux.astro`, lieu relié lu par `reperes_projet`) ; B, le
+référent peut en « reprendre » un comme besoin du projet (non public par défaut, source notée) ; C, les besoins du projet vivent
+sur 3TS avant la quête, sont versés une fois dans la quête à l'activation, puis lus en direct sur CTG.
+**Activation réelle réservée à la coordination (décision de PA du 8/12, soir ; branche `quetes/activation-coordination`)** :
+`/membre/projets/<id>/activer` (lien « Activer la quête… » du bloc ChangeTheGame de la fiche) : écran pré-rempli (`activation_quete` :
+titre, résumé validé ou intention du cadre, nature, visibilité déduite du gradient, jamais plus ouverte ; sensible → réservée à
+l'équipe), besoins à verser, parties prenantes à inscrire (référent → lead, édition → équipe, lecture → suivi) ; création par
+`guild-quest-sync` `create` au nom de l'admin, puis `needs_push` et `register_push` une fois ; la base garde l'identifiant
+(`enregistrer_activation_quete`, migration `20261210100000_activation_quete.sql`). Interrupteur : la seule clé `CTG_SITE_SYNC_KEY`
+(`activationOuverte()`), indépendant de `CTG_PUBLICATION_AUTO` (toujours fermé). Territoires, lieux, organisations et contrat :
+à recopier sur la quête tant que CTG ne les reçoit pas. Après l'activation, la fiche lit les besoins de la quête en direct.
+**File « À valider » (décisions de PA du 8/12 : 1B, 2A, 3A + B ; branche `pilote/a-valider`)** : après chaque import du Pilote
+(synchro et dépôt manuel), `capter_evolutions_pilote()` compare ce que le Pilote dit d'un projet qualifié avec ce qu'il en avait
+vu (`pilote_vus` ; premier passage : mémorisé sans rien proposer) et range l'éditorial en propositions (`evolutions_projet`) :
+synthèse (contexte de la mission → `chantiers.synthese`, corrigeable), besoin (nouvelle ligne des demandes → besoin non public),
+personne (porte une tâche sans être dans l'équipe → partie prenante), lieu ou organisation cité, nouvelle tâche (retenue pour la
+quête). Le mécanique (statut, échéance d'une tâche connue) passe seul (1B). Valident : le référent et la coordination (2A) ;
+valider, corriger, commenter, écarter ; une synthèse remplacée est « périmée ». Bloc « À valider » de la fiche, tuile de
+l'accueil (3A), page `/membre/coordination/a-valider` et compteur. Récapitulatif hebdomadaire par notification CTG (3B) : fiche
+`docs/chantiers/recap-hebdo-ctg.md`, à livrer côté CTG. Gestes vers la quête (mise à jour, besoin, réunion, décision) : étape
+suivante. Migration `20261210110000_evolutions_pilote.sql`, tests `supabase/tests/evolutions.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
