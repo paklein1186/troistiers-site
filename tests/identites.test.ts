@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidatSur, candidatsEntite, candidatsPersonne, initiales, normaliser, scoreEntite, scorePersonne } from "../src/lib/identites";
+import { candidatSur, candidatsEntite, lieuDuTitre, candidatsPersonne, initiales, normaliser, scoreEntite, scorePersonne } from "../src/lib/identites";
 
 const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 const comptes = [
@@ -74,5 +74,20 @@ describe("lieux du Pilote : commune dans le champ « lieu », nom du lieu dans l
   it("sans titre utile : seule la commune parle", () => {
     const c = candidatsEntite("Andenne", fiches, ["Mission d'accompagnement"]);
     expect(c.map((x) => x.id).sort()).toEqual(["s1", "s3"]);
+  });
+});
+
+describe("territoires et lieux nommés dans les titres", () => {
+  it("lit le lieu en tête du titre", () => {
+    expect(lieuDuTitre("La Briktrie · campagne de collecte de fonds (Ottignies)", "Ottignies")).toBe("La Briktrie");
+    expect(lieuDuTitre("Le Phare (Andenne)", "Andenne")).toBe("Le Phare");
+    expect(lieuDuTitre("Mission ASPA", "Spa")).toBeNull();
+    expect(lieuDuTitre("Andenne · diagnostic", "Andenne")).toBeNull();
+  });
+  it("propose le territoire CTG pour une commune citée", () => {
+    const t = [{ cible: "ctg_territoire" as const, id: "1e522711-4cc3-4439-99a6-34b36206e620", nom: "Ottignies-Louvain-la-Neuve" }];
+    const c = candidatsEntite("Ottignies", t, ["La Briktrie · campagne de collecte de fonds (Ottignies)"]);
+    expect(c[0]?.cible).toBe("ctg_territoire");
+    expect(c[0].score).toBeGreaterThan(0.5);
   });
 });

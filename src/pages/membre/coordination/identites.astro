@@ -2,20 +2,17 @@
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import {
-  baseConfiguree, identitesARapprocher, proposerIdentites, trancherIdentiteEntite, trancherIdentitePersonne,
-  type IdentiteEntite, type IdentitePersonne, type IdentitesARapprocher,
+  baseConfiguree, identitesARapprocher, proposerIdentites, trancherIdentitePersonne,
+  type IdentitePersonne, type IdentitesARapprocher,
 } from "../../../lib/base";
 import { jetonsValides } from "../../../lib/ctg";
-import {
-  candidatSur, candidatsEntite, candidatsPersonne, fichesCtgProches, LIBELLE_CIBLE, membresGuilde,
-  type Compte, type Fiche,
-} from "../../../lib/identites";
+import { candidatSur, candidatsPersonne, membresGuilde, type Compte } from "../../../lib/identites";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
-import { chargerLieux } from "../../../lib/space2";
 
 // Chantiers, étape 1 du pont (handbook du 8/12) : relier une fois pour toutes chaque code de personne du Pilote à un
-// compte ChangeTheGame, et chaque lieu ou organisation cité à sa fiche (guilde ou organisation CTG, lieu Space2).
-// Le site propose des candidats avec un score ; la coordination tranche. Rien n'est écrit dans ChangeTheGame.
+// compte ChangeTheGame. Le site propose des candidats avec un score ; la coordination tranche. Rien n'est écrit dans
+// ChangeTheGame. Les lieux, territoires et organisations se relient sur la fiche de chaque projet, au moment où ça sert
+// (option 2 de PA du 8/12, composant ReperesProjet).
 const u = Astro.locals.utilisateur;
 const ici = "/membre/coordination/identites";
 const connexion = `/auth/ctg?suite=${encodeURIComponent(ici)}`;
@@ -47,17 +44,8 @@ const comptes = new Map<string, string>();
 for (const c of [...(donnees?.connues ?? []), ...membres]) if (c.nom && !comptes.has(c.id)) comptes.set(c.id, c.nom);
 const listeComptes: Compte[] = [...comptes].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 
-let lieux: Fiche[] = [];
-if (donnees) {
-  try {
-    const r = await chargerLieux();
-    if (!r.exemple) lieux = r.lieux.filter((l) => l.space2_id && l.tiers_lieu)
-      .map((l) => ({ cible: "space2_lieu" as const, id: String(l.space2_id), nom: l.tiers_lieu, commune: l.commune ?? null }));
-  } catch (e) { console.error("Identités, lieux Space2 :", e); }
-}
-
 const FAITS: Record<string, string> = {
-  cherche: "Correspondances cherchées : vérifiez-les ci-dessous.", personne: "Décision enregistrée.", entite: "Décision enregistrée.",
+  cherche: "Correspondances cherchées : vérifiez-les ci-dessous.", personne: "Décision enregistrée.",
 };
 if (Astro.request.method === "POST" && donnees) {
   const origine = Astro.request.headers.get("origin");
@@ -70,16 +58,7 @@ if (Astro.request.method === "POST" && donnees) {
     if (action === "chercher") {
       const personnes = donnees.personnes.filter((p) => p.statut === "a_valider")
         .map((p) => ({ source: p.source, alias: p.alias, candidats: candidatsPersonne(p.alias, p.libelle, listeComptes) }));
-      const entites = [];
-      for (const e of donnees.entites.filter((x) => x.statut === "a_valider")) {
-        // Titres des missions qui citent ce nom : le nom du lieu y est souvent (« Le Phare (Andenne) »).
-        const titres = e.occurrences.map((o) => o.titre).filter(Boolean);
-        const recherches = [e.libelle, ...titres.map((t) => t.replace(/\([^)]*\)/g, " ").trim())].filter((t, i, l) => t && l.indexOf(t) === i).slice(0, 3);
-        const ctg = (await Promise.all(recherches.map((t) => fichesCtgProches(t, jetons.acces).catch(() => [])))).flat()
-          .filter((f, i, l) => l.findIndex((x) => x.cible === f.cible && x.id === f.id) === i);
-        entites.push({ cle: e.cle, candidats: candidatsEntite(e.libelle, [...lieux, ...ctg], titres) });
-      }
-      await proposerIdentites(acteur, personnes, entites);
+      await proposerIdentites(acteur, personnes, []);
       return Astro.redirect(`${ici}?fait=cherche`, 303);
     }
     if (action === "personne") {
@@ -95,19 +74,6 @@ if (Astro.request.method === "POST" && donnees) {
       }
       return Astro.redirect(`${ici}?fait=personne#personnes`, 303);
     }
-    if (action === "entite") {
-      const e = donnees.entites.find((x) => x.cle === f.get("cle"));
-      if (!e) throw Object.assign(new Error("Ce nom n'existe plus. Rechargez la page."), { code: "choix" });
-      if (choix === "sans") await trancherIdentiteEntite(acteur, e.cle, { sans_fiche: true, motif });
-      else if (choix === "reprendre") await trancherIdentiteEntite(acteur, e.cle, { sans_fiche: false });
-      else {
-        const [cible, ...reste] = choix.split(":"); const id = reste.join(":");
-        const fiche = e.candidats.find((c) => c.cible === cible && c.id === id) ?? lieux.find((l) => l.cible === cible && l.id === id);
-        if (!fiche) throw Object.assign(new Error("Choisissez une fiche dans la liste."), { code: "choix" });
-        await trancherIdentiteEntite(acteur, e.cle, { cible: fiche.cible, id: fiche.id, nom: fiche.nom });
-      }
-      return Astro.redirect(`${ici}?fait=entite#entites`, 303);
-    }
   } catch (e) {
     const code = (e as { code?: string })?.code;
     message = code === "choix" ? (e as Error).message : messageBase(e);
@@ -115,24 +81,18 @@ if (Astro.request.method === "POST" && donnees) {
 }
 
 const personnes = donnees?.personnes ?? [];
-const entites = donnees?.entites ?? [];
 const pAValider = personnes.filter((p) => p.statut === "a_valider");
 const pTranches = personnes.filter((p) => p.statut !== "a_valider");
-const eAValider = entites.filter((e) => e.statut === "a_valider");
-const eTranches = entites.filter((e) => e.statut !== "a_valider");
 const pct = (s: number) => `${Math.round(s * 100)} %`;
-const ROLE: Record<string, string> = { lieu_concerne: "lieu", partenaire: "partenaire", financeur: "financeur", commanditaire: "commanditaire" };
 const titreCode = (p: IdentitePersonne) => `${p.alias}${p.libelle ? ` (${p.libelle})` : ""}`;
 const nomCompte = (p: IdentitePersonne) => p.ctg_nom ?? comptes.get(p.ctg_user_id ?? "") ?? p.ctg_user_id;
-const citations = (e: IdentiteEntite) => e.occurrences.slice(0, 4).map((o) => `${o.titre} (${ROLE[o.role] ?? o.role})`).join(" · ")
-  + (e.occurrences.length > 4 ? ` · et ${e.occurrences.length - 4} autre(s)` : "");
 const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
 ---
 <Base titre="Identités à rapprocher">
   <p class="surtitre"><a href="/membre">Espace membres</a> · Coordination · Identités</p>
   <section class="hero">
     <h1>Identités à rapprocher</h1>
-    <p class="lead">Première étape du pont entre le Pilote, le site et ChangeTheGame : chaque code de personne du Pilote est relié à un compte ChangeTheGame, et chaque lieu ou organisation cité à sa fiche. Le site propose, vous tranchez. Rien n'est écrit dans ChangeTheGame.</p>
+    <p class="lead">Première étape du pont entre le Pilote, le site et ChangeTheGame : chaque code de personne du Pilote est relié à un compte ChangeTheGame. Le site propose, vous tranchez. Rien n'est écrit dans ChangeTheGame. Les lieux, territoires et organisations se relient sur la fiche de chaque projet, au moment où ça sert.</p>
   </section>
   {fait && <p class="pastille" role="status">{fait}</p>}
   {message && <p class="avertissement" role="alert">{message}</p>}
@@ -141,7 +101,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
   {donnees && (
     <>
       <section class="bloc">
-        <p>{pAValider.length} code(s) de personne et {eAValider.length} nom(s) de lieu ou d'organisation à valider · {listeComptes.length} compte(s) possibles · {lieux.length} lieu(x) Space2.</p>
+        <p>{pAValider.length} code(s) de personne à valider · {listeComptes.length} compte(s) possibles.</p>
         <form method="post">
           <input type="hidden" name="action" value="chercher" />
           <button class="bouton">Chercher les correspondances</button>
@@ -196,55 +156,9 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
         )}
       </section>
 
-      <section class="bloc" id="entites">
-        <h2>Lieux et organisations à valider · {eAValider.length}</h2>
-        {eAValider.length === 0 ? <p class="doux">Tous les noms cités sont tranchés.</p> : (
-          <div class="identites">
-            {eAValider.map((e) => (
-              <article class="panneau">
-                <h3>{e.libelle} <span class="etiquette">{e.type_entite === "lieu" ? "Lieu" : "Organisation"}</span></h3>
-                <p class="doux">Cité dans : {citations(e)}</p>
-                <form method="post">
-                  <input type="hidden" name="action" value="entite" />
-                  <input type="hidden" name="cle" value={e.cle} />
-                  {e.candidats.length > 0 ? (
-                    <fieldset>
-                      <legend class="sr">Candidats</legend>
-                      {e.candidats.map((c, i) => (
-                        <label class="choix"><input type="radio" name="choix" value={`${c.cible}:${c.id}`} checked={i === 0} /> {c.nom} <span class="doux">· {LIBELLE_CIBLE[c.cible]} · {pct(c.score)}</span></label>
-                      ))}
-                    </fieldset>
-                  ) : <p class="doux">{e.propose_le ? "Aucune fiche ressemblante trouvée : choisissez un lieu dans la liste, ou « Sans fiche »." : "Pas encore cherché : cliquez sur « Chercher les correspondances »."}</p>}
-                  {e.candidats.length > 0 && <div class="rangee"><button class="bouton">Valider cette fiche</button></div>}
-                </form>
-                {lieux.length > 0 && (
-                  <form method="post" class="rangee">
-                    <input type="hidden" name="action" value="entite" />
-                    <input type="hidden" name="cle" value={e.cle} />
-                    <label class="sr" for={`l-${e.cle}`}>Autre lieu Space2</label>
-                    <select id={`l-${e.cle}`} name="choix" required>
-                      <option value="">Autre lieu Space2…</option>
-                      {lieux.map((l) => <option value={`${l.cible}:${l.id}`}>{l.nom}</option>)}
-                    </select>
-                    <button class="bouton creux">Relier</button>
-                  </form>
-                )}
-                <form method="post" class="rangee">
-                  <input type="hidden" name="action" value="entite" />
-                  <input type="hidden" name="cle" value={e.cle} />
-                  <input type="hidden" name="choix" value="sans" />
-                  <input name="motif" placeholder="Pourquoi (facultatif)" maxlength="300" aria-label="Motif" />
-                  <button class="bouton creux">Sans fiche</button>
-                </form>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {(pTranches.length > 0 || eTranches.length > 0) && (
+      {pTranches.length > 0 && (
         <section class="bloc">
-          <h2>Déjà tranchés · {pTranches.length + eTranches.length}</h2>
+          <h2>Déjà tranchés · {pTranches.length}</h2>
           <ul class="simple">
             {pTranches.map((p) => (
               <li>
@@ -255,19 +169,6 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                   <input type="hidden" name="action" value="personne" />
                   <input type="hidden" name="source" value={p.source} />
                   <input type="hidden" name="alias" value={p.alias} />
-                  <input type="hidden" name="choix" value="reprendre" />
-                  <button class="lien">Remettre à valider</button>
-                </form>
-              </li>
-            ))}
-            {eTranches.map((e) => (
-              <li>
-                <strong>{e.libelle}</strong> → {e.statut === "valide"
-                  ? <>{e.cible_nom ?? e.cible_id} <span class="doux">· {e.cible ? LIBELLE_CIBLE[e.cible] : ""}</span></>
-                  : <span class="doux">sans fiche{e.motif ? ` · ${e.motif}` : ""}</span>}
-                <form method="post" style="display:inline">
-                  <input type="hidden" name="action" value="entite" />
-                  <input type="hidden" name="cle" value={e.cle} />
                   <input type="hidden" name="choix" value="reprendre" />
                   <button class="lien">Remettre à valider</button>
                 </form>

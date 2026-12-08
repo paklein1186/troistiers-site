@@ -690,11 +690,12 @@ export interface IdentitePersonne {
   personne_id: string | null; ctg_user_id: string | null; ctg_nom: string | null;
   candidats: { id: string; nom: string; score: number; raison?: string }[]; motif: string | null; taches: number;
 }
+export type CibleEntite = "ctg_guild" | "ctg_company" | "space2_lieu" | "ctg_territoire";
 export interface IdentiteEntite {
-  cle: string; libelle: string; type_entite: "lieu" | "organisation"; statut: "a_valider" | "valide" | "sans_fiche";
+  cle: string; libelle: string; type_entite: "lieu" | "organisation" | "territoire"; statut: "a_valider" | "valide" | "sans_fiche";
   occurrences: { projet: string; titre: string; role: string }[];
-  cible: "ctg_guild" | "ctg_company" | "space2_lieu" | null; cible_id: string | null; cible_nom: string | null;
-  candidats: { cible: "ctg_guild" | "ctg_company" | "space2_lieu"; id: string; nom: string; score: number; raison?: string }[];
+  cible: CibleEntite | null; cible_id: string | null; cible_nom: string | null;
+  candidats: { cible: CibleEntite; id: string; nom: string; score: number; raison?: string }[];
   motif: string | null; propose_le: string | null;
 }
 export interface IdentitesARapprocher {
@@ -713,12 +714,25 @@ export const trancherIdentitePersonne = (acteur: string, source: string, alias: 
     p_acteur: acteur,
   });
 export const trancherIdentiteEntite = (acteur: string, cle: string,
-  choix: { cible: "ctg_guild" | "ctg_company" | "space2_lieu"; id: string; nom: string | null } | { sans_fiche: boolean; motif?: string | null }) =>
+  choix: { cible: CibleEntite; id: string; nom: string | null } | { sans_fiche: boolean; motif?: string | null }) =>
   rpc<string>("trancher_identite_entite", {
     p_cle: cle, p_cible: "cible" in choix ? choix.cible : null, p_cible_id: "cible" in choix ? choix.id : null,
     p_cible_nom: "cible" in choix ? choix.nom : null, p_sans_fiche: "sans_fiche" in choix ? choix.sans_fiche : false,
     p_motif: "motif" in choix ? choix.motif ?? null : null, p_acteur: acteur,
   });
+
+/** Noms cités par un projet (lieu, territoire, organisations) et ce à quoi ils sont reliés (coordination). */
+export interface NomCite {
+  cle: string; libelle: string; type_entite: IdentiteEntite["type_entite"]; statut: IdentiteEntite["statut"];
+  cible: CibleEntite | null; cible_id: string | null; cible_nom: string | null; motif: string | null;
+  roles: string[] | null; autres: number;
+}
+export const nomsDuProjet = (acteur: string, projet: string) =>
+  rpc<NomCite[]>("noms_du_projet", { p_projet: projet, p_acteur: acteur });
+
+/** Nommer (ou retirer) le vrai lieu d'une mission, lu dans son titre : il devient un nom à relier (coordination). */
+export const citerLieu = (acteur: string, projet: string, nom: string, retirer = false) =>
+  rpc<string>("citer_lieu", { p_projet: projet, p_nom: nom, p_retirer: retirer, p_acteur: acteur });
 
 /** Salle d'attente des Champs (étape 1 du parcours Champs → Projets → Quêtes, coordination). */
 export type TypeChantier = "gt" | "mission_interne" | "mission_accompagnants" | "piste" | "opportunite";

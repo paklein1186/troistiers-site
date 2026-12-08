@@ -10,9 +10,9 @@ import { env, guildeCtg } from "./ctg";
 import { urlRestCtg } from "./prix-ctg";
 
 export interface Candidat { id: string; nom: string; score: number; raison: string }
-export interface CandidatEntite extends Candidat { cible: "ctg_guild" | "ctg_company" | "space2_lieu" }
+export interface CandidatEntite extends Candidat { cible: "ctg_guild" | "ctg_company" | "space2_lieu" | "ctg_territoire" }
 export interface Compte { id: string; nom: string }
-export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string; commune?: string | null }
+export interface Fiche { cible: CandidatEntite["cible"]; id: string; nom: string; commune?: string | null; niveau?: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -160,5 +160,105 @@ export async function fichesCtgProches(libelle: string, jeton: string, f: typeof
 }
 
 export const LIBELLE_CIBLE: Record<CandidatEntite["cible"], string> = {
-  ctg_guild: "Guilde ChangeTheGame", ctg_company: "Organisation ChangeTheGame", space2_lieu: "Lieu Space2",
+  ctg_guild: "Guilde ChangeTheGame", ctg_company: "Organisation ChangeTheGame", space2_lieu: "Lieu",
+  ctg_territoire: "Territoire ChangeTheGame",
 };
+
+/** Niveaux des territoires de ChangeTheGame, en français. */
+export const NIVEAU_TERRITOIRE: Record<string, string> = {
+  TOWN: "commune", LOCALITY: "localité", PROVINCE: "province", REGION: "région", BIOREGION: "biorégion",
+  NATIONAL: "pays", CONTINENT: "continent", GLOBAL: "monde", OTHER: "autre",
+};
+
+/**
+ * Territoires de ChangeTheGame (communes, provinces, régions…), lisibles par tous avec la clé publique : aucun jeton.
+ * Rien n'est écrit chez CTG.
+ */
+export async function territoiresCtg(f: typeof fetch = fetch): Promise<Fiche[]> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle) return [];
+  const r = await f(`${rest}/territories?is_deleted=eq.false&select=id,name,level&order=name&limit=2000`,
+    { headers: { apikey: cle }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`territoires ${r.status}`);
+  return ((await r.json()) as { id?: string; name?: string; level?: string }[])
+    .filter((x) => x.id && UUID.test(x.id) && x.name?.trim())
+    .map((x) => ({ cible: "ctg_territoire" as const, id: String(x.id), nom: x.name!.trim(), niveau: x.level ?? null }));
+}
+
+/**
+ * Le nom du lieu tel que le Pilote l'écrit en tête du titre d'une mission (« La Briktrie · collecte (Ottignies) » →
+ * « La Briktrie »), ou null si le titre ne commence pas par un nom (pas de séparateur, ou rien qu'une commune).
+ */
+export function lieuDuTitre(titre: string, commune?: string | null): string | null {
+  const tete = titre.split(/\s[·–—|:-]\s|\(/)[0].trim();
+  if (!tete || tete === titre.trim() || tete.length < 2 || tete.length > 120) return null;
+  if (commune && normaliser(tete) === normaliser(commune)) return null;
+  return tete;
+}
+
+/** Une guilde ou une organisation de CTG par son identifiant (vérification d'un choix fait dans la recherche). */
+export async function ficheCtgParId(cible: "ctg_guild" | "ctg_company", id: string, jeton: string,
+  f: typeof fetch = fetch): Promise<Fiche | null> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;
+  const table = cible === "ctg_guild" ? "guilds" : "companies";
+  const r = await f(`${rest}/${table}?id=eq.${encodeURIComponent(id)}&is_deleted=eq.false&select=id,name&limit=1`,
+    { headers: { apikey: cle, authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return null;
+  const x = ((await r.json()) as { id?: string; name?: string }[])[0];
+  return x?.id && x.name ? { cible, id: String(x.id), nom: String(x.name) } : null;
+}
+
+/** Fiche telle que la recherche de la page la reçoit (lieux et territoires, filtrés dans le navigateur). */
+export interface FicheLocale { cible: CandidatEntite["cible"]; id: string; nom: string; detail: string }
+
+/**
+ * Lieux (fiches du site, venues de Space2, avec leur guilde ChangeTheGame quand elle existe) et territoires de CTG.
+ * Aucun lien vers Space2 lui-même : un lieu s'ouvre sur sa fiche du site (/lieux/<id>).
+ */
+export async function fichesLocales(): Promise<{ lieux: (Fiche & { guilde: string | null })[]; territoires: Fiche[]; muets: string[] }> {
+  const { chargerLieux } = await import("./space2");
+  const muets: string[] = [];
+  const [l, t] = await Promise.all([
+    chargerLieux().then((r) => (r.exemple ? [] : r.lieux)).catch((e) => { console.error("Lieux Space2 :", e); muets.push("lieux"); return []; }),
+    territoiresCtg().catch((e) => { console.error("Territoires CTG :", e); muets.push("territoires"); return [] as Fiche[]; }),
+  ]);
+  const lieux = l.filter((x) => x.space2_id && x.tiers_lieu).map((x) => ({
+    cible: "space2_lieu" as const, id: String(x.space2_id), nom: x.tiers_lieu, commune: x.commune ?? null,
+    guilde: x.ctg_entity_id && UUID.test(x.ctg_entity_id) ? x.ctg_entity_id : null,
+  }));
+  return { lieux, territoires: t, muets };
+}
+
+export function enFichesLocales(lieux: (Fiche & { guilde?: string | null })[], territoires: Fiche[]): FicheLocale[] {
+  return [
+    ...lieux.map((l) => ({ cible: l.cible, id: l.id, nom: l.nom, detail: [l.commune, l.guilde ? "guilde ChangeTheGame" : ""].filter(Boolean).join(" · ") })),
+    ...territoires.map((t) => ({ cible: t.cible, id: t.id, nom: t.nom, detail: (t.niveau && NIVEAU_TERRITOIRE[t.niveau]) || "" })),
+  ];
+}
+
+/** Le bloc JSON lu par la recherche (ChercheurFiche), sans « < » qui fermerait la balise. */
+export const jsonFichesLocales = (f: FicheLocale[]) => JSON.stringify(f).replace(/</g, "\\u003c");
+
+/**
+ * Retrouve la fiche choisie (« <cible>:<id> ») : jamais le nom envoyé par le formulaire. Guildes et organisations CTG
+ * sont relues chez CTG par leur identifiant.
+ */
+export async function ficheChoisie(choix: string, connues: Pick<Fiche, "cible" | "id" | "nom">[], jeton: string | null): Promise<Fiche | null> {
+  const [cible, ...reste] = choix.split(":"); const id = reste.join(":");
+  if (!id) return null;
+  const f = connues.find((c) => c.cible === cible && c.id === id);
+  if (f) return { cible: f.cible, id: f.id, nom: f.nom };
+  if ((cible === "ctg_guild" || cible === "ctg_company") && jeton) return ficheCtgParId(cible, id, jeton);
+  return null;
+}
+
+/** Adresse d'une fiche pour l'afficher : jamais Space2 (un lieu s'ouvre sur le site). */
+export function adresseFiche(cible: string | null, id: string | null): string | null {
+  if (!cible || !id) return null;
+  const ctg = "https://changethegame.xyz";
+  if (cible === "space2_lieu") return `/lieux/${encodeURIComponent(id)}`;
+  if (cible === "ctg_guild") return `${ctg}/guilds/${encodeURIComponent(id)}`;
+  if (cible === "ctg_company") return `${ctg}/companies/${encodeURIComponent(id)}`;
+  return null;
+}

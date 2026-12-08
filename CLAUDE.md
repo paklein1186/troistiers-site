@@ -521,6 +521,20 @@ de travail, mission interne, mission avec accompagnant·es, piste, opportunité 
 l'auteur devient partie prenante si la proposition devient projet) ; dans la salle, « Le projet existe déjà… → Fusionner »
 (ex-« Rattacher » : la quête ou la mission du Pilote suit le projet s'il n'en a pas) ; **affichage public des nouveaux projets
 seulement après le tri de la salle par PA** (interrupteur à venir). Migration `20261209190000_propositions_membres.sql`.
+**Identités, territoires (option A de PA du 8/12, branche `identites/territoires`)** : un nom cité peut être un **territoire**
+relié à sa fiche `territories` de CTG (communes, provinces, régions ; lue avec la clé publique, rien n'est écrit chez CTG) ;
+le Pilote range souvent la commune dans le champ « lieu » : la page Identités propose le vrai lieu lu en tête du titre de la
+mission (« La Briktrie · … (Ottignies) »), que la coordination ajoute comme nom à relier (`lieux_cites`, `citer_lieu`) ;
+`reperes_projet()` donne le territoire et le lieu reliés d'une mission (pour les filtres et badges par territoire, plus tard).
+Migration `20261209200000_identites_territoires.sql`, tests `supabase/tests/identites_territoires.sql`.
+**Lieux reliés sur la fiche (option 2 de PA du 8/12, branche `identites/sur-la-fiche`)** : la page Identités ne garde que
+les personnes ; lieux, territoires et organisations se relient **au moment où ça sert**, sur la fiche du projet
+(bloc « Lieu, territoire et organisations », coordination, `ReperesProjet.astro`, `noms_du_projet`) et depuis la salle
+d'attente (« En faire un projet » → lien vers la fiche). Recherche à chips (`ChercheurFiche.astro`) : Lieu, Territoire,
+Organisation ou réseau. **Triangle** : la fiche d'un lieu vient de Space2 et garde l'identifiant de sa guilde CTG
+(`ctg_entity_id`) ; relier un nom du Pilote à ce lieu donne la guilde sans second lien. **Aucun utilisateur n'atterrit sur
+Space2** (décision de PA du 8/12) : un lieu s'ouvre sur sa fiche du site `/lieux/<id>`. Migration
+`20261209210000_reperes_fiche.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

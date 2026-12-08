@@ -52,7 +52,10 @@ if (Astro.request.method === "POST") {
       await qualifierChamp(acteur, signal, {
         titre: String(f.get("titre") ?? "").trim().slice(0, 200) || null, type: type as TypeChantier, niveau: niveau as NiveauAffichage,
       });
-      return Astro.redirect(`${ici}?fait=projet`, 303);
+      // Mission du Pilote : son lieu, son territoire et ses organisations se relient sur sa fiche (option 2 du 8/12).
+      const mission = String(f.get("projet_id") ?? "");
+      const suite = /^[0-9a-f-]{36}$/i.test(mission) ? `&p=${mission}` : "";
+      return Astro.redirect(`${ici}?fait=projet${suite}`, 303);
     }
     if (action === "rattacher") {
       const projet = String(f.get("projet") ?? "");
@@ -131,6 +134,8 @@ for (const c of salle?.champs ?? []) {
 }
 const date = (s: string) => new Date(s).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
 const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
+const pFiche = Astro.url.searchParams.get("p") ?? "";
+const lienFiche = /^[0-9a-f-]{36}$/i.test(pFiche) && Astro.url.searchParams.get("fait") === "projet" ? `/membre/projets/${pFiche}` : null;
 ---
 <Base titre="Salle d'attente des Champs">
   <p class="surtitre"><a href="/membre/coordination">Coordination</a> · Champs · Salle d'attente</p>
@@ -138,7 +143,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
     <h1>Salle d'attente des Champs</h1>
     <p class="lead">Ce que le Pilote a détecté (ses missions qui n'ont pas encore de projet, les signaux qu'il capte) et les quêtes créées directement dans la guilde sur ChangeTheGame. Vous seule voyez cette page. Pour chaque champ : <strong>en faire un projet</strong>, le <strong>fusionner</strong> dans un projet qui existe déjà, ou l'<strong>écarter</strong>.</p>
   </section>
-  {fait && <p class="pastille" role="status">{fait}</p>}
+  {fait && <p class="pastille" role="status">{fait}{lienFiche && <> <a href={`${lienFiche}#reperes`}>Relier son lieu et son territoire sur la fiche →</a></>}</p>}
   {message && <p class="avertissement" role="alert">{message}</p>}
   {salle && ctgMuet === "connexion" && <p class="doux">Quêtes de la guilde non lues : votre connexion ChangeTheGame a expiré. <a href={`/auth/ctg?suite=${encodeURIComponent(ici)}`}>Se reconnecter</a></p>}
   {salle && ctgMuet === "pas_admin" && <p class="doux">Quêtes de la guilde non lues : ChangeTheGame ne vous reconnaît pas comme admin de la guilde Trois-Tiers.</p>}
@@ -206,6 +211,7 @@ const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
                 <form method="post" class="projet">
                   <input type="hidden" name="action" value="projet" />
                   <input type="hidden" name="signal" value={c.id} />
+                  {c.proposition?.projet_id && <input type="hidden" name="projet_id" value={c.proposition.projet_id} />}
                   <label>Titre du projet<input name="titre" value={c.titre ?? ""} maxlength="200" /></label>
                   <div class="rangee">
                     <label>Type
