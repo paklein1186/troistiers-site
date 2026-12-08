@@ -551,7 +551,7 @@ jet du cadre dans « À valider » du référent, ne le publie jamais ; lit les 
 les recopier. CTG (session générique) : cadre versionné par quête, intention et version acceptée par membre, formulaire en trois
 étapes (réutiliser `quest_access_requests` / `quest_access_grants`), tagline, MCP pour le site. **En attente de PA (réglages
 prévus)** : demande validée par le référent ou acceptée d'office si « ouvert » (réglage par chantier, `validation` par défaut) ;
-accès d'un membre qui n'accepte pas le nouveau cadre (gardé par défaut) ; longueur de l'intention (140 caractères par défaut).
+accès d'un membre qui n'accepte pas le nouveau cadre (gardé par défaut) ; longueur de l'intention : **400 caractères au plus** (décision de PA du 8/12).
 
 ## Niveaux de guilde ChangeTheGame (chantier Lovable du 28/11 ; formules cumulables remplacées le 3/12 par l'adhésion simplifiée)
 
