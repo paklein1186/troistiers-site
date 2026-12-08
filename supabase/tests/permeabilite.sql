@@ -36,7 +36,7 @@ SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c3', 'ref
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000d4', 'autre@ex.org', 'Autre', 'adherent', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000e5', 'ancien@ex.org', 'Ancien', 'adherent', NULL);
 RESET ROLE;
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 
 -- Projets : P1 mission, P2 idée, P3 groupe de travail, R racine d'un Pilote (couloirs avec codes de chantier),
 -- M1 mission du Pilote classée socle-admin, M2 mission classée gt-pistes, M3 projet dont les tâches sont au chantier FIN.
@@ -60,7 +60,7 @@ INSERT INTO taches (projet_id, titre, couloir, provenance) VALUES
   ('77777777-0000-0000-0000-0000000000a3', 'Prévisionnel', 'Finances', 'site'),
   ('77777777-0000-0000-0000-0000000000a3', 'Dossier', 'Projets', 'site');
 INSERT INTO badge_attributions (personne_id, badge_code, source, portee_type, portee_id) VALUES
-  ('00000000-0000-0000-0000-0000000000c3', 'referent_mission', 'manuel', 'projet', '77777777-0000-0000-0000-000000000001');
+  ('00000000-0000-0000-0000-0000000000c3', 'referent_mission', 'manuel', 'projet', '77777777-0000-0000-0000-000000000001') ON CONFLICT DO NOTHING;
 
 -- 1. Classes
 SELECT pg_temp.ok('quatre classes, dans l''ordre', (SELECT string_agg(code || ':' || visibilite_ctg, ',' ORDER BY ordre) FROM classes_quete),
@@ -120,7 +120,7 @@ SELECT pg_temp.ok('provenance ctg depuis le navigateur : refusé', pg_temp.en('a
 SELECT pg_temp.ok('provenance ctg par le serveur', pg_temp.en('service_role', NULL,
   $q$SELECT public.regler_registre('77777777-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d4', 'suivi', NULL, 'ctg')::text$q$), '∅');
 INSERT INTO badge_attributions (personne_id, badge_code, source, portee_type, portee_id) VALUES
-  ('00000000-0000-0000-0000-0000000000d4', 'membre_equipe', 'changethegame', 'projet', '77777777-0000-0000-0000-000000000001');
+  ('00000000-0000-0000-0000-0000000000d4', 'membre_equipe', 'changethegame', 'projet', '77777777-0000-0000-0000-000000000001') ON CONFLICT DO NOTHING;
 INSERT INTO acces_anciens (projet_id, personne_id, jusqu_au) VALUES
   ('77777777-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000e5', now() + interval '3 months');
 SELECT pg_temp.ok('registre : table + badges + anciens, le plus haut l''emporte', pg_temp.reg('77777777-0000-0000-0000-000000000001'),

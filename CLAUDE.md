@@ -501,6 +501,10 @@ devenir une **quête** ChangeTheGame, et ses référents voient **d'avance, sans
 nourriront la quête. Menus et tableau de bord de l'espace coordination rangés selon ces trois étapes
 (`ETAPES_COORDINATION` dans `src/lib/navigation-membre.ts`, seul endroit des libellés). Dans la base, les trois étapes
 restent des `chantiers` (statut `a_qualifier` = champ, `qualifie` = projet, `ctg_quest_id` = quête).
+**Accès à l'espace coordination (décision de PA du 8/12)** : on garde l'authentification par ChangeTheGame (cotisation et
+badges). Admin de la guilde Trois-Tiers sur CTG (profil `equipe`) = badge `coordination` (N5) de la base, posé et retiré à
+chaque lecture du profil (déclencheur `personnes_coordination_ctg`, migration `20261209160000_coordination_ctg.sql`) ; aucun
+badge à poser à la main (un badge manuel reste possible et n'est jamais touché).
 **Salle d'attente des Champs (8/12, branche `champs/salle-attente`)** : `/membre/coordination/champs` (coordination seule) ;
 chaque mission de la copie du Pilote sans projet y entre comme champ à chaque visite (`capter_missions_pilote`, signal
 provenance `pilote`, type proposé d'après la famille, niveau « parties prenantes » ou « sensible » si la mission l'est) ;

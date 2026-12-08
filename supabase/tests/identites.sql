@@ -10,7 +10,7 @@ RESET ROLE;
 DELETE FROM badge_attributions WHERE personne_id::text LIKE '00000000-0000-0000-0000-0000000000c%';
 INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES
   ('00000000-0000-0000-0000-0000000000c1', 'coordination', 'manuel'),
-  ('00000000-0000-0000-0000-0000000000c2', 'adherent', 'manuel');
+  ('00000000-0000-0000-0000-0000000000c2', 'adherent', 'manuel') ON CONFLICT DO NOTHING;
 CREATE FUNCTION pg_temp.en(p_role text, p_uid text, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE r text;
 BEGIN
