@@ -721,6 +721,15 @@ export const trancherIdentiteEntite = (acteur: string, cle: string,
     p_motif: "motif" in choix ? choix.motif ?? null : null, p_acteur: acteur,
   });
 
+/** Noms cités par un projet (lieu, territoire, organisations) et ce à quoi ils sont reliés (coordination). */
+export interface NomCite {
+  cle: string; libelle: string; type_entite: IdentiteEntite["type_entite"]; statut: IdentiteEntite["statut"];
+  cible: CibleEntite | null; cible_id: string | null; cible_nom: string | null; motif: string | null;
+  roles: string[] | null; autres: number;
+}
+export const nomsDuProjet = (acteur: string, projet: string) =>
+  rpc<NomCite[]>("noms_du_projet", { p_projet: projet, p_acteur: acteur });
+
 /** Nommer (ou retirer) le vrai lieu d'une mission, lu dans son titre : il devient un nom à relier (coordination). */
 export const citerLieu = (acteur: string, projet: string, nom: string, retirer = false) =>
   rpc<string>("citer_lieu", { p_projet: projet, p_nom: nom, p_retirer: retirer, p_acteur: acteur });

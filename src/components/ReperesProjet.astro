@@ -1,0 +1,96 @@
+---
+// Bloc « Lieu, territoire et organisations » de la fiche d'un projet (coordination, option 2 de PA du 8/12).
+// Les noms que le projet cite sont reliés ici, au moment où ça sert : un lieu à sa fiche du site (qui connaît sa guilde
+// ChangeTheGame), une commune à son territoire CTG, une organisation ou un réseau à sa fiche CTG. Le lien vaut pour tous
+// les projets qui citent le même nom. Aucun lien vers Space2 lui-même.
+import ChercheurFiche from "./ChercheurFiche.astro";
+import type { NomCite } from "../lib/base";
+import { adresseFiche, jsonFichesLocales, enFichesLocales, LIBELLE_CIBLE, type Fiche } from "../lib/identites";
+
+interface Props {
+  noms: NomCite[];
+  lieux: (Fiche & { guilde: string | null })[];
+  territoires: Fiche[];
+  suggestion: string | null;   // nom du lieu lu en tête du titre, s'il n'est pas déjà cité
+  muets: string[];
+}
+const { noms, lieux, territoires, suggestion, muets } = Astro.props;
+const ROLE: Record<string, string> = {
+  lieu_concerne: "lieu (Pilote)", lieu_titre: "lieu (titre)", partenaire: "partenaire", financeur: "financeur", commanditaire: "commanditaire",
+};
+const TYPE: Record<string, string> = { lieu: "Lieu", organisation: "Organisation", territoire: "Territoire" };
+const guildeDu = (id: string | null) => lieux.find((l) => l.id === id)?.guilde ?? null;
+const ctg = "https://changethegame.xyz";
+---
+<section class="bloc" id="reperes">
+  <h2>Lieu, territoire et organisations</h2>
+  <p class="doux">Les noms que ce projet cite, reliés à leur fiche. Un lieu relié s'ouvre sur sa fiche du site, avec sa guilde ChangeTheGame quand elle existe. Un lien vaut pour tous les projets qui citent le même nom.</p>
+  {muets.length > 0 && <p class="doux">Pas pu lire : {muets.join(", ")}. Rechargez la page dans un moment.</p>}
+  <script type="application/json" id="fiches-locales" set:html={jsonFichesLocales(enFichesLocales(lieux, territoires))} />
+  {noms.length === 0 && !suggestion && <p class="doux">Ce projet ne cite aucun lieu ni organisation.</p>}
+  <div class="reperes">
+    {noms.map((n) => {
+      const lien = adresseFiche(n.cible, n.cible_id);
+      const guilde = n.cible === "space2_lieu" ? guildeDu(n.cible_id) : null;
+      return (
+        <article class="panneau">
+          <h3>{n.libelle} <span class="etiquette">{TYPE[n.type_entite] ?? n.type_entite}</span></h3>
+          <p class="doux">{(n.roles ?? []).map((r) => ROLE[r] ?? r).join(", ")}{n.autres > 0 ? ` · cité aussi par ${n.autres} autre(s) projet(s)` : ""}</p>
+          {n.statut === "valide" ? (
+            <p>
+              → {lien ? <a href={lien}>{n.cible_nom ?? n.cible_id}</a> : <strong>{n.cible_nom ?? n.cible_id}</strong>}
+              <span class="doux"> · {n.cible ? LIBELLE_CIBLE[n.cible] : ""}</span>
+              {guilde && <> · <a href={`${ctg}/guilds/${guilde}`}>guilde ChangeTheGame</a></>}
+            </p>
+          ) : n.statut === "sans_fiche" ? (
+            <p class="doux">Sans fiche{n.motif ? ` · ${n.motif}` : ""}</p>
+          ) : (
+            <>
+              <ChercheurFiche cle={n.cle} libelle={n.libelle} action="repere" />
+              <form method="post" class="rangee">
+                <input type="hidden" name="action" value="repere" />
+                <input type="hidden" name="cle" value={n.cle} />
+                <input type="hidden" name="choix" value="sans" />
+                <input name="motif" placeholder="Pourquoi (facultatif)" maxlength="300" aria-label="Motif" />
+                <button class="bouton creux">Sans fiche</button>
+              </form>
+            </>
+          )}
+          {n.statut !== "a_valider" && (
+            <form method="post" class="rangee">
+              <input type="hidden" name="action" value="repere" />
+              <input type="hidden" name="cle" value={n.cle} />
+              <input type="hidden" name="choix" value="reprendre" />
+              <button class="lien">Changer</button>
+            </form>
+          )}
+          {(n.roles ?? []).includes("lieu_titre") && (
+            <form method="post" class="rangee">
+              <input type="hidden" name="action" value="repere_lieu" />
+              <input type="hidden" name="nom" value={n.libelle} />
+              <input type="hidden" name="retirer" value="1" />
+              <button class="lien">Ne plus citer ce lieu pour ce projet</button>
+            </form>
+          )}
+        </article>
+      );
+    })}
+  </div>
+  {suggestion && (
+    <form method="post" class="rangee suggestion">
+      <input type="hidden" name="action" value="repere_lieu" />
+      <label for="lieu-titre">Le titre nomme un lieu :</label>
+      <input id="lieu-titre" name="nom" value={suggestion} required minlength="2" maxlength="120" />
+      <button class="bouton creux">Ajouter ce lieu</button>
+    </form>
+  )}
+</section>
+
+<style>
+  .reperes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+  .reperes > .panneau { min-width: 0; }
+  .reperes h3 { margin: 0 0 .25rem; }
+  .rangee { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+  .rangee input[name="motif"], .suggestion input[name="nom"] { flex: 1 1 10rem; min-width: 0; }
+  .suggestion { margin-top: 1rem; }
+</style>
