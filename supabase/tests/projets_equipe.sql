@@ -130,3 +130,10 @@ SELECT pg_temp.ok('coordination : la demande et son projet', public.nb_demandes_
   || (SELECT (d ->> 'projet') = (SELECT v FROM n WHERE k = 'p2') FROM jsonb_array_elements(public.tableau_rejoindre(:coord) -> 'demandes') d WHERE d ->> 'nom' = 'Adhérente')::text, '1,true');
 SELECT pg_temp.ok('référente : pas le compteur de la coordination', pg_temp.essai(format('SELECT public.nb_demandes_rejoindre(%L)::text', :ref)), 'refusé');
 RESET ROLE;
+SET ROLE service_role;
+SELECT pg_temp.ok('accueil de la référente : la demande sur son projet', (SELECT string_agg(d ->> 'nom', ',') FROM jsonb_array_elements(public.mes_demandes_a_traiter(:ref)) d), 'Adhérente');
+SELECT pg_temp.ok('les autres : rien', jsonb_array_length(public.mes_demandes_a_traiter(:adh))::text, '0');
+SELECT public.designer_equipe_projet(:p2, NULL, 'vacant', :coord);
+SELECT pg_temp.ok('vue coordination : projet sans référent repéré',
+  (SELECT x ->> 'sans_referent' FROM jsonb_array_elements(public.projets_membre(:coord, true)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p2')), 'true');
+RESET ROLE;

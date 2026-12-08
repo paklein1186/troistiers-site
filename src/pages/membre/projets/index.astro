@@ -73,14 +73,16 @@ if (baseConfiguree()) {
 // Vues et filtres (dans l'adresse, sans JavaScript) : vignettes ou liste ; mes projets ; type de projet.
 const vue = q.get("vue") === "liste" ? "liste" : "vignettes";
 const mes = q.get("mes") === "1";
+// Vue coordination : « Sans référent·e », les projets à attribuer (la désignation se fait sur la fiche, bloc Équipe).
+const sansRef = vueCoordination && q.get("sans_referent") === "1";
 const typesDispo = (Object.keys(TYPES_PROJET) as TypeChantier[]).filter((t) => projets.some((p) => p.type === t));
 const typeChoisi = typesDispo.find((t) => t === q.get("type")) ?? "";
-const parmi = mes ? projets.filter((p) => p.role) : projets;
+const parmi = (mes ? projets.filter((p) => p.role) : projets).filter((p) => !sansRef || p.sans_referent);
 const filtres = parmi
   .filter((p) => !typeChoisi || p.type === typeChoisi)
   .sort((a, b) => Number(!a.role) - Number(!b.role) || a.titre.localeCompare(b.titre, "fr"));
 const lien = (m: Record<string, string>) => {
-  const u = new URLSearchParams({ vue, mes: mes ? "1" : "", type: typeChoisi, vue_coordination: vueCoordination ? "1" : "", ...m });
+  const u = new URLSearchParams({ vue, mes: mes ? "1" : "", sans_referent: sansRef ? "1" : "", type: typeChoisi, vue_coordination: vueCoordination ? "1" : "", ...m });
   for (const [k, v] of [...u]) if (!v || (k === "vue" && v === "vignettes")) u.delete(k);
   const t = u.toString();
   return t ? `${ici}?${t}` : ici;
@@ -116,7 +118,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
       )}
       {coordination && (
         <p class="bascule">
-          <a href={lien({ vue_coordination: vueCoordination ? "" : "1" })} role="switch" aria-checked={vueCoordination ? "true" : "false"}>
+          <a href={lien({ vue_coordination: vueCoordination ? "" : "1", sans_referent: "" })} role="switch" aria-checked={vueCoordination ? "true" : "false"}>
             <span class="interrupteur" aria-hidden="true"></span> Vue coordination
           </a>
           <span class="doux">{vueCoordination ? "Tous les projets, tels que la coordination les voit." : "Vous voyez la liste comme un·e membre, plus les projets dont vous faites partie."}</span>
@@ -127,6 +129,9 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
           <nav class="puces" aria-label="Filtrer mes projets">
             <a href={lien({ mes: "" })} aria-current={!mes ? "true" : undefined}>Tous · {projets.length}</a>
             <a href={lien({ mes: "1" })} aria-current={mes ? "true" : undefined}>Mes projets · {projets.filter((p) => p.role).length}</a>
+            {vueCoordination && (
+              <a href={lien({ sans_referent: sansRef ? "" : "1" })} aria-current={sansRef ? "true" : undefined}>Sans référent·e · {projets.filter((p) => p.sans_referent).length}</a>
+            )}
           </nav>
           {brouillons > 0 && <a class="bouton creux" href={`${ici}/brouillons`}>Brouillons à valider · {brouillons}</a>}
           <nav class="vues" aria-label="Affichage">
@@ -147,7 +152,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
       {projets.length === 0 ? (
         <p class="doux">Aucun projet visible pour l'instant.</p>
       ) : filtres.length === 0 ? (
-        <p class="doux">{mes ? "Vous ne faites partie de l'équipe d'aucun projet de ce filtre." : "Aucun projet dans ce filtre."}</p>
+        <p class="doux">{sansRef ? "Tous les projets de ce filtre ont un·e référent·e." : mes ? "Vous ne faites partie de l'équipe d'aucun projet de ce filtre." : "Aucun projet dans ce filtre."}</p>
       ) : vue === "vignettes" ? (
         <VignettesProjets projets={filtres} libellesEtapes={libellesEtapes} />
       ) : (
@@ -156,6 +161,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
             <li>
               <a href={`${ici}/${encodeURIComponent(p.id)}`}><b>{p.titre}</b></a>
               <span class="etiquette">{etiquette(p)}</span>
+              {vueCoordination && p.sans_referent && <span class="pastille">Sans référent·e</span>}
               {p.role ? <span class="pastille">{p.role === "referent" ? "Vous êtes référent·e" : "Partie prenante"}</span>
                 : p.niveau >= 4 && <span class="pastille">Votre équipe</span>}
               <p class="doux">

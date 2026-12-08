@@ -1,4 +1,5 @@
--- Type de groupe → visibilité du projet (décision de PA du 8/12) ; demandes pour rejoindre dans l'espace coordination.
+-- Type de groupe → visibilité du projet (décision de PA du 8/12) ; demandes pour rejoindre : dans l'espace coordination
+-- (vue d'ensemble), sur l'accueil du référent (ses projets) ; projets sans référent repérés dans la liste (vue coordination).
 --   transparent      → fiche « transparent »   (public),        chantier « public »
 --   semi_transparent → fiche « semi_sensible » (membres),       chantier « membres »
 --   ferme            → fiche « sensible »      (l'équipe seule), chantier « parties_prenantes »
@@ -83,6 +84,52 @@ BEGIN
 END;
 $$;
 
+-- Demandes en attente sur les projets dont la personne est référente (accueil de l'espace membre).
+CREATE FUNCTION public.mes_demandes_a_traiter(p_acteur uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', d.id, 'projet', c.projet_id, 'titre', c.titre, 'nom', p.nom,
+                                               'intention', d.intention, 'le', d.accepte_le) ORDER BY d.accepte_le), '[]'::jsonb)
+  FROM public.chantier_demandes d
+  JOIN public.chantiers c ON c.id = d.chantier_id
+  JOIN public.chantier_membres r ON r.chantier_id = c.id AND r.role = 'referent' AND r.personne_id = public.acteur(p_acteur)
+  JOIN public.personnes p ON p.id = d.personne_id
+  WHERE d.statut = 'en_attente';
+$$;
+
+CREATE OR REPLACE FUNCTION public.projets_membre(p_acteur uuid DEFAULT NULL, p_vue_coordination boolean DEFAULT false)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH moi AS (SELECT public.acteur(p_acteur) AS id),
+  base AS (
+    SELECT p, c, m.role,
+           CASE WHEN public.niveau_reseau(moi.id) >= 5 AND NOT p_vue_coordination
+                THEN CASE WHEN m.role IS NOT NULL OR public.niveau_projet(moi.id, p.id) >= 4 AND EXISTS (
+                            SELECT 1 FROM public.badge_attributions ba WHERE ba.personne_id = moi.id AND ba.portee_type = 'projet'
+                              AND ba.portee_id = p.id AND ba.statut = 'actif' AND (ba.fin IS NULL OR ba.fin > now()))
+                          THEN 4 ELSE LEAST(public.niveau_reseau(moi.id), 3) END
+                ELSE public.niveau_projet(moi.id, p.id) END AS niveau
+    FROM public.projets p
+    CROSS JOIN moi
+    LEFT JOIN LATERAL (SELECT * FROM public.chantiers c WHERE c.projet_id = p.id AND c.statut <> 'ecarte'
+                       ORDER BY c.cree_le DESC LIMIT 1) c ON true
+    LEFT JOIN public.chantier_membres m ON m.chantier_id = c.id AND m.personne_id = moi.id
+    WHERE public.mission_qualifiee(p)
+  )
+  SELECT COALESCE(jsonb_agg(v ORDER BY v ->> 'titre'), '[]'::jsonb)
+  FROM (SELECT public.vue_projet((b.p).id, b.niveau)
+               || jsonb_build_object('type', COALESCE((b.c).type, public.type_propose(b.p)),
+                                     'type_confirme', COALESCE((b.c).type_confirme, false),
+                                     'role', b.role, 'chantier', (b.c).id,
+                                     -- Vue coordination : projets à attribuer (pas de référent désigné).
+                                     'sans_referent', (b.c).id IS NOT NULL AND NOT EXISTS (
+                                       SELECT 1 FROM public.chantier_membres r WHERE r.chantier_id = (b.c).id AND r.role = 'referent'),
+                                     'classe', (SELECT jsonb_build_object('code', cq.code, 'libelle', cq.libelle, 'ordre', cq.ordre)
+                                                FROM public.classes_quete cq WHERE cq.code = public.classe_projet(b.p))) v
+        FROM base b) s
+  WHERE v ->> 'id' IS NOT NULL;
+$$;
+
+REVOKE ALL ON FUNCTION public.mes_demandes_a_traiter(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mes_demandes_a_traiter(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.appliquer_type_groupe(uuid, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.nb_demandes_rejoindre(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.nb_demandes_rejoindre(uuid) TO authenticated, service_role;

@@ -46,4 +46,33 @@ END;
 $$;
 
 DROP FUNCTION IF EXISTS public.nb_demandes_rejoindre(uuid);
+DROP FUNCTION IF EXISTS public.mes_demandes_a_traiter(uuid);
+CREATE OR REPLACE FUNCTION public.projets_membre(p_acteur uuid DEFAULT NULL, p_vue_coordination boolean DEFAULT false)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH moi AS (SELECT public.acteur(p_acteur) AS id),
+  base AS (
+    SELECT p, c, m.role,
+           CASE WHEN public.niveau_reseau(moi.id) >= 5 AND NOT p_vue_coordination
+                THEN CASE WHEN m.role IS NOT NULL OR public.niveau_projet(moi.id, p.id) >= 4 AND EXISTS (
+                            SELECT 1 FROM public.badge_attributions ba WHERE ba.personne_id = moi.id AND ba.portee_type = 'projet'
+                              AND ba.portee_id = p.id AND ba.statut = 'actif' AND (ba.fin IS NULL OR ba.fin > now()))
+                          THEN 4 ELSE LEAST(public.niveau_reseau(moi.id), 3) END
+                ELSE public.niveau_projet(moi.id, p.id) END AS niveau
+    FROM public.projets p
+    CROSS JOIN moi
+    LEFT JOIN LATERAL (SELECT * FROM public.chantiers c WHERE c.projet_id = p.id AND c.statut <> 'ecarte'
+                       ORDER BY c.cree_le DESC LIMIT 1) c ON true
+    LEFT JOIN public.chantier_membres m ON m.chantier_id = c.id AND m.personne_id = moi.id
+    WHERE public.mission_qualifiee(p)
+  )
+  SELECT COALESCE(jsonb_agg(v ORDER BY v ->> 'titre'), '[]'::jsonb)
+  FROM (SELECT public.vue_projet((b.p).id, b.niveau)
+               || jsonb_build_object('type', COALESCE((b.c).type, public.type_propose(b.p)),
+                                     'type_confirme', COALESCE((b.c).type_confirme, false),
+                                     'role', b.role, 'chantier', (b.c).id,
+                                     'classe', (SELECT jsonb_build_object('code', cq.code, 'libelle', cq.libelle, 'ordre', cq.ordre)
+                                                FROM public.classes_quete cq WHERE cq.code = public.classe_projet(b.p))) v
+        FROM base b) s
+  WHERE v ->> 'id' IS NOT NULL;
+$$;
 DROP FUNCTION IF EXISTS public.appliquer_type_groupe(uuid, text, uuid);

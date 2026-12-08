@@ -776,6 +776,8 @@ export const TYPES_PROJET: Record<TypeChantier, string> = {
 /** Un projet de la liste unique (page Projets) : la vue habituelle, plus son type, et le rôle de la personne dans son équipe. */
 export interface ProjetMembre extends ProjetVu {
   type: TypeChantier | null; type_confirme: boolean; role: RoleEquipe | null; chantier: string | null;
+  /** Pas de référent désigné (à attribuer par la coordination). */
+  sans_referent?: boolean;
 }
 export type RoleEquipe = "referent" | "partie_prenante";
 /** Liste unique des projets. La coordination voit par défaut comme un·e membre ; « vue coordination » montre tout. */
@@ -824,6 +826,9 @@ export interface TableauRejoindre {
     version_acceptee: number | null; version_actuelle: number }[];
 }
 export const tableauRejoindre = (acteur: string) => rpc<TableauRejoindre>("tableau_rejoindre", { p_acteur: acteur });
+/** Demandes en attente sur les projets dont la personne est référente (accueil de l'espace membre). */
+export interface DemandeATraiter { id: string; projet: string | null; titre: string; nom: string | null; intention: string; le: string }
+export const mesDemandesATraiter = (acteur: string) => rpc<DemandeATraiter[]>("mes_demandes_a_traiter", { p_acteur: acteur });
 export const nbDemandesRejoindre = (acteur: string) => rpc<number>("nb_demandes_rejoindre", { p_acteur: acteur });
 export const reglerAdhesionChantier = (acteur: string, chantier: string, adhesion: "ouvert" | "sous_validation" | "ferme") =>
   rpc<null>("regler_adhesion_chantier", { p_chantier: chantier, p_adhesion: adhesion, p_acteur: acteur });

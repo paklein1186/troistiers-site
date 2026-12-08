@@ -6,7 +6,7 @@ import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
-import { baseConfiguree, etapes, maRevue, mesQuetes, mesTaches, adresseQueteCtg, type MaQuete, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { baseConfiguree, etapes, maRevue, mesDemandesATraiter, mesQuetes, mesTaches, type DemandeATraiter, adresseQueteCtg, type MaQuete, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
 import { compteursMenu } from "../../lib/compteurs-coordination";
 import { estCoordination } from "../../lib/coordination";
 import { aLeBadge } from "../../lib/acces";
@@ -70,6 +70,8 @@ let aExaminer = 0;
 let aTraiterCoordination = 0;
 let tachesOuvertes: number | null = null;
 let appels = 0;
+// Demandes pour rejoindre en attente sur les projets dont la personne est référente.
+let demandes: DemandeATraiter[] = [];
 // « Mes quêtes » (perméabilité, étape 4) : projets reliés à une quête où la personne est au registre.
 let quetes: MaQuete[] = [];
 let projets: ProjetVu[] = [];
@@ -92,7 +94,15 @@ if (onglet === "projets") {
 if (onglet === "accueil" && oppActive()) {
   appels = await opportunitesVisibles(acteur).then((o) => (o.acces ? o.liste.length : 0)).catch(() => 0);
 }
-if (acteur && onglet === "accueil") quetes = await mesQuetes(acteur).catch(() => []);
+if (acteur && onglet === "accueil") {
+  [quetes, demandes] = await Promise.all([
+    mesQuetes(acteur).catch(() => []),
+    mesDemandesATraiter(acteur).catch((e) => { console.error("Demandes à traiter :", e); return []; }),
+  ]);
+}
+// Un seul projet concerné : la tuile mène droit à sa fiche ; sinon à « Mes projets ».
+const projetsDemandes = [...new Set(demandes.map((d) => d.projet).filter(Boolean))] as string[];
+const lienDemandes = projetsDemandes.length === 1 ? `/membre/projets/${encodeURIComponent(projetsDemandes[0])}#cadre` : "/membre/projets?mes=1";
 if (acteur && (onglet === "projets" || onglet === "accueil")) {
   [aExaminer, aTraiterCoordination, tachesOuvertes] = await Promise.all([
     // La coordination voit toute la revue : elle la trouve dans son espace, pas ici.
@@ -173,6 +183,12 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               <span>{tachesOuvertes > 1 ? "tâches ouvertes" : "tâche ouverte"} à votre nom</span>
             </a>
           )}
+          {demandes.length > 0 && (
+            <a class="cellule tuile" href={lienDemandes}>
+              <span class="nombre">{demandes.length}</span>
+              <span>{demandes.length > 1 ? "demandes pour rejoindre" : "demande pour rejoindre"} {projetsDemandes.length > 1 ? "vos projets" : `« ${demandes[0].titre} »`}</span>
+            </a>
+          )}
           {aExaminer > 0 && (
             <a class="cellule tuile" href="/membre/revue">
               <span class="nombre">{aExaminer}</span>
@@ -192,7 +208,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             </a>
           )}
         </div>
-        {tachesOuvertes === null && aExaminer + codes.length + appels === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+        {tachesOuvertes === null && aExaminer + codes.length + appels + demandes.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
 
       {quetes.length > 0 && (
