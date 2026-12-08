@@ -560,6 +560,15 @@ de projet** pour aider le référent. **Réglages de PA du 8/12** : mode d'entr�
 seulement) ; droits édition par défaut, lecture réglable par le référent (`regler_droit_membre`, badge `lecteur_projet` N4 droit
 `lire`) ; nouvelle version → lecture seule jusqu'à acceptation (édition rendue à l'acceptation ou par le référent) ; **intention
 300 caractères**, contrôlée par la base. Fiche pour la session CTG : `docs/chantiers/cadre-ctg.md`. Espace coordination : **Demandes pour rejoindre** (`/membre/coordination/demandes`, `tableau_rejoindre`, compteur `nb_demandes_rejoindre`) : demandes en attente sur tous les projets, et parties prenantes qui n'ont pas accepté le dernier cadre (vue d'ensemble, gardée par PA ; le référent traite les demandes sur la fiche, et les voit sur l'accueil de `/membre` : `mes_demandes_a_traiter`). Page Projets, vue coordination : filtre **« Sans référent·e »** (`projets_membre` › `sans_referent`) ; la désignation se fait sur la fiche, bloc « Équipe du projet ».
+**Activation d'une quête (décisions de PA du 8/12, soir ; détail dans `docs/chantiers/cadre-ctg.md`)** : **le cadre est
+l'antichambre du contrat** (versé comme contrat en brouillon de la quête ; signatures des parties prenantes ; avenants ensuite) ;
+**deux pans** par quête : travail et interactions (membres de la quête : tâches, contrat, réunions, décisions, discussions) et pan
+ouvert (selon l'ouverture de la guilde ou le type de groupe : nouvelles, besoins, proposer une contribution) ; création par
+`guild-quest-sync` `create`, **activée à la main par le référent ou la coordination** (CTG doit accepter le référent sur la
+garantie du site) ; **pont intermédiaire** : un écran pré-rempli de toute la catégorisation CTG à relire avant de créer ;
+niveaux : référent → pilote, édition → équipe, lecture seule → pan travail sans écriture (à créer dans CTG). Côté CTG à faire :
+signataires du contrat (bug), deux pans, lecture seule, création par le référent, territoires / liens / thèmes à la création,
+intention (tagline), mode d'entrée.
 **Besoins (décision de PA du 8/12, A + B + C)** : A, les besoins exprimés par un lieu relié au projet (entretien Space2,
 `besoins_mis_en_avant`, déjà publics dans l'annuaire) s'affichent sur la fiche membre et la fiche publique du projet, lus à
 l'affichage, jamais copiés (`src/lib/besoins-lieux.ts`, `BesoinsLieux.astro`, lieu relié lu par `reperes_projet`) ; B, le
