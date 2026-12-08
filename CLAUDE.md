@@ -515,6 +515,12 @@ avec le jeton CTG de l'admin à l'ouverture, `capter_quetes_ctg` ; la base ne ga
 les valide (remplace « d'office un chantier » du handbook) : projet relié à la quête, rattachement (le projet prend la quête
 s'il n'en a pas : un projet, une quête), ou écart ; « Créer un projet à la main » (`creer_projet_manuel`), qui pourra devenir
 une quête à l'activation si le référent le souhaite. Migration `20261209170000_champs_quetes_manuel.sql`.
+**Identités, territoires (option A de PA du 8/12, branche `identites/territoires`)** : un nom cité peut être un **territoire**
+relié à sa fiche `territories` de CTG (communes, provinces, régions ; lue avec la clé publique, rien n'est écrit chez CTG) ;
+le Pilote range souvent la commune dans le champ « lieu » : la page Identités propose le vrai lieu lu en tête du titre de la
+mission (« La Briktrie · … (Ottignies) »), que la coordination ajoute comme nom à relier (`lieux_cites`, `citer_lieu`) ;
+`reperes_projet()` donne le territoire et le lieu reliés d'une mission (pour les filtres et badges par territoire, plus tard).
+Migration `20261209200000_identites_territoires.sql`, tests `supabase/tests/identites_territoires.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
