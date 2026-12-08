@@ -4,6 +4,31 @@ Fiche pour la session ChangeTheGame. Le site troistiers.space tient le cadre **a
 versé une seule fois dans la quête ; **ensuite tout vit dans ChangeTheGame** (le site lit en direct, et écrit par le MCP au nom
 de la personne).
 
+## Activation d'une quête (décisions de PA du 8/12, soir)
+
+- **Le cadre est l'antichambre du contrat.** À l'activation, le cadre est versé dans la quête comme **contrat en brouillon**
+  (`quest_contracts`) : ses rubriques en deviennent les premières sections ; valorisation et dépenses restent à remplir sur CTG
+  si la quête partage de l'argent ; les parties prenantes qui avaient accepté le cadre sont invitées à signer. Ensuite, tout
+  changement passe par un avenant voté. **Prérequis : corriger les signataires** (aujourd'hui `contract_signatories` n'accepte
+  que `user_id = auth.uid()` : l'ajout des autres participants est refusé sans erreur visible, dans `ContractWizard.tsx` et
+  `ContractTab.tsx`).
+- **Deux pans par quête.**
+  - **Travail et interactions**, pour les membres de la quête seulement : tâches, contrat (OCU), réunions, décisions,
+    discussions (déjà réglées par les accès).
+  - **Pan ouvert**, selon l'ouverture de la guilde ou le réglage de la quête : nouvelles du projet, besoins, proposer une
+    contribution ; il permet à des personnes extérieures de participer. Le type de groupe du cadre le règle : transparent =
+    public, semi-transparent = membres de la guilde, fermé = pas de pan ouvert.
+- **Création** par `guild-quest-sync` `create`, ouverte pour l'activation manuelle seulement (rien d'automatique), déclenchée
+  par **le référent ou la coordination**. CTG doit accepter le référent même s'il n'est pas admin de la guilde, sur la garantie
+  du site (clé du site + jeton de la personne ; le site a vérifié : projet qualifié, référent, cadre publié).
+- **Pont intermédiaire** : avant la création, le site présente toute la catégorisation CTG pré-remplie depuis le projet
+  (nature, classe, ouverture, territoires, lieux et organisations reliés, étiquettes, équipe et niveaux, tâches, besoins, cadre →
+  contrat), à relire et compléter, pour ne perdre ni information ni métadonnée. `create` doit donc accepter aussi territoires,
+  liens d'organisations (`place_concerned`, `partner`, `funder`, `sponsor`) et thèmes.
+- **Niveaux** (à confirmer avec les deux pans) : référent → `lead` ; partie prenante en édition → `equipe` ; partie prenante en
+  lecture seule → accès au pan travail **sans écriture** (CTG n'a pas de « lecture seule » aujourd'hui : un membre qui voit le
+  contenu peut écrire) ; personnes extérieures du pan ouvert → `suivi`.
+
 ## Cadre et contrat (option B)
 
 Deux documents distincts :
