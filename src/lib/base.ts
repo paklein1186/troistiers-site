@@ -167,7 +167,7 @@ export class ErreurBase extends Error {
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
 const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
-  "projets_visibles", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
+  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
 const estDelai = (e: unknown) => (e as { name?: string })?.name === "TimeoutError" || (e as { name?: string })?.name === "AbortError";
@@ -791,6 +791,30 @@ export interface EquipeProjet {
 export const equipeProjet = (projet: string, acteur: string) => rpc<EquipeProjet | null>("equipe_projet", { p_projet: projet, p_acteur: acteur });
 export const reglerTypeProjet = (acteur: string, projet: string, type: TypeChantier) =>
   rpc<null>("regler_type_projet", { p_projet: projet, p_type: type, p_acteur: acteur });
+/** Cadre pour rejoindre un projet (note complémentaire au pont, 8/12), selon le rang de la personne sur son chantier. */
+export interface CadreProjet {
+  chantier: string; rang: number; statut: string; adhesion: "validation" | "ouvert"; quete: string | null; intention_max: number;
+  cadre: { version: number; intention: string; publie_le: string; pressenties: string[] | null;
+    modalites: { qui_peut_entrer?: string; attentes?: string; confidentialite?: string; duree?: string; sortie?: string } } | null;
+  mon_role: { role: RoleEquipe; intention: string | null; cadre_version: number | null } | null;
+  ma_demande: { id: string; statut: "en_attente" | "acceptee" | "refusee" | "retiree"; intention: string } | null;
+  demandes: { id: string; personne: string; nom: string | null; intention: string; cadre_version: number; le: string }[] | null;
+  en_retard: { nom: string | null; version: number | null }[] | null;
+}
+export const cadreProjet = (projet: string, acteur: string) => rpc<CadreProjet | null>("cadre_projet", { p_projet: projet, p_acteur: acteur });
+export const publierCadre = (acteur: string, chantier: string, intention: string, modalites: Record<string, string>, pressenties: string[]) =>
+  rpc<number>("publier_cadre", { p_chantier: chantier, p_intention: intention, p_modalites: modalites, p_pressenties: pressenties, p_acteur: acteur });
+export const rejoindreChantier = (acteur: string, chantier: string, version: number, modalitesAcceptees: boolean, intention: string) =>
+  rpc<"acceptee" | "en_attente" | "deja_membre">("rejoindre_chantier", {
+    p_chantier: chantier, p_cadre_version: version, p_modalites_acceptees: modalitesAcceptees, p_intention: intention, p_acteur: acteur });
+export const deciderDemande = (acteur: string, demande: string, accepter: boolean) =>
+  rpc<null>("decider_demande", { p_demande: demande, p_accepter: accepter, p_acteur: acteur });
+export const accepterCadre = (acteur: string, chantier: string, version: number, intention: string | null) =>
+  rpc<null>("accepter_cadre", { p_chantier: chantier, p_cadre_version: version, p_intention: intention, p_acteur: acteur });
+export const modifierIntention = (acteur: string, chantier: string, intention: string) =>
+  rpc<null>("modifier_intention", { p_chantier: chantier, p_intention: intention, p_acteur: acteur });
+export const reglerAdhesionChantier = (acteur: string, chantier: string, adhesion: "validation" | "ouvert") =>
+  rpc<null>("regler_adhesion_chantier", { p_chantier: chantier, p_adhesion: adhesion, p_acteur: acteur });
 /** role : referent, partie_prenante, vacant (« vacant, coordination ») ou null pour retirer la personne. */
 export const designerEquipeProjet = (acteur: string, projet: string, personne: string | null, role: RoleEquipe | "vacant" | null) =>
   rpc<null>("designer_equipe_projet", { p_projet: projet, p_personne: personne, p_role: role, p_acteur: acteur });

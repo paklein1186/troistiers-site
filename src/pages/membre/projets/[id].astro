@@ -15,6 +15,7 @@ import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion }
 import ReperesProjet from "../../../components/ReperesProjet.astro";
 import { citerLieu, nomsDuProjet, trancherIdentiteEntite, type NomCite } from "../../../lib/base";
 import { designerEquipeProjet, equipeProjet, reglerTypeProjet, TYPES_PROJET, type EquipeProjet, type TypeChantier } from "../../../lib/base";
+import { accepterCadre, cadreProjet, deciderDemande, modifierIntention, publierCadre, reglerAdhesionChantier, rejoindreChantier, type CadreProjet } from "../../../lib/base";
 import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
 import { deciderProposition, propositionsAide, publicationAutoActive, type PropositionAide } from "../../../lib/publication-ctg";
@@ -80,6 +81,34 @@ if (Astro.request.method === "POST" && acteur) {
     } else if (action === "resume" || action === "resume_valider" || action === "resume_retirer") {
       await reglerResume(acteur, id, String(f.get("resume") ?? "").slice(0, 600), action === "resume_valider");
       await reglerEnjeux(acteur, id, String(f.get("enjeux") ?? "").slice(0, 1200), action === "resume_valider");
+    } else if (action.startsWith("cadre_") || action === "rejoindre" || action === "demande_accepter" || action === "demande_refuser" || action === "intention") {
+      // Cadre pour rejoindre (note complémentaire au pont, 8/12). La base vérifie les droits et les trois étapes.
+      const c = await cadreProjet(id, acteur);
+      if (!c) throw Object.assign(new Error("ce projet n'accueille pas encore de demandes"), { code: "23514" });
+      const intention = String(f.get("intention") ?? "").trim();
+      const version = Number(f.get("version"));
+      const coche = (n: string) => f.get(n) === "on";
+      let suite = action;
+      if (action === "cadre_publier") {
+        const champ = (n: string) => String(f.get(n) ?? "").trim().slice(0, 2000);
+        const modalites = Object.fromEntries(["qui_peut_entrer", "attentes", "confidentialite", "duree", "sortie"].map((k) => [k, champ(k)]).filter(([, v]) => v));
+        const pressenties = champ("pressenties").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 50);
+        await publierCadre(acteur, c.chantier, champ("intention_cadre"), modalites, pressenties);
+      } else if (action === "cadre_adhesion") {
+        await reglerAdhesionChantier(acteur, c.chantier, f.get("adhesion") === "ouvert" ? "ouvert" : "validation");
+      } else if (action === "rejoindre") {
+        if (!coche("cadre_ok") || !coche("modalites_ok")) throw Object.assign(new Error("il faut valider le cadre et accepter ses modalités"), { code: "23514" });
+        const r = await rejoindreChantier(acteur, c.chantier, version, true, intention);
+        suite = r === "acceptee" ? "rejoint" : r === "deja_membre" ? "deja_membre" : "rejoindre";
+      } else if (action === "cadre_accepter") {
+        if (!coche("cadre_ok") || !coche("modalites_ok")) throw Object.assign(new Error("il faut valider le cadre et accepter ses modalités"), { code: "23514" });
+        await accepterCadre(acteur, c.chantier, version, intention || null);
+      } else if (action === "intention") {
+        await modifierIntention(acteur, c.chantier, intention);
+      } else {
+        await deciderDemande(acteur, String(f.get("demande") ?? ""), action === "demande_accepter");
+      }
+      return Astro.redirect(`${ici}?fait=${suite}#cadre`, 303);
     } else if (action === "type" && coordination) {
       // Type du projet (liste unique, 8/12) : la coordination seule ; la nature suit.
       const t = String(f.get("type") ?? "");
@@ -163,6 +192,8 @@ let quete: Awaited<ReturnType<typeof queteDuProjet>> = null;
 let resume: Resume | null = null;
 // Équipe du projet (référent, parties prenantes) : lue pour l'équipe, la coordination et les membres actifs.
 let equipe: EquipeProjet | null = null;
+// Cadre pour rejoindre le projet : lu selon le rang de la personne sur son chantier.
+let cadre: CadreProjet | null = null;
 const niveauApercu = Astro.url.searchParams.get("en_tant_que");
 try {
   [p, droits, listeEtapes, libellesTypes] = await Promise.all([
@@ -171,10 +202,11 @@ try {
     etapes().then((l) => l.sort((a, b) => a.ordre - b.ordre)),
     typesContenu().then((l) => Object.fromEntries(l.map((t) => [t.code, t.libelle]))),
   ]);
-  [quete, resume, equipe] = await Promise.all([
+  [quete, resume, equipe, cadre] = await Promise.all([
     queteDuProjet(id, acteur).catch(() => null),
     acteur ? resumeQuete(id, acteur).catch(() => null) : Promise.resolve(null),
     acteur ? equipeProjet(id, acteur).catch((e) => { console.error("Équipe du projet :", e); return null; }) : Promise.resolve(null),
+    acteur ? cadreProjet(id, acteur).catch((e) => { console.error("Cadre du projet :", e); return null; }) : Promise.resolve(null),
   ]);
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, await jetonDe(Astro.cookies)).catch((e) => {
@@ -220,6 +252,15 @@ const FAITS: Record<string, string> = {
   resume_valider: "Résumé et enjeux validés : le résumé s'affiche là où le titre est visible, les enjeux là où les besoins le sont.",
   resume_retirer: "Validation retirée : résumé et enjeux ne s'affichent plus hors de l'équipe.",
   type: "Type du projet enregistré.",
+  cadre_publier: "Cadre publié. Les parties prenantes sont invitées à accepter la nouvelle version.",
+  cadre_adhesion: "Réglage enregistré.",
+  rejoindre: "Demande envoyée : le ou la référent·e (ou la coordination) va la lire.",
+  rejoint: "Bienvenue dans l'équipe : le projet est ouvert, vous en êtes partie prenante.",
+  deja_membre: "Vous faites déjà partie de l'équipe.",
+  cadre_accepter: "Nouveau cadre accepté.",
+  intention: "Intention enregistrée.",
+  demande_accepter: "Demande acceptée : la personne est partie prenante.",
+  demande_refuser: "Demande refusée.",
   equipe_ajouter: "Ajouté·e à l'équipe : le projet apparaît maintenant dans son espace membre.",
   equipe_role: "Rôle changé.",
   equipe_retirer: "Retiré·e de l'équipe.",
@@ -442,6 +483,125 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           </div>
         </form>
       )}
+
+      {cadre && cadre.statut === "qualifie" && (() => {
+        const k = cadre.cadre;
+        const gere = cadre.rang >= 3;
+        const MODALITES: [keyof NonNullable<typeof k>["modalites"], string][] = [
+          ["qui_peut_entrer", "Qui peut entrer"], ["attentes", "Ce qui est attendu (temps, réunions, contributions)"],
+          ["confidentialite", "Confidentialité et usage des contenus"], ["duree", "Durée"],
+          ["sortie", "Conditions de sortie"],
+        ];
+        const peutDemander = !cadre.mon_role && cadre.rang >= 1 && k && !cadre.quete && cadre.ma_demande?.statut !== "en_attente";
+        const aJour = !cadre.mon_role || !k || cadre.mon_role.role === "referent" || cadre.mon_role.cadre_version === k.version;
+        return (
+          <section class="panneau bloc" id="cadre">
+            <h2>Cadre pour rejoindre</h2>
+            {!k ? (
+              <p class="doux">{gere ? "Rédigez le cadre ci-dessous : tant qu'il n'est pas publié, personne ne peut demander à rejoindre ce projet."
+                : "Le cadre de ce projet n'est pas encore publié : on ne peut pas encore le rejoindre."}</p>
+            ) : (
+              <>
+                <p class="intention-cadre">{k.intention}</p>
+                <dl class="modalites">
+                  {MODALITES.filter(([c]) => k.modalites[c]).map(([c, l]) => <><dt>{l}</dt><dd>{k.modalites[c]}</dd></>)}
+                  {(k.pressenties ?? []).length > 0 && <><dt>Personnes pressenties</dt><dd>{k.pressenties!.join(", ")}</dd></>}
+                </dl>
+                <p class="doux">Version {k.version}, publiée le {new Date(k.publie_le).toLocaleDateString("fr-BE")}.
+                  {" "}{cadre.adhesion === "ouvert" ? "Projet ouvert : on y entre directement." : "Chaque demande est lue par le ou la référent·e, ou la coordination."}</p>
+              </>
+            )}
+
+            {cadre.quete && !cadre.mon_role && <p>La quête de ce projet est active : la demande pour rejoindre se fait sur ChangeTheGame.</p>}
+            {cadre.ma_demande?.statut === "en_attente" && <p class="pastille">Votre demande attend une réponse. Votre intention : « {cadre.ma_demande.intention} »</p>}
+            {cadre.ma_demande?.statut === "refusee" && !cadre.mon_role && <p class="doux">Votre dernière demande n'a pas été retenue. Vous pouvez en faire une nouvelle.</p>}
+
+            {peutDemander && (
+              <form method="post" class="formulaire rejoindre">
+                <h3>Rejoindre ce projet</h3>
+                <input type="hidden" name="action" value="rejoindre" />
+                <input type="hidden" name="version" value={k!.version} />
+                <label class="case"><input type="checkbox" name="cadre_ok" required /> 1. J'ai lu le cadre (version {k!.version}) et je le valide.</label>
+                <label class="case"><input type="checkbox" name="modalites_ok" required /> 2. J'accepte ses modalités.</label>
+                <label for="intention">3. Mon intention, en une phrase <span class="doux">(elle s'affichera sous mon nom dans l'équipe ; {cadre.intention_max} caractères au plus)</span></label>
+                <textarea id="intention" name="intention" rows="2" maxlength={cadre.intention_max} required></textarea>
+                <div><button type="submit">{cadre.adhesion === "ouvert" ? "Rejoindre" : "Envoyer ma demande"}</button></div>
+              </form>
+            )}
+
+            {cadre.mon_role && k && !aJour && (
+              <form method="post" class="formulaire rejoindre">
+                <h3>Le cadre a changé</h3>
+                <p class="doux">Vous aviez accepté la version {cadre.mon_role.cadre_version ?? "précédente"}. Vous gardez votre accès ; acceptez la version {k.version} quand vous l'avez lue.</p>
+                <input type="hidden" name="action" value="cadre_accepter" />
+                <input type="hidden" name="version" value={k.version} />
+                <label class="case"><input type="checkbox" name="cadre_ok" required /> J'ai lu le cadre (version {k.version}) et je le valide.</label>
+                <label class="case"><input type="checkbox" name="modalites_ok" required /> J'accepte ses modalités.</label>
+                <div><button type="submit">Accepter la version {k.version}</button></div>
+              </form>
+            )}
+            {cadre.mon_role && (
+              <form method="post" class="formulaire">
+                <input type="hidden" name="action" value="intention" />
+                <label for="mon-intention">Mon intention dans ce projet <span class="doux">(sous mon nom dans l'équipe)</span></label>
+                <textarea id="mon-intention" name="intention" rows="2" maxlength={cadre.intention_max} required>{cadre.mon_role.intention ?? ""}</textarea>
+                <div><button type="submit" class="bouton creux">Enregistrer</button></div>
+              </form>
+            )}
+
+            {gere && (cadre.demandes ?? []).length > 0 && (
+              <div class="demandes">
+                <h3>Demandes en attente · {cadre.demandes!.length}</h3>
+                <ul class="equipe">
+                  {cadre.demandes!.map((d) => (
+                    <li>
+                      <div><b>{d.nom ?? "(sans nom)"}</b> <span class="doux">· cadre v{d.cadre_version}, {new Date(d.le).toLocaleDateString("fr-BE")}</span>
+                        <p class="doux intention">« {d.intention} »</p></div>
+                      <form method="post" class="actions-equipe">
+                        <input type="hidden" name="demande" value={d.id} />
+                        <button type="submit" name="action" value="demande_accepter">Accepter</button>
+                        <button type="submit" name="action" value="demande_refuser" class="bouton creux">Refuser</button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {gere && (cadre.en_retard ?? []).length > 0 && (
+              <p class="doux">Pas encore accepté la dernière version : {cadre.en_retard!.map((r) => `${r.nom ?? "(sans nom)"} (v${r.version ?? "–"})`).join(", ")}.</p>
+            )}
+            {gere && (
+              <details class="rediger" open={!k}>
+                <summary><strong>{k ? `Publier une nouvelle version (v${k.version + 1})` : "Rédiger et publier le cadre"}</strong></summary>
+                <form method="post" class="formulaire">
+                  <input type="hidden" name="action" value="cadre_publier" />
+                  <label for="intention_cadre">Intention du projet</label>
+                  <textarea id="intention_cadre" name="intention_cadre" rows="3" maxlength="2000" required>{k?.intention ?? ""}</textarea>
+                  {MODALITES.map(([c, l]) => (
+                    <>
+                      <label for={c}>{l}</label>
+                      <textarea id={c} name={c} rows="2" maxlength="2000">{k?.modalites[c] ?? ""}</textarea>
+                    </>
+                  ))}
+                  <label for="pressenties">Personnes pressenties <span class="doux">(noms séparés par des virgules ; lisibles des parties prenantes seulement)</span></label>
+                  <input id="pressenties" name="pressenties" maxlength="2000" value={(k?.pressenties ?? []).join(", ")} />
+                  <p class="doux">Chaque publication crée une nouvelle version. Les parties prenantes gardent leur accès et sont invitées à l'accepter.</p>
+                  <div><button type="submit">Publier</button></div>
+                </form>
+                <form method="post" class="formulaire">
+                  <input type="hidden" name="action" value="cadre_adhesion" />
+                  <label for="adhesion">Les demandes pour rejoindre</label>
+                  <select id="adhesion" name="adhesion">
+                    <option value="validation" selected={cadre.adhesion === "validation"}>sont validées par le ou la référent·e (ou la coordination)</option>
+                    <option value="ouvert" selected={cadre.adhesion === "ouvert"}>sont acceptées d'office (projet ouvert)</option>
+                  </select>
+                  <div><button type="submit" class="bouton creux">Enregistrer</button></div>
+                </form>
+              </details>
+            )}
+          </section>
+        );
+      })()}
 
       {(equipe || coordination) && (
         <section class="panneau bloc" id="equipe">
@@ -721,6 +881,15 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
   .equipe .intention { margin: 4px 0 0; font-style: italic; }
   .actions-equipe { display: flex; flex-wrap: wrap; gap: 6px; }
   .ajout-equipe { margin-top: 14px; }
+  .intention-cadre { font-size: 1.05rem; max-width: 70ch; }
+  .modalites { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 6px 16px; margin: 10px 0; }
+  .modalites dt { font-weight: 600; }
+  .modalites dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 600px) { .modalites { grid-template-columns: 1fr; } .modalites dd { margin-bottom: 6px; } }
+  .rejoindre { margin-top: 16px; padding: 14px; border: 1px solid var(--trait); border-radius: 10px; }
+  .rejoindre h3, .demandes h3 { margin: 0 0 4px; }
+  .case { display: flex; gap: 8px; align-items: flex-start; }
+  .demandes, .rediger { margin-top: 16px; }
   .titre { overflow-wrap: anywhere; }
   .besoin { border-top: 1px solid var(--trait, #ddd); padding-top: 10px; margin-top: 10px; }
   .besoin .rangee { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

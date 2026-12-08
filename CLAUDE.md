@@ -548,6 +548,14 @@ reçoit un badge de projet (`referent_mission` ou `membre_equipe`, N4, retiré a
 Page Projets (`projets_membre`) : filtres « Mes projets » et Type, bascule **« Vue coordination »** (coordination seule, fermée par
 défaut : la coordination voit alors comme un·e membre, plus ses projets). Fiche : blocs « Équipe du projet » et « Type du projet ».
 Migration `20261209220000_projets_liste_unique.sql`, tests `supabase/tests/projets_equipe.sql`.
+**Cadre et « Rejoindre » sur la fiche (8/12, branche `projets/cadre-rejoindre`)** : bloc « Cadre pour rejoindre » de la fiche du
+projet (`cadre_projet`, migration `20261209230000_cadre_projet.sql` ; le reste existait : `publier_cadre`, `rejoindre_chantier`,
+`decider_demande`, `accepter_cadre`, `modifier_intention`, `regler_adhesion_chantier`) : le référent ou la coordination rédige
+et publie le cadre (intention, qui peut entrer, attentes, confidentialité, durée, conditions de sortie, personnes pressenties),
+choisit « validation » ou « ouvert », lit les demandes et ceux qui n'ont pas accepté la dernière version ; un membre rejoint en
+trois étapes (cadre validé, modalités acceptées, intention ≤ 400 caractères), accepte une nouvelle version (accès gardé), change
+son intention. **À relier au contrat de quête de CTG** (`quest_contracts`, signatures, avenants votés, module OCU) : décision
+de PA attendue sur le rapport entre les deux.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
