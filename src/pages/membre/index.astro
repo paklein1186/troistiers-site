@@ -231,7 +231,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           )}
           <a class="cellule tuile" href="/membre?onglet=compte"><strong>Mon adhésion</strong><span class="doux">Vos badges, vos accès{codes.length > 0 || sieges.length > 0 ? ", vos sièges" : ""}.</span></a>
           {coordination && (
-            <a class="cellule tuile passage-coordination" href="/membre/coordination"><strong>Espace coordination →</strong><span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}Messages, salle d'attente, revue, quêtes, brouillons, identités, Pilote 3/3.</span></a>
+            <a class="cellule tuile passage-coordination" href="/membre/coordination"><strong>Espace coordination →</strong><span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}Champs, projets, quêtes : ce qui attend la coordination, étape par étape.</span></a>
           )}
         </div>
       </section>

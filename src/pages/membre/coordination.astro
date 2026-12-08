@@ -3,7 +3,8 @@ import Base from "../../layouts/Base.astro";
 import { acteurConnecte } from "../../lib/acteur";
 import { aLeBadge } from "../../lib/acces";
 import { baseConfiguree, pilotesVisibles, type PiloteVisible } from "../../lib/base";
-import { compteursFrais } from "../../lib/compteurs-coordination";
+import { compteursFrais, FILES_COORDINATION } from "../../lib/compteurs-coordination";
+import { ETAPES_COORDINATION, libelleEtape, sectionsCoordination, type EtapeCoordination } from "../../lib/navigation-membre";
 import { estCoordination } from "../../lib/coordination";
 import { publicationAutoActive } from "../../lib/publication-ctg";
 
@@ -23,17 +24,12 @@ const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("C
 const [c, pilotes] = acteur
   ? await Promise.all([compteursFrais(acteur), zero(pilotesVisibles(acteur), [] as PiloteVisible[])])
   : [null, [] as PiloteVisible[]];
-const { messages = 0, salle: enSalle = 0, revue = 0, aClasser = 0, aPublier = 0, brouillons = 0 } = c ?? {};
-
-const files = [
-  { href: "/membre/coordination/messages", titre: "Messages reçus", n: messages, texte: "Contact, événements et Tiers à Tiers proposés, ressources partagées depuis le site." },
-  { href: "/membre/quetes/salle-attente", titre: "Salle d'attente", n: enSalle, texte: "Missions semi-sensibles à publier pour les membres, ou à garder privées." },
-  { href: "/membre/revue", titre: "Revue", n: revue, texte: "Propositions de projets, candidatures et changements à trancher." },
-  { href: "/membre/quetes/liaison", titre: "Quêtes à classer", n: aClasser, texte: "Quêtes nées sur ChangeTheGame : relier à un projet, accueillir ou écarter." },
-  { href: "/membre/quetes/a-publier", titre: "À publier sur ChangeTheGame", n: aPublier, texte: "Projets prêts à devenir des quêtes de la guilde." },
-  { href: "/membre/projets/brouillons", titre: "Brouillons", n: brouillons, texte: "Résumés publics et enjeux rédigés par Claude, à valider." },
-  { href: "/membre/coordination/identites", titre: "Identités", n: 0, texte: "Codes de personnes du Pilote et lieux cités, à relier aux comptes et aux fiches." },
-];
+// Même liste que le menu (src/lib/navigation-membre.ts), rangée par étape : Champs → Projets → Quêtes.
+const nombre = (href: string) => (c && FILES_COORDINATION[href] ? c[FILES_COORDINATION[href]] : 0);
+const files = sectionsCoordination().filter((x) => x.etape).map((x) => ({ ...x, n: nombre(x.href), compte: Boolean(FILES_COORDINATION[x.href]) }));
+const ORDRE: EtapeCoordination[] = ["champs", "projets", "quetes", "boite", "pont"];
+const groupes = ORDRE.map((e) => ({ etape: e, ...ETAPES_COORDINATION[e], files: files.filter((f) => f.etape === e) }))
+  .filter((g) => g.files.length > 0 || g.etape === "quetes");
 const total = files.reduce((s, f) => s + f.n, 0);
 ---
 <Base titre="Espace coordination">
@@ -47,15 +43,25 @@ const total = files.reduce((s, f) => s + f.n, 0);
   ) : (
     <>
       <p class="chapo">{total === 0 ? "Rien n'attend la coordination pour l'instant." : `${total} ${total > 1 ? "éléments attendent" : "élément attend"} une décision.`}</p>
-      <div class="t3">
-        {files.map((f) => (
-          <a class={`cellule tuile${f.n > 0 ? " attend" : ""}`} href={f.href}>
-            <span class="nombre">{f.n}</span>
-            <strong>{f.titre}</strong>
-            <span class="doux">{f.texte}</span>
-          </a>
-        ))}
-      </div>
+      <p class="doux">Une initiative passe par trois étapes : <strong>Champs</strong> (ce que le Pilote détecte) → <strong>Projets</strong> (la vitrine Trois-Tiers, après qualification par la coordination) → <strong>Quêtes ChangeTheGame</strong> (quand le cadre et les référents sont en place).</p>
+      {groupes.map((g) => (
+        <section class="etape-bloc">
+          <h2>{libelleEtape(g.etape)}</h2>
+          <p class="doux">{g.explication}</p>
+          {g.etape === "quetes" && <p class="doux">À venir : le formulaire d'activation d'une quête, ouvert au référent quand le cadre est publié.</p>}
+          {g.files.length > 0 && (
+            <div class="t3">
+              {g.files.map((f) => (
+                <a class:list={["cellule tuile", { attend: f.n > 0, ancien: f.ancien }]} href={f.href}>
+                  {f.compte && <span class="nombre">{f.n}</span>}
+                  <strong>{f.libelle}</strong>
+                  <span class="doux">{f.aide}</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
 
       <h2>Pilotes</h2>
       {pilotes.length === 0 ? (

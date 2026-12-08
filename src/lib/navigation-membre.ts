@@ -32,7 +32,34 @@ export interface SectionMembre extends LienMembre {
   prefixes?: string[];
   /** Lien de passage entre l'espace membre et l'espace coordination (affiché à part). */
   passage?: boolean;
+  /** Espace coordination : étape du parcours (voir ETAPES_COORDINATION). */
+  etape?: EtapeCoordination;
+  /** Une ligne sous le libellé : à quoi sert la page. */
+  aide?: string;
+  /** Ancien circuit (avant le 8/12), à vider puis retirer. */
+  ancien?: boolean;
 }
+
+/**
+ * Le parcours d'une initiative (décision de PA du 8/12) : Champs → Projets → Quêtes.
+ * - Champs : ce que le Pilote détecte (signaux), visible de la coordination seule ;
+ * - Projets : un champ qualifié par la coordination devient un projet, la vitrine de Trois-Tiers ;
+ * - Quêtes : un projet qui a son cadre et ses référents peut devenir une quête ChangeTheGame (les référents voient
+ *   d'avance les extraits synthétisés qui la nourriront).
+ * Les libellés sont ici seulement : les changer ici les change dans le menu et sur le tableau de bord.
+ */
+export type EtapeCoordination = "boite" | "champs" | "projets" | "quetes" | "pont";
+export const ETAPES_COORDINATION: Record<EtapeCoordination, { numero?: number; titre: string; explication: string }> = {
+  boite: { titre: "Boîte de réception", explication: "Ce qui arrive par les formulaires du site." },
+  champs: { numero: 1, titre: "Champs", explication: "Ce que le Pilote détecte : comptes rendus, mails, documents, apports. Visible de la coordination seule, jusqu'à ce qu'elle en fasse un projet." },
+  projets: { numero: 2, titre: "Projets", explication: "Champs qualifiés par la coordination : la vitrine de Trois-Tiers, au niveau d'affichage choisi (parties prenantes, membres ou public)." },
+  quetes: { numero: 3, titre: "Quêtes ChangeTheGame", explication: "Un projet qui a son cadre et ses référents peut devenir une quête de la guilde. Les référents voient d'avance les extraits synthétisés qui la nourriront." },
+  pont: { titre: "Mise en place du pont (une seule fois)", explication: "Relier une fois pour toutes les personnes et les lieux du Pilote à leurs comptes et à leurs fiches." },
+};
+export const libelleEtape = (e: EtapeCoordination) => {
+  const x = ETAPES_COORDINATION[e];
+  return x.numero ? `${x.numero} · ${x.titre}` : x.titre;
+};
 
 /**
  * Espace coordination (demande de PA du 8/12) : une expérience à part, réservée au badge « Coordination » de la base.
@@ -45,18 +72,19 @@ export const estPageCoordination = (chemin: string) => {
 };
 
 export function sectionsCoordination(): SectionMembre[] {
-  const s = (id: string, href: string, libelle: string, prefixes = [href]): SectionMembre => ({ id, href, libelle, prefixes });
+  const s = (id: string, href: string, libelle: string, etape: EtapeCoordination | undefined, aide: string,
+    prefixes = [href], ancien = false): SectionMembre => ({ id, href, libelle, etape, aide, prefixes, ancien });
   return [
     { id: "membre", href: "/membre", libelle: "← Espace membre", passage: true },
-    s("tableau", "/membre/coordination", "Tableau de bord"),
-    s("messages", "/membre/coordination/messages", "Messages reçus"),
-    s("salle", "/membre/quetes/salle-attente", "Salle d'attente"),
-    s("revue", "/membre/revue", "Revue"),
-    s("liaison", "/membre/quetes/liaison", "Quêtes à classer"),
-    s("a-publier", "/membre/quetes/a-publier", "À publier"),
-    s("brouillons", "/membre/projets/brouillons", "Brouillons"),
-    s("identites", "/membre/coordination/identites", "Identités"),
-    s("pilotes", "/membre/pilotes/pilote-33", "Pilote 3/3", ["/membre/pilotes"]),
+    s("tableau", "/membre/coordination", "Tableau de bord", undefined, "Ce qui attend, étape par étape"),
+    s("messages", "/membre/coordination/messages", "Messages reçus", "boite", "Contact, événements, ressources proposés"),
+    s("pilotes", "/membre/pilotes/pilote-33", "Pilote 3/3", "champs", "Ce que le Pilote a capté", ["/membre/pilotes"]),
+    s("liaison", "/membre/quetes/liaison", "Nées sur ChangeTheGame", "projets", "Quêtes créées dans la guilde, à accueillir"),
+    s("revue", "/membre/revue", "Revue", "projets", "Propositions de projets, candidatures"),
+    s("brouillons", "/membre/projets/brouillons", "Vitrine à valider", "projets", "Résumés publics et enjeux rédigés par Claude"),
+    s("a-publier", "/membre/quetes/a-publier", "Quêtes à créer", "quetes", "Ancien circuit du 26/11 : remplacé par l'activation", undefined, true),
+    s("salle", "/membre/quetes/salle-attente", "Missions semi-sensibles", "quetes", "Ancien circuit du 28/11 : à vider puis retirer", undefined, true),
+    s("identites", "/membre/coordination/identites", "Identités", "pont", "Personnes et lieux du Pilote à relier"),
   ];
 }
 
