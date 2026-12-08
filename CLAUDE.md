@@ -514,7 +514,13 @@ provenance `pilote`, type proposé d'après la famille, niveau « parties prenan
 avec le jeton CTG de l'admin à l'ouverture, `capter_quetes_ctg` ; la base ne garde que l'identifiant) et la coordination
 les valide (remplace « d'office un chantier » du handbook) : projet relié à la quête, rattachement (le projet prend la quête
 s'il n'en a pas : un projet, une quête), ou écart ; « Créer un projet à la main » (`creer_projet_manuel`), qui pourra devenir
-une quête à l'activation si le référent le souhaite. Migration `20261209170000_champs_quetes_manuel.sql`.
+une quête à l'activation si le référent le souhaite. Migration `20261209170000_champs_quetes_manuel.sql`. **Une seule liste
+de projets (décision de PA du 8/12, option A)** : les « chantiers » deviennent les seuls projets ; types du handbook (groupe
+de travail, mission interne, mission avec accompagnant·es, piste, opportunité ; « idée » = piste) ; « Proposer un projet »
+(`/membre/projets`, membres qui cotisent) entre dans la salle comme champ signé (`proposer_champ`, suivi `mes_propositions`,
+l'auteur devient partie prenante si la proposition devient projet) ; dans la salle, « Le projet existe déjà… → Fusionner »
+(ex-« Rattacher » : la quête ou la mission du Pilote suit le projet s'il n'en a pas) ; **affichage public des nouveaux projets
+seulement après le tri de la salle par PA** (interrupteur à venir). Migration `20261209190000_propositions_membres.sql`.
 **Identités, territoires (option A de PA du 8/12, branche `identites/territoires`)** : un nom cité peut être un **territoire**
 relié à sa fiche `territories` de CTG (communes, provinces, régions ; lue avec la clé publique, rien n'est écrit chez CTG) ;
 le Pilote range souvent la commune dans le champ « lieu » : la page Identités propose le vrai lieu lu en tête du titre de la

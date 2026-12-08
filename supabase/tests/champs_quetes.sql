@@ -65,3 +65,11 @@ SELECT pg_temp.ok('un projet, une quête',
   pg_temp.essai(format('SELECT public.rattacher_champ(%L, %L, %L)',
     (SELECT s.id FROM signaux s WHERE s.origine_id = '00000000-0000-0000-0000-0000000000e4'), (SELECT v FROM n WHERE k = 'm1'), :coord)), 'refusé');
 RESET ROLE;
+
+-- Fusionner une mission du Pilote dans un projet qui n'a pas de mission : elle devient sa mission.
+INSERT INTO projets (id, nature, titre, source_pilote, ref_externe) VALUES ('00000000-0000-0000-0000-00000000b002', 'mission', 'Mission X', 'pilote-z', 'pilote-z:mission:x');
+INSERT INTO signaux (source, titre, provenance, origine_id, proposition) VALUES ('import', 'Mission X', 'pilote', 'pilote-z:mission:x', '{"projet_id": "00000000-0000-0000-0000-00000000b002"}');
+SET ROLE service_role;
+SELECT public.rattacher_champ((SELECT id FROM signaux WHERE origine_id = 'pilote-z:mission:x'), (SELECT v FROM n WHERE k = 'm1')::uuid, :coord);
+RESET ROLE;
+SELECT pg_temp.ok('fusionner une mission : le projet la prend', (SELECT projet_id::text FROM chantiers WHERE id = (SELECT v FROM n WHERE k = 'm1')::uuid), '00000000-0000-0000-0000-00000000b002');
