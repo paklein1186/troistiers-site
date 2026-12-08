@@ -56,7 +56,7 @@ describe("espace coordination", () => {
     expect(estPageCoordination("/membre/coordination/identites/")).toBe(true);
     expect(estPageCoordination("/membre/quetes/salle-attente")).toBe(true);
     expect(estPageCoordination("/membre/projets/brouillons")).toBe(true);
-    expect(estPageCoordination("/membre/pilotes/pilote-33/retours")).toBe(true);
+    expect(estPageCoordination("/membre/pilotes/pilote-33/retours")).toBe(false);   // le Pilote reste dans l'espace membre
     expect(estPageCoordination("/membre/projets/abc")).toBe(false);
     expect(estPageCoordination("/membre")).toBe(false);
     expect(estPageCoordination("/membre/coordinationx")).toBe(false);
@@ -68,13 +68,14 @@ describe("espace coordination", () => {
     expect(sectionActive(s, "/membre/coordination/messages", null)).toBe("messages");
     expect(sectionActive(s, "/membre/coordination/identites", null)).toBe("identites");
     expect(sectionActive(s, "/membre/coordination/champs", null)).toBe("champs");
-    expect(sectionActive(s, "/membre/pilotes/pilote-33/retours", null)).toBe("pilotes");
+    expect(s.map((x) => x.id)).toEqual(["membre", "tableau", "messages", "champs", "revue", "brouillons", "identites"]);
+    expect(s.every((x) => !x.aide)).toBe(true);
   });
   it("pose un nombre par file", () => {
-    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, salle: 1 },
-      { "/membre/projets/brouillons": "brouillons", "/membre/quetes/salle-attente": "salle" });
+    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, champs: 1 },
+      { "/membre/projets/brouillons": "brouillons", "/membre/coordination/champs": "champs" });
     expect(s.find((x) => x.id === "brouillons")!.n).toBe(3);
-    expect(s.find((x) => x.id === "salle")!.n).toBe(1);
+    expect(s.find((x) => x.id === "champs")!.n).toBe(1);
     expect(s.find((x) => x.id === "identites")!.n).toBeUndefined();
   });
 });

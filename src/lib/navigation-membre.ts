@@ -65,7 +65,7 @@ export const libelleEtape = (e: EtapeCoordination) => {
  * Espace coordination (demande de PA du 8/12) : une expérience à part, réservée au badge « Coordination » de la base.
  * Ses pages gardent leurs adresses ; pour la coordination, elles s'affichent avec leur propre barre latérale.
  */
-export const PREFIXES_COORDINATION = ["/membre/coordination", "/membre/quetes", "/membre/revue", "/membre/pilotes", "/membre/projets/brouillons"];
+export const PREFIXES_COORDINATION = ["/membre/coordination", "/membre/quetes", "/membre/revue", "/membre/projets/brouillons"];
 export const estPageCoordination = (chemin: string) => {
   const c = chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin;
   return PREFIXES_COORDINATION.some((p) => c === p || c.startsWith(`${p}/`));
@@ -74,18 +74,17 @@ export const estPageCoordination = (chemin: string) => {
 export function sectionsCoordination(): SectionMembre[] {
   const s = (id: string, href: string, libelle: string, etape: EtapeCoordination | undefined, aide: string,
     prefixes = [href], ancien = false): SectionMembre => ({ id, href, libelle, etape, aide, prefixes, ancien });
+  // Allégé le 8/12 (demande de PA) : l'essentiel seulement, sans ligne d'aide (chaque page s'explique). Le Pilote 3/3
+  // reste dans l'espace membre (Outils) ; les anciens circuits (quêtes à créer, missions semi-sensibles, nées sur CTG)
+  // gardent leur adresse mais quittent le menu.
   return [
     { id: "membre", href: "/membre", libelle: "← Espace membre", passage: true },
-    s("tableau", "/membre/coordination", "Tableau de bord", undefined, "Ce qui attend, étape par étape"),
-    s("messages", "/membre/coordination/messages", "Messages reçus", "boite", "Contact, événements, ressources proposés"),
-    s("champs", "/membre/coordination/champs", "Salle d'attente", "champs", "Missions du Pilote et quêtes nées sur ChangeTheGame : en faire un projet, rattacher ou écarter"),
-    s("pilotes", "/membre/pilotes/pilote-33", "Pilote 3/3", "champs", "La copie du Pilote, telle qu'il l'a captée", ["/membre/pilotes"]),
-    s("liaison", "/membre/quetes/liaison", "Nées sur ChangeTheGame", "quetes", "Ancien circuit du 26/11 : elles arrivent maintenant dans la salle d'attente", undefined, true),
-    s("revue", "/membre/revue", "Revue", "projets", "Propositions de projets, candidatures"),
-    s("brouillons", "/membre/projets/brouillons", "Vitrine à valider", "projets", "Résumés publics et enjeux rédigés par Claude"),
-    s("a-publier", "/membre/quetes/a-publier", "Quêtes à créer", "quetes", "Ancien circuit du 26/11 : remplacé par l'activation", undefined, true),
-    s("salle", "/membre/quetes/salle-attente", "Missions semi-sensibles", "quetes", "Ancien circuit du 28/11 : à vider puis retirer", undefined, true),
-    s("identites", "/membre/coordination/identites", "Identités", "pont", "Personnes et lieux du Pilote à relier"),
+    s("tableau", "/membre/coordination", "Tableau de bord", undefined, ""),
+    s("messages", "/membre/coordination/messages", "Messages reçus", "boite", ""),
+    s("champs", "/membre/coordination/champs", "Salle d'attente", "champs", ""),
+    s("revue", "/membre/revue", "Revue", "projets", ""),
+    s("brouillons", "/membre/projets/brouillons", "Vitrine à valider", "projets", ""),
+    s("identites", "/membre/coordination/identites", "Identités", "pont", ""),
   ];
 }
 

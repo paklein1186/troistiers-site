@@ -233,7 +233,12 @@ SELECT pg_temp.ok('lead : aucun e-mail diffusé', pg_temp.en('service_role', NUL
 SELECT pg_temp.ok('lead : jamais pour le public', pg_temp.en('service_role', NULL,
   $q$SELECT COALESCE(public.vue_projet(id, 0)->>'lead', '—') FROM projets WHERE ref_externe = 'pilote-m:mission:lieu-b'$q$), '—');
 
--- Brouillons à valider en une lecture (26/11).
+-- Brouillons à valider en une lecture (26/11). Depuis le 8/12, une mission n'y entre qu'une fois devenue projet dans
+-- la salle d'attente des Champs.
+SELECT pg_temp.ok('brouillons : mission pas encore qualifiée, absente', pg_temp.en('service_role', NULL,
+  $q$SELECT jsonb_array_length(public.brouillons_a_valider('00000000-0000-0000-0000-0000000000a1'))::text$q$), '0');
+INSERT INTO chantiers (titre, statut, provenance, origine_id, projet_id)
+SELECT titre, 'qualifie', 'pilote', ref_externe, id FROM projets WHERE ref_externe LIKE 'pilote-m:mission:%';
 SELECT pg_temp.ok('brouillons : la coordination les voit', pg_temp.en('service_role', NULL,
   $q$SELECT (jsonb_array_length(public.brouillons_a_valider('00000000-0000-0000-0000-0000000000a1')) > 0)::text$q$), 'true');
 SELECT pg_temp.ok('brouillons : rien pour un membre', pg_temp.en('service_role', NULL,
