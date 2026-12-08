@@ -481,3 +481,36 @@ describe("gestes vers la quête et rappels du lundi (8/12)", () => {
     expect(appels).toEqual([]);
   });
 });
+
+describe("activation par le référent et veto de la coordination (option B du 8/12)", () => {
+  const faceA = { titre: "SDC", resume: "Aider les communes.", nature: "PROJECT", statut: "OPEN", etiquettes: [], lien_retour: "https://troistiers.space/projets/p1" } as any;
+  beforeEach(() => { oublierProtection(); process.env.CTG_SITE_SYNC_KEY = "k".repeat(40); delete process.env.BAC_A_SABLE; });
+
+  it("le site atteste le référent seulement quand c'est le cas", async () => {
+    const { fx, appels } = fauxCtg(true);
+    await m.creerQueteActivation("jeton", "p1", faceA, { mode: "public" }, null, fx as never, true);
+    await m.creerQueteActivation("jeton", "p1", faceA, { mode: "public" }, null, fx as never);
+    expect(appels.filter((x) => x.corps.action === "create").map((x) => x.corps.referent)).toEqual([true, undefined]);
+  });
+
+  it("suspendre = withdraw ; reprendre = update validée avec la face ; refusé si la réservée n'est pas protégée", async () => {
+    const { fx, appels } = fauxCtg(true);
+    await m.retirerQueteActivee("p1", "q1", fx as never);
+    await m.reprendreQueteActivee("p1", "q1", faceA, { mode: "membres", niveau_minimum: "N2" }, fx as never);
+    const actions = appels.map((x) => x.corps.action).filter((a) => a !== "status");
+    expect(actions).toEqual(["withdraw", "update"]);
+    expect(appels.find((x) => x.corps.action === "update").corps).toMatchObject({ quest_id: "q1", validee: true, face: { audience: "guilde" } });
+    oublierProtection();
+    const non = fauxCtg(false);
+    await expect(m.reprendreQueteActivee("p1", "q1", faceA, { mode: "equipe" }, non.fx as never)).rejects.toThrow(/suspendue/);
+    expect(non.appels.some((x) => x.corps.action === "update")).toBe(false);
+  });
+
+  it("prévient la coordination, sans le ou la référent·e, une fois par quête", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { notifications: [{ etat: "envoyee" }] } }));
+    expect(await m.prevenirCoordination(["c1", "r1"], "q1", "SDC", "r1", "https://troistiers.space/membre/projets/p1/activer", fx as never)).toBe(1);
+    expect(appels[0].corps.notifications).toEqual([expect.objectContaining({ profil_id: "c1", titre: "Quête activée : SDC", cle: "quete-activee:q1:c1" })]);
+    expect(await m.prevenirCoordination(["r1"], "q1", "SDC", "r1", "https://x", fx as never)).toBe(0);
+    expect(appels).toHaveLength(1);
+  });
+});

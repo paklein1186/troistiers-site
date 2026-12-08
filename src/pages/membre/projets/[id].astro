@@ -824,7 +824,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
       {publication && (
         <section class="panneau bloc" id="ctg">
           <h2>ChangeTheGame</h2>
-          {coordination && !publication.ctg_quete_id && (
+          {(coordination || (equipe?.membres.some((m) => m.role === "referent" && m.id === acteur) ?? false)) && !publication.ctg_quete_id && (
             <p class="rangee"><a class="bouton" href={`/membre/projets/${encodeURIComponent(id)}/activer`}>Activer la quête…</a>
               <span class="doux">écran pré-rempli à relire{activationOuverte() ? "" : " (création pas encore ouverte : clé du site à poser)"}</span></p>
           )}
