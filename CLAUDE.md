@@ -494,6 +494,13 @@ Vocabulaire : **signal** (ce que capte le Pilote : compte rendu, transcription, 
 Pilote ») ; **chantier** (GT, mission interne, mission liée aux accompagnants, piste, opportunité) ; **salle d'attente**
 (signaux non qualifiés, coordination seule) ; **parties prenantes** (accès à toute la matière du chantier) ; **quête**.
 
+**Vocabulaire du parcours (décision de PA du 8/12, soir) : Champs → Projets → Quêtes.** Un **champ** est ce que le Pilote
+détecte (signaux, chantiers à qualifier), visible de la coordination seule ; qualifié par la coordination, il devient un
+**projet**, la vitrine de Trois-Tiers (niveau d'affichage choisi) ; un projet qui a son **cadre** et ses **référents** peut
+devenir une **quête** ChangeTheGame, et ses référents voient **d'avance, sans le demander, les extraits synthétisés** qui
+nourriront la quête. Menus et tableau de bord de l'espace coordination rangés selon ces trois étapes
+(`ETAPES_COORDINATION` dans `src/lib/navigation-membre.ts`, seul endroit des libellés). Dans la base, les trois étapes
+restent des `chantiers` (statut `a_qualifier` = champ, `qualifie` = projet, `ctg_quest_id` = quête).
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
