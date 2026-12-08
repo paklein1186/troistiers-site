@@ -534,7 +534,9 @@ d'attente (« En faire un projet » → lien vers la fiche). Recherche à chips 
 Organisation ou réseau. **Triangle** : la fiche d'un lieu vient de Space2 et garde l'identifiant de sa guilde CTG
 (`ctg_entity_id`) ; relier un nom du Pilote à ce lieu donne la guilde sans second lien. **Aucun utilisateur n'atterrit sur
 Space2** (décision de PA du 8/12) : un lieu s'ouvre sur sa fiche du site `/lieux/<id>`. Migration
-`20261209210000_reperes_fiche.sql`.
+`20261209210000_reperes_fiche.sql`. **Identités en deux onglets (demande de PA du 8/12, branche `identites/onglets`)** : « Personnes » et « Lieux, territoires et
+organisations » (`?onglet=entites` : tous les noms cités par les projets, à relier avec la même recherche à chips, liens vers
+les fiches qui les citent, lieu lu dans le titre, liste des noms reliés) ; même décision que sur la fiche du projet.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
