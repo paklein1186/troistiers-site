@@ -13,6 +13,8 @@ import DiscussionQuete from "../../../components/DiscussionQuete.astro";
 import ResumeQuete from "../../../components/ResumeQuete.astro";
 import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion } from "../../../lib/discussion-ctg";
 import ReperesProjet from "../../../components/ReperesProjet.astro";
+import BesoinsLieux from "../../../components/BesoinsLieux.astro";
+import { besoinsDesLieux, sourceBesoinLieu, type BesoinsLieu } from "../../../lib/besoins-lieux";
 import { citerLieu, nomsDuProjet, trancherIdentiteEntite, type NomCite } from "../../../lib/base";
 import { designerEquipeProjet, equipeProjet, reglerTypeProjet, TYPES_PROJET, type EquipeProjet, type TypeChantier } from "../../../lib/base";
 import { CONFIDENTIALITE, ENVELOPPE, lireModalites, MODELES, MODES_ENTREE, REUNIONS, RUBRIQUES, rubriquesRemplies, TYPE_GROUPE, type Brouillon, type ModeEntree } from "../../../lib/cadre";
@@ -154,6 +156,13 @@ if (Astro.request.method === "POST" && acteur) {
         categorie: String(f.get("categorie") ?? "GENERAL"), statut: String(f.get("statut") ?? "OPEN"), public: f.get("public") === "on",
       }, action === "besoin_retirer");
       return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}#besoins`, 303);
+    } else if (action === "besoin_reprendre") {
+      // Option B (8/12) : un besoin exprimé par un lieu relié devient un besoin du projet (relu chez Space2, pas recopié du formulaire).
+      const lieu = (await besoinsDesLieux(id)).find((l) => l.id === String(f.get("lieu") ?? ""));
+      const titre = String(f.get("titre") ?? "").trim();
+      if (!lieu || !lieu.besoins.includes(titre)) throw Object.assign(new Error("ce besoin n'est plus exprimé par le lieu"), { code: "23514" });
+      await ecrireBesoin(acteur, id, null, { titre: titre.slice(0, 200), description: sourceBesoinLieu(lieu.nom), categorie: "GENERAL", statut: "OPEN", public: false });
+      return Astro.redirect(`${ici}?fait=besoin_reprendre#besoins`, 303);
     } else if (action === "proposition_accepter" || action === "proposition_refuser") {
       // Décidé sur ChangeTheGame (la personne est prévenue) ; la base n'en garde qu'un compteur.
       const d = await peutDeciderPropositions(id, acteur);
@@ -199,6 +208,8 @@ let resume: Resume | null = null;
 let equipe: EquipeProjet | null = null;
 // Cadre pour rejoindre le projet : lu selon le rang de la personne sur son chantier.
 let cadre: CadreProjet | null = null;
+// Besoins exprimés par les lieux reliés (Space2, lus à l'affichage).
+let besoinsLieux: BesoinsLieu[] = [];
 const niveauApercu = Astro.url.searchParams.get("en_tant_que");
 try {
   [p, droits, listeEtapes, libellesTypes] = await Promise.all([
@@ -213,6 +224,7 @@ try {
     acteur ? equipeProjet(id, acteur).catch((e) => { console.error("Équipe du projet :", e); return null; }) : Promise.resolve(null),
     acteur ? cadreProjet(id, acteur).catch((e) => { console.error("Cadre du projet :", e); return null; }) : Promise.resolve(null),
   ]);
+  if (p) besoinsLieux = await besoinsDesLieux(id).catch((e) => { console.error("Besoins des lieux :", e); return []; });
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, await jetonDe(Astro.cookies)).catch((e) => {
       console.error("Discussion CTG :", e);
@@ -247,6 +259,7 @@ const FAITS: Record<string, string> = {
   retour: "Envoyé à l'artefact : appliqué ici au prochain import du Pilote.",
   candidater: "Candidature envoyée : l'équipe du projet va l'examiner.",
   commenter: "Message publié dans la discussion de la quête.",
+  besoin_reprendre: "Besoin repris pour le projet : relisez-le (catégorie, public ou non) dans le bloc Besoins.",
   presentation_quete: "Présentation de la quête enregistrée.",
   statut: "Statut enregistré.",
   etape: "Étape changée. Elle est verrouillée : les agents ne feront plus que proposer.",
@@ -414,6 +427,8 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           )}
         </section>
       )}
+
+      <BesoinsLieux lieux={besoinsLieux} reprendre={Boolean(vb.equipe && vb.peut_ecrire)} deja={vb.besoins.map((b) => b.titre)} />
 
       {taches.length > 0 && (
         <section class="bloc" id="taches">

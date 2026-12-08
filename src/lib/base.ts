@@ -167,7 +167,7 @@ export class ErreurBase extends Error {
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
 const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
-  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
+  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "reperes_projet", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
 const estDelai = (e: unknown) => (e as { name?: string })?.name === "TimeoutError" || (e as { name?: string })?.name === "AbortError";
@@ -729,6 +729,12 @@ export interface NomCite {
 }
 export const nomsDuProjet = (acteur: string, projet: string) =>
   rpc<NomCite[]>("noms_du_projet", { p_projet: projet, p_acteur: acteur });
+/** Territoires et lieux reliés d'un projet (serveur seulement : sert à afficher, jamais renvoyé tel quel). */
+export interface ReperesDuProjet {
+  territoires: { id: string | null; nom: string | null }[];
+  lieux: { cible: CibleEntite | null; id: string | null; nom: string | null }[];
+}
+export const reperesProjet = (projet: string) => rpc<ReperesDuProjet>("reperes_projet", { p_projet: projet });
 
 /** Nommer (ou retirer) le vrai lieu d'une mission, lu dans son titre : il devient un nom à relier (coordination). */
 export const citerLieu = (acteur: string, projet: string, nom: string, retirer = false) =>

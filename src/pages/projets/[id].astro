@@ -4,6 +4,8 @@ import { acteurConnecte } from "../../lib/acteur";
 import { adresseQueteCtg, apercuProjet, baseConfiguree, besoinsDuProjet, CATEGORIES_BESOIN, etapes, NATURES, profilCtg, queteDuProjet, type BesoinProjet, type ProjetVu } from "../../lib/base";
 import { chargerContenu } from "../../lib/contenu";
 import DiscussionQuete from "../../components/DiscussionQuete.astro";
+import BesoinsLieux from "../../components/BesoinsLieux.astro";
+import { besoinsDesLieux, type BesoinsLieu } from "../../lib/besoins-lieux";
 import { commenter, discussionActive, jetonDe, lireDiscussion, type Discussion } from "../../lib/discussion-ctg";
 
 // Fiche d'un projet ouverte à tous : c'est l'adresse que porte la quête ChangeTheGame (website_url, étape A4).
@@ -44,6 +46,8 @@ let quete: Awaited<ReturnType<typeof queteDuProjet>> = null;
 let besoins: BesoinProjet[] = [];
 let discussion: Discussion | null = null;
 let erreurDiscussion = false;
+// Besoins exprimés par les lieux reliés (Space2, déjà publics dans son annuaire ; option A de PA du 8/12).
+let besoinsLieux: BesoinsLieu[] = [];
 try {
   const [vu, l, q, b] = await Promise.all([apercuProjet(id, acteur), etapes(), queteDuProjet(id, acteur).catch(() => null),
     besoinsDuProjet(id, acteur).catch(() => null)]);
@@ -57,6 +61,7 @@ try {
     });
   }
   p = vu;
+  if (p) besoinsLieux = await besoinsDesLieux(id).catch((e) => { console.error("Besoins des lieux :", e); return []; });
   libelles = Object.fromEntries(l.map((e) => [e.code, e.libelle]));
 } catch (e) {
   console.error("Fiche publique :", e);
@@ -105,6 +110,7 @@ const profil = (pid: string | null | undefined) => (pid ? profilCtg(pid, k.liens
           )}
         </section>
       )}
+      <BesoinsLieux lieux={besoinsLieux} />
       {p.elements.length > 0 && (
         <section class="bloc">
           <h2>Nouvelles et contenus</h2>
