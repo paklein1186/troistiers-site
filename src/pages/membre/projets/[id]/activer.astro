@@ -81,13 +81,14 @@ if (Astro.request.method === "POST") {
       const cadre = cadreDu(a);
       if (cadre && !a.cadre_verse_le) {
         const r = await verserCadre(id, a.quete, cadre);
-        await noterVersementCtg(id, "cadre");
+        if (r.cadre) await noterVersementCtg(id, "cadre");
         bilan.push(...bilanVersement(r));
       }
       if (!a.liens_verses_le) {
         const liens = await liensDu(a);
-        if (liens.territoires.length || liens.entites.length) bilan.push(...bilanVersement(await verserLiens(id, a.quete, liens)));
-        await noterVersementCtg(id, "liens");
+        const r = liens.territoires.length || liens.entites.length ? await verserLiens(id, a.quete, liens) : null;
+        if (r) bilan.push(...bilanVersement(r));
+        if (!r || (r.territoires?.length ?? 0) + (r.entites?.length ?? 0) > 0) await noterVersementCtg(id, "liens");
       }
       if (!bilan.length) bilan.push("Rien à verser.");
       recharger = true;
@@ -129,7 +130,11 @@ if (Astro.request.method === "POST") {
     await enregistrerActivationQuete(acteur, id, quete, [], []);
     bilan.push(...bilanVersement(retour));
     if (cadre && retour.cadre) await noterVersementCtg(id, "cadre").catch((e) => console.error("Activation, cadre :", e));
-    await noterVersementCtg(id, "liens").catch((e) => console.error("Activation, liens :", e));
+    // Noté seulement si ChangeTheGame a répondu sur les liens (une version plus ancienne les ignorerait sans rien dire).
+    const sansLiens = !liens.territoires.length && !liens.entites.length;
+    if (sansLiens || (retour.territoires?.length ?? 0) + (retour.entites?.length ?? 0) > 0) {
+      await noterVersementCtg(id, "liens").catch((e) => console.error("Activation, liens :", e));
+    }
     const versesIds: string[] = [];
     try {
       const r = await verserBesoins(id, quete, besoins, acteur);
