@@ -56,5 +56,6 @@ lancer tt_test_resumes_auto supabase/tests/resumes_a_rediger.sql $(ls supabase/m
 lancer tt_test_chantiers supabase/tests/chantiers.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_identites supabase/tests/identites.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_espace_coord supabase/tests/espace_coordination.sql $(ls supabase/migrations/*.sql | sort)
+lancer tt_test_champs supabase/tests/champs.sql $(ls supabase/migrations/*.sql | sort)
 echo "$(grep -c '^OK' <<<"$total") vérifications réussies, $(grep -c -E '^KO|ERROR' <<<"$total") en échec."
 ! grep -q -E '^KO|ERROR' <<<"$total"

@@ -67,6 +67,7 @@ describe("espace coordination", () => {
     expect(sectionActive(s, "/membre/coordination", null)).toBe("tableau");
     expect(sectionActive(s, "/membre/coordination/messages", null)).toBe("messages");
     expect(sectionActive(s, "/membre/coordination/identites", null)).toBe("identites");
+    expect(sectionActive(s, "/membre/coordination/champs", null)).toBe("champs");
     expect(sectionActive(s, "/membre/pilotes/pilote-33/retours", null)).toBe("pilotes");
   });
   it("pose un nombre par file", () => {

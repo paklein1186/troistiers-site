@@ -719,3 +719,27 @@ export const trancherIdentiteEntite = (acteur: string, cle: string,
     p_cible_nom: "cible" in choix ? choix.nom : null, p_sans_fiche: "sans_fiche" in choix ? choix.sans_fiche : false,
     p_motif: "motif" in choix ? choix.motif ?? null : null, p_acteur: acteur,
   });
+
+/** Salle d'attente des Champs (étape 1 du parcours Champs → Projets → Quêtes, coordination). */
+export type TypeChantier = "gt" | "mission_interne" | "mission_accompagnants" | "piste" | "opportunite";
+export type NiveauAffichage = "sensible" | "parties_prenantes" | "membres" | "public";
+export interface Champ {
+  id: string; source: string; titre: string | null; contenu: string | null; lien: string | null; recu_le: string;
+  provenance: string | null; origine_id: string | null; auteur: string | null; confiance: number | null;
+  suggestion: string | null; suggestion_titre: string | null; mission_existe: boolean | null;
+  proposition: { projet_id?: string; famille?: string | null; famille_libelle?: string | null; type?: TypeChantier | null;
+    niveau?: NiveauAffichage; territoire?: string | null } | null;
+}
+export interface SalleChamps {
+  champs: Champ[]; projets: { id: string; titre: string; type: TypeChantier | null }[]; ecartes: number; qualifies: number;
+}
+export const capterMissionsPilote = (acteur: string) => rpc<number>("capter_missions_pilote", { p_acteur: acteur });
+export const salleChamps = (acteur: string) => rpc<SalleChamps>("salle_champs", { p_acteur: acteur });
+export const nbChamps = (acteur: string) => rpc<number>("nb_champs", { p_acteur: acteur });
+export const qualifierChamp = (acteur: string, signal: string, choix: { titre?: string | null; type?: TypeChantier | null; niveau?: NiveauAffichage | null }) =>
+  rpc<string>("qualifier_champ", { p_signal: signal, p_titre: choix.titre ?? null, p_type: choix.type ?? null, p_niveau: choix.niveau ?? null, p_acteur: acteur });
+/** Rattacher un champ à un projet existant (`chantier`), ou l'écarter (`null`). */
+export const traiterChamp = (acteur: string, signal: string, chantier: string | null) =>
+  rpc<null>("traiter_signal", { p_signal: signal, p_chantier: chantier, p_acteur: acteur });
+export const reprendreChamp = (acteur: string, signal: string) => rpc<null>("reprendre_champ", { p_signal: signal, p_acteur: acteur });
+export const champsEcartes = (acteur: string) => rpc<{ id: string; titre: string | null; le: string }[]>("champs_ecartes", { p_acteur: acteur });
