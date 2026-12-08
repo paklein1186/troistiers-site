@@ -501,6 +501,10 @@ devenir une **quête** ChangeTheGame, et ses référents voient **d'avance, sans
 nourriront la quête. Menus et tableau de bord de l'espace coordination rangés selon ces trois étapes
 (`ETAPES_COORDINATION` dans `src/lib/navigation-membre.ts`, seul endroit des libellés). Dans la base, les trois étapes
 restent des `chantiers` (statut `a_qualifier` = champ, `qualifie` = projet, `ctg_quest_id` = quête).
+**Accès à l'espace coordination (décision de PA du 8/12)** : on garde l'authentification par ChangeTheGame (cotisation et
+badges). Admin de la guilde Trois-Tiers sur CTG (profil `equipe`) = badge `coordination` (N5) de la base, posé et retiré à
+chaque lecture du profil (déclencheur `personnes_coordination_ctg`, migration `20261209160000_coordination_ctg.sql`) ; aucun
+badge à poser à la main (un badge manuel reste possible et n'est jamais touché).
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

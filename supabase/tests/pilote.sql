@@ -5,7 +5,7 @@
 SET ROLE service_role;
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'pa@ex.org', 'P-A', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'autre@ex.org', 'Autre', 'partenaire_allie', NULL);
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 INSERT INTO alias_personnes (source, alias, libelle, personne_id) VALUES ('pilote-t', 'pa', 'P-A', '00000000-0000-0000-0000-0000000000a1'),
   ('pilote-t', 'eve', 'Eveline', NULL);
 SELECT public.importer_pilote('pilote-t', '{"projet": {"ref": "pilote-t", "titre": "Pivot (test)", "proprietaire": "pa"},
