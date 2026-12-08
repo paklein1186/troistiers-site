@@ -136,3 +136,17 @@ export function lireModalites(f: FormData): Modalites {
   };
   return Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined)) as Modalites;
 }
+
+/** Le cadre en texte, à recopier comme contrat en brouillon de la quête (tant que CTG ne le reçoit pas tout seul). */
+export function cadreEnTexte(version: number, intention: string, m: Modalites): string {
+  const l: string[] = [`Cadre pour rejoindre (version ${version})`, "", `Intention : ${intention}`];
+  if (m.reunions) l.push(`Engagements : ${REUNIONS[m.reunions]}${m.reunions_note ? ` (${m.reunions_note})` : ""}`);
+  if (m.enveloppe) l.push(`Enveloppe : ${ENVELOPPE[m.enveloppe]}`);
+  if (m.attentes) l.push(`Ce qu'on attend des membres : ${m.attentes}`);
+  if (m.confidentialite_niveau) l.push(`Confidentialité : ${CONFIDENTIALITE[m.confidentialite_niveau]}${m.confidentialite ? ` (${m.confidentialite})` : ""}`);
+  if (m.type_groupe) l.push(`Type de groupe : ${TYPE_GROUPE[m.type_groupe]}`);
+  if (m.qui_peut_entrer) l.push(`Qui peut entrer : ${m.qui_peut_entrer}`);
+  if (m.duree) l.push(`Durée : ${m.duree}`);
+  if (m.sortie) l.push(`Sortie : ${m.sortie}`);
+  return l.join("\n");
+}

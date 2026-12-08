@@ -565,6 +565,14 @@ seulement) ; droits édition par défaut, lecture réglable par le référent (`
 l'affichage, jamais copiés (`src/lib/besoins-lieux.ts`, `BesoinsLieux.astro`, lieu relié lu par `reperes_projet`) ; B, le
 référent peut en « reprendre » un comme besoin du projet (non public par défaut, source notée) ; C, les besoins du projet vivent
 sur 3TS avant la quête, sont versés une fois dans la quête à l'activation, puis lus en direct sur CTG.
+**Activation réelle réservée à la coordination (décision de PA du 8/12, soir ; branche `quetes/activation-coordination`)** :
+`/membre/projets/<id>/activer` (lien « Activer la quête… » du bloc ChangeTheGame de la fiche) : écran pré-rempli (`activation_quete` :
+titre, résumé validé ou intention du cadre, nature, visibilité déduite du gradient, jamais plus ouverte ; sensible → réservée à
+l'équipe), besoins à verser, parties prenantes à inscrire (référent → lead, édition → équipe, lecture → suivi) ; création par
+`guild-quest-sync` `create` au nom de l'admin, puis `needs_push` et `register_push` une fois ; la base garde l'identifiant
+(`enregistrer_activation_quete`, migration `20261210100000_activation_quete.sql`). Interrupteur : la seule clé `CTG_SITE_SYNC_KEY`
+(`activationOuverte()`), indépendant de `CTG_PUBLICATION_AUTO` (toujours fermé). Territoires, lieux, organisations et contrat :
+à recopier sur la quête tant que CTG ne les reçoit pas. Après l'activation, la fiche lit les besoins de la quête en direct.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

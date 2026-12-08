@@ -362,3 +362,49 @@ describe("perméabilité, étape 3 : retours depuis ChangeTheGame", () => {
     expect(appels).toEqual([]);
   });
 });
+
+describe("activation d'une quête par la coordination (8/12)", () => {
+  const faceA = { titre: "SDC", resume: "Aider les communes.", nature: "PROJECT", statut: "OPEN", etiquettes: [], lien_retour: "https://troistiers.space/projets/p1" } as const;
+  beforeEach(() => {
+    oublierProtection();
+    delete process.env.CTG_PUBLICATION_AUTO;   // l'interrupteur de la synchro reste fermé : l'activation n'en dépend pas
+    process.env.CTG_SITE_SYNC_KEY = "k".repeat(40);
+    delete process.env.BAC_A_SABLE;
+  });
+
+  it("ouverte avec la seule clé du site, jamais sans", () => {
+    expect(m.publicationAutoActive()).toBe(false);
+    expect(m.activationOuverte()).toBe(true);
+    delete process.env.CTG_SITE_SYNC_KEY;
+    expect(m.activationOuverte()).toBe(false);
+  });
+
+  it("visibilité : jamais plus ouverte que le projet", () => {
+    expect(m.visibilitesPermises({ mode: "membres", niveau_minimum: "N2" })).toEqual(["membres:N2", "membres:N3", "equipe"]);
+    expect(m.visibilitesPermises({ mode: "equipe" })).toEqual(["equipe"]);
+    expect(m.visibilitesPermises({ mode: "public" })).toHaveLength(4);
+  });
+
+  it("crée au nom de la personne, avec la classe ; réservée seulement si CTG la protège", async () => {
+    const { fx, appels } = fauxCtg(true);
+    const r = await m.creerQueteActivation("jeton", "p1", faceA, { mode: "equipe" }, "groupe_de_travail", fx as never);
+    expect(r.quete).toBe("q-ctg");
+    const create = appels.find((x) => x.corps.action === "create");
+    expect(create.jeton).toBe("Bearer jeton");
+    expect(create.corps).toMatchObject({ projet_id: "p1", classe: "groupe_de_travail", visibilite: { mode: "equipe" }, face: { audience: "guilde" } });
+    oublierProtection();
+    const non = fauxCtg(false);
+    await expect(m.creerQueteActivation("jeton", "p1", faceA, { mode: "equipe" }, null, non.fx as never)).rejects.toThrow(/protège/);
+    expect(non.appels.some((x) => x.corps.action === "create")).toBe(false);
+  });
+
+  it("verse les besoins une fois et inscrit les personnes", async () => {
+    const { fx, appels } = fauxCtg(true, (c) => ({ status: 200, body: c.action === "needs_push"
+      ? { quest_id: "q1", besoins: [{ id: "b1", need_id: "n1" }] } : { quest_id: "q1", personnes: [{ profil_id: "u1", etat: "inscrit" }] } }));
+    expect(await m.verserBesoins("p1", "q1", [{ id: "b1", titre: "Urbanistes", description: null, categorie: "SKILLS" }], "u0", fx as never))
+      .toEqual([{ id: "b1", need_id: "n1" }]);
+    expect(await m.inscrirePersonnes("p1", "q1", [{ id: "u1", niveau: "lead" }], fx as never)).toEqual([{ profil_id: "u1", etat: "inscrit" }]);
+    expect(appels.map((x) => x.corps.action)).toEqual(["needs_push", "register_push"]);
+    expect(appels[1].corps.personnes).toEqual([{ profil_id: "u1", niveau: "lead" }]);
+  });
+});

@@ -22,7 +22,7 @@ import { reglerDroitMembre } from "../../../lib/base";
 import { accepterCadre, cadreProjet, deciderDemande, modifierIntention, publierCadre, reglerAdhesionChantier, rejoindreChantier, type CadreProjet } from "../../../lib/base";
 import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
-import { deciderProposition, propositionsAide, publicationAutoActive, type PropositionAide } from "../../../lib/publication-ctg";
+import { activationOuverte, besoinsDeLaQuete, deciderProposition, propositionsAide, publicationAutoActive, type BesoinQuete, type PropositionAide } from "../../../lib/publication-ctg";
 
 // Fiche d'un projet : ce que la personne en voit (filtré par la base), et les actions permises
 // (candidater, régler la diffusion, changer l'étape, valider la diffusion, aperçu en tant que).
@@ -196,6 +196,7 @@ let suppressions: SuppressionPilote[] = [];
 let nouvelles: NouvelleQuete[] = [];
 // Besoins (palier 2, B4) et propositions d'aide lues en direct chez ChangeTheGame (jamais enregistrées ici).
 let besoins: BesoinsDuProjet | null = null;
+let besoinsQuete: BesoinQuete[] = [];
 // Discussion : le fil de la quête, lu en direct chez ChangeTheGame avec le jeton de la personne.
 let discussion: Discussion | null = null;
 let erreurDiscussion = false;
@@ -238,6 +239,8 @@ try {
       suppressionsProjet(id, acteur).catch(() => []), nouvellesProjet(id, acteur).catch(() => []),
     ]);
     besoins = await besoinsDuProjet(id, acteur).catch(() => null);
+    // Option C (8/12) : après l'activation, les besoins vivent sur la quête, lus ici en direct.
+    if (publication?.ctg_quete_id) besoinsQuete = await besoinsDeLaQuete(id, publication.ctg_quete_id).catch(() => []);
     if (publicationAutoActive() && (besoins?.propositions_en_attente ?? 0) > 0) {
       const d = await peutDeciderPropositions(id, acteur).catch(() => null);
       if (d?.peut && d.quete) propositions = await propositionsAide(id, d.quete).catch((e) => { console.error("Propositions CTG :", e); return null; });
@@ -388,6 +391,15 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
                 </li>
               ))}
             </ul>
+          )}
+          {besoinsQuete.length > 0 && (
+            <div class="besoins-quete">
+              <h3>Sur la quête</h3>
+              <p class="doux">Lus en direct sur ChangeTheGame, où ils vivent depuis l'activation : on y propose son aide et on les y modifie.</p>
+              <ul class="simple">{besoinsQuete.map((b) => <li><strong>{b.titre}</strong> <span class="doux">· {CATEGORIES_BESOIN[b.categorie] ?? b.categorie}{b.propositions_en_attente ? ` · ${b.propositions_en_attente} proposition(s)` : ""}</span></li>)}</ul>
+              {adresseQueteCtg(publication!.ctg_quete_id!, chargerContenu().liens.changethegame_guilde) && <p><a class="bouton creux" href={adresseQueteCtg(publication!.ctg_quete_id!, chargerContenu().liens.changethegame_guilde)!} rel="noopener">Gérer les besoins sur la quête</a></p>}
+              {vb.besoins.length > 0 && <h3>Sur la fiche</h3>}
+            </div>
           )}
           {vb.besoins.map((b) => (
             vb.peut_ecrire ? (
@@ -765,6 +777,10 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
       {publication && (
         <section class="panneau bloc" id="ctg">
           <h2>ChangeTheGame</h2>
+          {coordination && !publication.ctg_quete_id && (
+            <p class="rangee"><a class="bouton" href={`/membre/projets/${encodeURIComponent(id)}/activer`}>Activer la quête…</a>
+              <span class="doux">écran pré-rempli à relire{activationOuverte() ? "" : " (création pas encore ouverte : clé du site à poser)"}</span></p>
+          )}
           {publication.visibilite && (
             <p class="doux">Sur ChangeTheGame : <strong>{publication.titre}</strong>{publication.type_quete && <> · {TYPES_QUETE[publication.type_quete]}</>}{publication.taille && <> · taille {publication.taille} sur 3</>}</p>
           )}
