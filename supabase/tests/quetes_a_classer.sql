@@ -5,7 +5,7 @@
 SET ROLE service_role;
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'coord@ex.org', 'Coordination', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b2', 'adh@ex.org', 'Adhérente', 'citoyen', NULL);
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 RESET ROLE;
 INSERT INTO projets (id, nature, titre, sensibilite, etape, ctg_quete_id) VALUES
   ('44444444-0000-0000-0000-000000000001', 'mission', 'Projet relié', 'transparent', 'deploiement', 'aaaaaaaa-0000-0000-0000-000000000002');

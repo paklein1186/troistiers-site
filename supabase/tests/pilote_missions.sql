@@ -5,7 +5,7 @@
 SET ROLE service_role;
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'pa@ex.org', 'P-A', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'autre@ex.org', 'Autre', 'partenaire_allie', NULL);
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 -- Un autre Pilote où le code « eve » existe aussi (ne doit pas être touché en reliant celui du Pilote à missions).
 SELECT public.importer_pilote('pivot-t', '{"projet": {"ref": "pivot-t", "titre": "Pivot (test)"},
   "taches": [{"ref": "z", "titre": "Autre pilote", "responsables": ["eve"]}]}');

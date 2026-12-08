@@ -8,7 +8,7 @@ SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000a1', 'coo
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000e1', 'obs@ex.org', 'Observatrice', 'observateur', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b2', 'adh@ex.org', 'Adhérente', 'citoyen', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'actif@ex.org', 'Actif', 'adherent', NULL, ARRAY[]::text[], '[{"code":"actif"}]');
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000a1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 RESET ROLE;
 INSERT INTO projets (id, nature, titre, sensibilite, etape, resume_public, resume_valide, ctg_publication_validee_le) VALUES
   ('11111111-0000-0000-0000-000000000001', 'mission', 'Transparent', 'transparent', 'deploiement', 'Résumé', true, now()),
@@ -104,7 +104,7 @@ RESET ROLE;
 SELECT pg_temp.ok('accès expiré : pas de badge, l''ancien retiré', pg_temp.badges('00000000-0000-0000-0000-0000000000b2'), 'aucun');
 -- Un badge accordé sur le site n'est jamais retiré par CTG.
 INSERT INTO badge_attributions (personne_id, badge_code, portee_type, portee_id, source, motif)
-VALUES ('00000000-0000-0000-0000-0000000000c1', 'membre_equipe', 'projet', '11111111-0000-0000-0000-000000000002', 'manuel', 'Équipe');
+VALUES ('00000000-0000-0000-0000-0000000000c1', 'membre_equipe', 'projet', '11111111-0000-0000-0000-000000000002', 'manuel', 'Équipe') ON CONFLICT DO NOTHING;
 SET ROLE service_role;
 SELECT public.recopier_acces_quetes('00000000-0000-0000-0000-0000000000c1', '[]') IS NOT NULL;
 RESET ROLE;

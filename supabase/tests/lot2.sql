@@ -12,7 +12,7 @@ SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'c1@
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000f1', 'f1@ex.org', 'Coordinatrice', 'equipe', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000b1', 'i1@ex.org', 'Initiatrice', 'citoyen', NULL);
 SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000d1', 'o1@ex.org', 'Observateur', 'observateur', NULL);
-INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000f1', 'coordination', 'manuel');
+INSERT INTO badge_attributions (personne_id, badge_code, source) VALUES ('00000000-0000-0000-0000-0000000000f1', 'coordination', 'manuel') ON CONFLICT DO NOTHING;
 RESET ROLE;
 
 CREATE FUNCTION pg_temp.en(p_role text, p_uid text, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
