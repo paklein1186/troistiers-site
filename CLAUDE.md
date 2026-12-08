@@ -505,7 +505,12 @@ restent des `chantiers` (statut `a_qualifier` = champ, `qualifie` = projet, `ctg
 chaque mission de la copie du Pilote sans projet y entre comme champ à chaque visite (`capter_missions_pilote`, signal
 provenance `pilote`, type proposé d'après la famille, niveau « parties prenantes » ou « sensible » si la mission l'est) ;
 « En faire un projet » (`qualifier_champ` : chantier qualifié, lié à la mission par `projet_id`), « Rattacher », « Écarter »
-(réversible) ; compteur `nb_champs` ; migration `20261209150000_champs_salle.sql`, tests `supabase/tests/champs.sql`.
+(réversible) ; compteur `nb_champs` ; migration `20261209150000_champs_salle.sql`, tests `supabase/tests/champs.sql`. **Suite (8/12, branche
+`champs/quetes-et-manuel`, demande de PA)** : les quêtes créées dans la guilde sur CTG remontent aussi dans la salle (lues
+avec le jeton CTG de l'admin à l'ouverture, `capter_quetes_ctg` ; la base ne garde que l'identifiant) et la coordination
+les valide (remplace « d'office un chantier » du handbook) : projet relié à la quête, rattachement (le projet prend la quête
+s'il n'en a pas : un projet, une quête), ou écart ; « Créer un projet à la main » (`creer_projet_manuel`), qui pourra devenir
+une quête à l'activation si le référent le souhaite. Migration `20261209170000_champs_quetes_manuel.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

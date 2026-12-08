@@ -728,7 +728,8 @@ export interface Champ {
   provenance: string | null; origine_id: string | null; auteur: string | null; confiance: number | null;
   suggestion: string | null; suggestion_titre: string | null; mission_existe: boolean | null;
   proposition: { projet_id?: string; famille?: string | null; famille_libelle?: string | null; type?: TypeChantier | null;
-    niveau?: NiveauAffichage; territoire?: string | null } | null;
+    niveau?: NiveauAffichage; territoire?: string | null; ctg_quest_id?: string; nature?: string | null; statut?: string | null;
+    brouillon?: boolean } | null;
 }
 export interface SalleChamps {
   champs: Champ[]; projets: { id: string; titre: string; type: TypeChantier | null }[]; ecartes: number; qualifies: number;
@@ -743,3 +744,12 @@ export const traiterChamp = (acteur: string, signal: string, chantier: string | 
   rpc<null>("traiter_signal", { p_signal: signal, p_chantier: chantier, p_acteur: acteur });
 export const reprendreChamp = (acteur: string, signal: string) => rpc<null>("reprendre_champ", { p_signal: signal, p_acteur: acteur });
 export const champsEcartes = (acteur: string) => rpc<{ id: string; titre: string | null; le: string }[]>("champs_ecartes", { p_acteur: acteur });
+/** Quêtes de la guilde lues chez ChangeTheGame : celles qui ne sont reliées à rien entrent dans la salle des Champs. */
+export const capterQuetesCtg = (acteur: string, quetes: { id: string; titre: string; description: string | null; url: string | null;
+  nature: string | null; statut: string | null; brouillon: boolean }[]) =>
+  rpc<number>("capter_quetes_ctg", { p_quetes: quetes, p_acteur: acteur });
+/** Rattacher un champ à un projet (un champ venu de CTG relie aussi sa quête au projet, s'il n'en a pas). */
+export const rattacherChamp = (acteur: string, signal: string, chantier: string) =>
+  rpc<null>("rattacher_champ", { p_signal: signal, p_chantier: chantier, p_acteur: acteur });
+export const creerProjetManuel = (acteur: string, p: { titre: string; type: TypeChantier | null; niveau: NiveauAffichage; synthese: string | null }) =>
+  rpc<string>("creer_projet_manuel", { p_titre: p.titre, p_type: p.type, p_niveau: p.niveau, p_synthese: p.synthese, p_acteur: acteur });
