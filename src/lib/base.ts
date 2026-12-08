@@ -839,13 +839,21 @@ export type TypeEvolution = "synthese" | "besoin" | "personne" | "entite" | "tac
 export interface Evolution {
   id: string; type: TypeEvolution; avant: string | null; apres: string; source: string | null; cible: string | null;
   statut: "en_attente" | "validee" | "ecartee" | "perimee"; texte_final: string | null; cree_le: string;
-  decide_le: string | null; decide_par: string | null; commentaires: { auteur: string | null; texte: string; le: string }[];
+  decide_le: string | null; decide_par: string | null; ctg_envoye_le?: string | null; ctg_erreur?: string | null; commentaires: { auteur: string | null; texte: string; le: string }[];
 }
-export interface EvolutionsProjet { en_attente: Evolution[]; decidees: Evolution[] }
+export interface EvolutionsProjet { quete: string | null; en_attente: Evolution[]; decidees: Evolution[] }
+export const gesteQuete = (acteur: string, projet: string, type: "mise_a_jour" | "besoin", texte: string) =>
+  rpc<string>("geste_quete", { p_projet: projet, p_type: type, p_texte: texte, p_acteur: acteur });
+export const noterEvolutionCtg = (evolution: string, erreur: string | null) =>
+  rpc<null>("noter_evolution_ctg", { p_evolution: evolution, p_erreur: erreur });
+export interface RappelAValider { profil: string; coordination: boolean; projets: { projet: string; titre: string; n: number; types: Partial<Record<TypeEvolution, number>> }[] }
+export const rappelsAValider = () => rpc<RappelAValider[]>("rappels_a_valider", {});
 export const evolutionsProjet = (projet: string, acteur: string) =>
   rpc<EvolutionsProjet | null>("evolutions_projet", { p_projet: projet, p_acteur: acteur });
+/** Ce que renvoie une décision : de quoi faire le geste vers la quête (quete renseignée seulement si validé et quête activée). */
+export interface DecisionEvolution { type: TypeEvolution; projet: string; texte: string; besoin: string | null; cible: string | null; quete: string | null }
 export const deciderEvolution = (acteur: string, evolution: string, decision: "valider" | "ecarter", texte: string | null) =>
-  rpc<string>("decider_evolution", { p_evolution: evolution, p_decision: decision, p_texte: texte, p_acteur: acteur });
+  rpc<DecisionEvolution>("decider_evolution", { p_evolution: evolution, p_decision: decision, p_texte: texte, p_acteur: acteur });
 export const commenterEvolution = (acteur: string, evolution: string, texte: string) =>
   rpc<string>("commenter_evolution", { p_evolution: evolution, p_texte: texte, p_acteur: acteur });
 export const mesEvolutionsAValider = (acteur: string) =>

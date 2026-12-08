@@ -14,6 +14,7 @@ import { baseConfiguree, facesASynchroniser, fusionnerBesoinsCtg, noterBesoinsPo
   projetsBesoinsASynchroniser, releverQuetesCtg, projetsACreerAuto, enregistrerCreationAuto, appliquerDecisionCtg,
   noterAttentePublication, projetsContenuCtg, contenuCtg, noterContenuCtg, curseurCtg, noterCurseurCtg, integrerRetoursCtg, type ACreerAuto, type ContenuCtg, type FaceCtg } from "./base";
 import { quetesProches, type QueteCtg } from "./quetes-ctg";
+import { noterEvolutionCtg, rappelsAValider, type DecisionEvolution, type RappelAValider } from "./base";
 import { estBacASable } from "./bac-a-sable";
 
 const env = (k: string) => { const v = import.meta.env?.[k] ?? process.env[k]; return v === undefined || v === "" ? undefined : String(v); };
@@ -87,7 +88,7 @@ async function appeler(corps: Record<string, unknown>, jeton?: string, f: typeof
   if (r.status === 400 && d?.error === "invalid_visibility") {
     throw new ErreurPublication(400, `Visibilité refusée par ChangeTheGame : ${d.detail ?? ""}`, "invalid_visibility");
   }
-  if (!r.ok || (!["status", "news", "guild_quests", "changes"].includes(String(corps.action)) && !d?.quest_id)) {
+  if (!r.ok || (!["status", "news", "guild_quests", "changes", "notify"].includes(String(corps.action)) && !d?.quest_id)) {
     throw new ErreurPublication(r.status, d?.detail ?? d?.error ?? `CTG ${r.status}`, d?.error);
   }
   return d ?? {};
@@ -395,4 +396,108 @@ export async function besoinsDeLaQuete(projet: string, quete: string, fx: typeof
   if (!activationOuverte()) return [];
   const r = await appeler({ action: "needs", projet_id: projet, quest_id: quete }, undefined, fx);
   return ((r.besoins ?? []) as BesoinQuete[]).filter((b) => b.statut === "OPEN");
+}
+
+/*
+ * Gestes vers la quête (8/12, suite de la file « À valider ») : seulement pour une quête activée depuis le site,
+ * au nom de la personne qui valide (auteur), une fois chacun (identifiant du site, idempotent chez CTG).
+ */
+export async function posterNouvelle(projet: string, quete: string, nouvelle: { id: string; titre: string; texte: string },
+  auteur: string, fx: typeof fetch = fetch): Promise<string | null> {
+  if (!activationOuverte()) throw new ErreurPublication(503, "Les gestes vers la quête ne sont pas encore ouverts (clé du site absente).");
+  const r = await appeler({ action: "news", projet_id: projet, quest_id: quete,
+    nouvelle: { id: nouvelle.id, titre: nouvelle.titre.slice(0, 200), texte: nouvelle.texte.slice(0, 8000) }, auteur }, undefined, fx);
+  return r.update_id ?? null;
+}
+/** Besoin posté directement sur la quête (il vit sur la quête : rien n'est gardé dans la base). */
+export async function posterBesoin(projet: string, quete: string, besoin: { id: string; titre: string; description: string | null },
+  auteur: string, fx: typeof fetch = fetch) {
+  if (!activationOuverte()) throw new ErreurPublication(503, "Les gestes vers la quête ne sont pas encore ouverts (clé du site absente).");
+  await appeler({ action: "needs_push", projet_id: projet, quest_id: quete, auteur,
+    besoins: [{ id: besoin.id, titre: besoin.titre.slice(0, 200), description: besoin.description, categorie: "GENERAL", statut: "OPEN" }] }, undefined, fx);
+}
+
+/** Proposition validée → geste sur la quête. Renvoie null si tout est parti, sinon le message d'erreur (noté dans la base). */
+export async function envoyerEvolution(d: DecisionEvolution, evolution: string, auteur: string, fx: typeof fetch = fetch): Promise<string | null> {
+  if (!d.quete) return null;
+  let erreur: string | null = null;
+  try {
+    if (d.type === "synthese") {
+      await posterNouvelle(d.projet, d.quete, { id: `evolution-${evolution}`, titre: "Mise à jour du projet", texte: d.texte }, auteur, fx);
+    } else if (d.type === "besoin" && d.besoin) {
+      await verserBesoins(d.projet, d.quete, [{ id: d.besoin, titre: d.texte.slice(0, 200), description: null, categorie: "GENERAL" }], auteur, fx);
+    } else if (d.type === "personne" && d.cible) {
+      await inscrirePersonnes(d.projet, d.quete, [{ id: d.cible, niveau: "equipe" }], fx);
+    } else return null;
+  } catch (e) { erreur = e instanceof Error ? e.message : String(e); }
+  await noterEvolutionCtg(evolution, erreur).catch((e) => console.error("Geste vers la quête (trace) :", e));
+  return erreur;
+}
+
+/** Semaine ISO (« 2026-W50 ») : clé des rappels, une notification par personne et par semaine. */
+export function semaineIso(d: Date): string {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const jour = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - jour);
+  const debut = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const n = Math.ceil(((t.getTime() - debut.getTime()) / 86400000 + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(n).padStart(2, "0")}`;
+}
+
+/** Texte des rappels du lundi (3B) : court, sans contenu des propositions (seulement les titres des projets). */
+export function notificationRappel(r: RappelAValider, site: string, semaine: string, coordination = r.coordination) {
+  const total = r.projets.reduce((s, p) => s + p.n, 0);
+  const lien = r.projets.length === 1 ? `${site}/membre/projets/${r.projets[0].projet}#a-valider`
+    : coordination ? `${site}/membre/coordination/a-valider` : `${site}/membre`;
+  const liste = r.projets.slice(0, 8).map((p) => `• ${p.titre} (${p.n})`).join("\n");
+  return {
+    profil_id: r.profil,
+    titre: `${total} nouveauté${total > 1 ? "s" : ""} du Pilote à valider`.slice(0, 140),
+    texte: `Le Pilote a repéré du neuf dans ${r.projets.length > 1 ? "vos projets" : "votre projet"} sur troistiers.space :\n${liste}${r.projets.length > 8 ? "\n…" : ""}`.slice(0, 1000),
+    lien,
+    cle: `a-valider:${semaine}:${r.profil}`,
+  };
+}
+
+export async function envoyerRappels(maintenant = new Date(), fx: typeof fetch = fetch): Promise<{ envoyes: number; deja: number; hors: number }> {
+  const bilan = { envoyes: 0, deja: 0, hors: 0 };
+  const site = env("SITE_URL")?.replace(/\/+$/, "");
+  if (!activationOuverte() || !site) return bilan;
+  const rappels = await rappelsAValider();
+  if (!rappels.length) return bilan;
+  const semaine = semaineIso(maintenant);
+  const notifications = rappels.map((r) => notificationRappel(r, site, semaine, r.coordination));
+  for (let i = 0; i < notifications.length; i += 200) {
+    const r = await appeler({ action: "notify", notifications: notifications.slice(i, i + 200) }, undefined, fx);
+    for (const n of ((r as { notifications?: { etat: string }[] }).notifications ?? [])) {
+      if (n.etat === "envoyee") bilan.envoyes++; else if (n.etat === "deja_envoyee") bilan.deja++; else bilan.hors++;
+    }
+  }
+  return bilan;
+}
+
+/** Heure de Bruxelles : lundi, 9 h passées ? */
+export function lundiMatinBruxelles(d: Date): boolean {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Brussels", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const jour = parts.find((p) => p.type === "weekday")?.value;
+  const heure = Number(parts.find((p) => p.type === "hour")?.value);
+  return jour === "Mon" && heure >= 9;
+}
+
+/** Vérifie toutes les heures ; le lundi après 9 h, envoie les rappels (CTG n'envoie qu'une fois par clé et par semaine). */
+export function demarrerRappelsAValider() {
+  const g = globalThis as { __rappelsAValider?: string };
+  if (g.__rappelsAValider !== undefined || !activationOuverte() || !env("SITE_URL")) return;
+  g.__rappelsAValider = "";
+  const tour = async () => {
+    const now = new Date();
+    if (!lundiMatinBruxelles(now) || g.__rappelsAValider === semaineIso(now)) return;
+    try {
+      const b = await envoyerRappels(now);
+      g.__rappelsAValider = semaineIso(now);
+      if (b.envoyes || b.deja || b.hors) console.log(`Rappels « À valider » : ${b.envoyes} envoyé(s), ${b.deja} déjà envoyé(s), ${b.hors} hors guilde.`);
+    } catch (e) { console.error("Rappels « À valider » :", e); }
+  };
+  setTimeout(tour, 60_000).unref?.();
+  setInterval(tour, 60 * 60_000).unref?.();
 }

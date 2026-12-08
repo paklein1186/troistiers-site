@@ -592,6 +592,14 @@ valider, corriger, commenter, écarter ; une synthèse remplacée est « périm�
 l'accueil (3A), page `/membre/coordination/a-valider` et compteur. Récapitulatif hebdomadaire par notification CTG (3B) : fiche
 `docs/chantiers/recap-hebdo-ctg.md`, à livrer côté CTG. Gestes vers la quête (mise à jour, besoin, réunion, décision) : étape
 suivante. Migration `20261210110000_evolutions_pilote.sql`, tests `supabase/tests/evolutions.sql`.
+**Gestes vers la quête et rappels du lundi (suite, 8/12 ; branche `quetes/gestes-rappels`)** : pour une quête activée depuis le
+site (`quete_active_du_projet`), une proposition validée peut partir sur la quête au nom de la personne (case « Aussi sur la
+quête », cochée par défaut) : synthèse → mise à jour (`news`, identifiant `evolution-<id>`), besoin → besoin de la quête
+(`needs_push`), personne → registre (`register_push`, niveau équipe) ; trace `ctg_envoye_le` / `ctg_erreur`. Bloc « Agir sur la
+quête » : poster une mise à jour ou un besoin (`geste_quete` vérifie les droits et garde la trace) ; réunions et décisions :
+lien vers la quête (pas d'API chez CTG). Rappels : le lundi après 9 h (Bruxelles), `rappels_a_valider()` → action `notify` de
+`guild-quest-sync` (changethegame#98 ; une notification par personne et par semaine, clé `a-valider:<semaine>:<profil>`) ;
+il faut `CTG_SITE_SYNC_KEY` et `SITE_URL`. Migration `20261210120000_gestes_quete.sql`, tests `supabase/tests/gestes_quete.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

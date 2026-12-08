@@ -2,7 +2,7 @@ import { defineMiddleware } from "astro:middleware";
 import { lireSession } from "./lib/session";
 import { oublierCompteurs } from "./lib/compteurs-coordination";
 import { demarrerSynchroPilote } from "./lib/synchro-pilote";
-import { demarrerSynchroQuetes } from "./lib/publication-ctg";
+import { demarrerRappelsAValider, demarrerSynchroQuetes } from "./lib/publication-ctg";
 import { verifierBacASable } from "./lib/bac-a-sable";
 import { prechaufferSpace2 } from "./lib/space2";
 import { chargerContenu } from "./lib/contenu";
@@ -18,6 +18,8 @@ if (coupes.length) console.log(`Bac à sable : réglages neutralisés (${coupes.
 demarrerSynchroPilote();
 // Mises à jour des quêtes publiées automatiquement (si CTG_PUBLICATION_AUTO est ouvert).
 demarrerSynchroQuetes();
+// Rappels du lundi (3B) : notification ChangeTheGame aux référent·es qui ont des nouveautés du Pilote à valider.
+demarrerRappelsAValider();
 // Carte et observatoire prêts d'avance : Space2 est lu en arrière-plan, jamais pendant qu'un visiteur attend.
 prechaufferSpace2(chargerContenu().carte?.pays ?? ["Belgique"]);
 
