@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avecCompteurs, sectionActive, sectionsMembre, sousActif } from "../src/lib/navigation-membre";
+import { avecCompteurs, avecCompteursCoordination, estPageCoordination, sectionActive, sectionsCoordination, sectionsMembre, sousActif } from "../src/lib/navigation-membre";
 
 const tout = { lieu: true, bibliotheque: true, projets: true, outils: true, coordination: true };
 
@@ -16,16 +16,27 @@ describe("barre latérale de l'espace membre", () => {
     expect(sectionActive(s, "/membre", "codes")).toBe("compte");
     expect(sectionActive(s, "/membre", "lieu")).toBe("lieu");
     expect(sectionActive(s, "/membre/projets/abc", null)).toBe("projets");
-    expect(sectionActive(s, "/membre/projets/brouillons", null)).toBe("coordination");
-    expect(sectionActive(s, "/membre/quetes/salle-attente", null)).toBe("coordination");
+    expect(sectionActive(s, "/membre/quetes/salle-attente", null)).toBeNull();
     expect(sectionActive(s, "/membre/bibliotheque/packs/", null)).toBe("bibliotheque");
     expect(sectionActive(s, "/membre/entretien/12", null)).toBe("lieu");
   });
 
-  it("sans coordination, les pages d'équipe n'allument rien", () => {
-    const s = sectionsMembre({ ...tout, coordination: false });
+  it("l'espace membre n'a qu'un lien de passage vers la coordination", () => {
+    const coord = sectionsMembre(tout).find((x) => x.id === "coordination")!;
+    expect(coord.passage).toBe(true);
+    expect(coord.sous).toBeUndefined();
+    expect(sectionsMembre({ ...tout, coordination: false }).some((x) => x.id === "coordination")).toBe(false);
+  });
+
+  it("l'équipe sans badge Coordination garde revue, brouillons et Pilote sous Projets", () => {
+    const s = sectionsMembre({ ...tout, coordination: false, equipe: true });
+    const projets = s.find((x) => x.id === "projets")!;
+    expect(projets.sous!.map((l) => l.href)).toEqual(expect.arrayContaining(["/membre/revue", "/membre/projets/brouillons", "/membre/pilotes/pilote-33"]));
+    expect(sectionActive(s, "/membre/pilotes/pilote-33", null)).toBe("projets");
+    expect(sectionActive(s, "/membre/revue", null)).toBe("projets");
     expect(sectionActive(s, "/membre/quetes/liaison", null)).toBeNull();
-    expect(sectionActive(s, "/membre/projets/brouillons", null)).toBe("projets");
+    // La coordination ne les a pas dans l'espace membre : ils sont dans son espace.
+    expect(sectionsMembre({ ...tout, equipe: true }).find((x) => x.id === "projets")!.sous!.some((l) => l.href === "/membre/revue")).toBe(false);
   });
 
   it("allume la sous-page", () => {
@@ -39,15 +50,40 @@ describe("barre latérale de l'espace membre", () => {
   });
 });
 
+describe("espace coordination", () => {
+  it("reconnaît ses pages", () => {
+    expect(estPageCoordination("/membre/coordination")).toBe(true);
+    expect(estPageCoordination("/membre/coordination/identites/")).toBe(true);
+    expect(estPageCoordination("/membre/quetes/salle-attente")).toBe(true);
+    expect(estPageCoordination("/membre/projets/brouillons")).toBe(true);
+    expect(estPageCoordination("/membre/pilotes/pilote-33/retours")).toBe(true);
+    expect(estPageCoordination("/membre/projets/abc")).toBe(false);
+    expect(estPageCoordination("/membre")).toBe(false);
+    expect(estPageCoordination("/membre/coordinationx")).toBe(false);
+  });
+  it("allume la bonne file", () => {
+    const s = sectionsCoordination();
+    expect(s[0].passage).toBe(true);
+    expect(sectionActive(s, "/membre/coordination", null)).toBe("tableau");
+    expect(sectionActive(s, "/membre/coordination/messages", null)).toBe("messages");
+    expect(sectionActive(s, "/membre/coordination/identites", null)).toBe("identites");
+    expect(sectionActive(s, "/membre/pilotes/pilote-33/retours", null)).toBe("pilotes");
+  });
+  it("pose un nombre par file", () => {
+    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, salle: 1 },
+      { "/membre/projets/brouillons": "brouillons", "/membre/quetes/salle-attente": "salle" });
+    expect(s.find((x) => x.id === "brouillons")!.n).toBe(3);
+    expect(s.find((x) => x.id === "salle")!.n).toBe(1);
+    expect(s.find((x) => x.id === "identites")!.n).toBeUndefined();
+  });
+});
+
 describe("compteurs de la coordination dans le menu", () => {
   const files = { "/membre/projets/brouillons": "brouillons", "/membre/quetes/liaison": "aClasser" };
   const sections = sectionsMembre({ lieu: false, bibliotheque: false, projets: true, outils: false, coordination: true });
-  it("pose le nombre sur chaque file et le total sur la section", () => {
+  it("pose le total sur le lien de passage", () => {
     const s = avecCompteurs(sections, { brouillons: 3, aClasser: 2 }, files);
-    const coord = s.find((x) => x.id === "coordination")!;
-    expect(coord.n).toBe(5);
-    expect(coord.sous!.find((l) => l.href === "/membre/projets/brouillons")!.n).toBe(3);
-    expect(coord.sous!.find((l) => l.href === "/membre/revue")!.n).toBeUndefined();
+    expect(s.find((x) => x.id === "coordination")!.n).toBe(5);
     expect(s.find((x) => x.id === "projets")!.n).toBeUndefined();
   });
   it("ne change rien quand les compteurs sont inconnus", () => {

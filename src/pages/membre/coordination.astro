@@ -4,6 +4,7 @@ import { acteurConnecte } from "../../lib/acteur";
 import { aLeBadge } from "../../lib/acces";
 import { baseConfiguree, pilotesVisibles, type PiloteVisible } from "../../lib/base";
 import { compteursFrais } from "../../lib/compteurs-coordination";
+import { estCoordination } from "../../lib/coordination";
 import { publicationAutoActive } from "../../lib/publication-ctg";
 
 // Coordination (étape 3 de l'audit) : tout ce qui attend l'équipe, au même endroit, avec les compteurs.
@@ -11,8 +12,11 @@ import { publicationAutoActive } from "../../lib/publication-ctg";
 const u = Astro.locals.utilisateur;
 const ici = "/membre/coordination";
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
-const autorise = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
-const acteur = autorise && baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
+// Espace coordination (8/12) : badge « Coordination » de la base (repli : equipe ou administrateur, tant que la base
+// ne connaît pas encore est_coordination).
+const connecte = baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
+const autorise = await estCoordination(connecte, aLeBadge(u, "equipe") || aLeBadge(u, "administrateur"));
+const acteur = autorise ? connecte : null;
 
 const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("Coordination :", e); return defaut; });
 // Les mêmes compteurs que le menu latéral (src/lib/compteurs-coordination.ts), relus à chaque visite.
@@ -28,13 +32,14 @@ const files = [
   { href: "/membre/quetes/liaison", titre: "Quêtes à classer", n: aClasser, texte: "Quêtes nées sur ChangeTheGame : relier à un projet, accueillir ou écarter." },
   { href: "/membre/quetes/a-publier", titre: "À publier sur ChangeTheGame", n: aPublier, texte: "Projets prêts à devenir des quêtes de la guilde." },
   { href: "/membre/projets/brouillons", titre: "Brouillons", n: brouillons, texte: "Résumés publics et enjeux rédigés par Claude, à valider." },
+  { href: "/membre/coordination/identites", titre: "Identités", n: 0, texte: "Codes de personnes du Pilote et lieux cités, à relier aux comptes et aux fiches." },
 ];
 const total = files.reduce((s, f) => s + f.n, 0);
 ---
-<Base titre="Coordination">
-  <h1>Coordination</h1>
+<Base titre="Espace coordination">
+  <h1>Espace coordination</h1>
   {!autorise ? (
-    <p class="avertissement" role="alert">Cette page est réservée à l'équipe de coordination.</p>
+    <p class="avertissement" role="alert">Cet espace est réservé à la coordination (badge « Coordination » de la base Trois-Tiers).</p>
   ) : !baseConfiguree() ? (
     <p class="avertissement">La base Trois-Tiers n'est pas branchée sur ce site.</p>
   ) : !acteur ? (

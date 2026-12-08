@@ -12,8 +12,10 @@ export interface DroitsMembre {
   projets: boolean;
   /** Au moins un outil ouvert (groupe « outil »). */
   outils: boolean;
-  /** Badge equipe ou administrateur. */
+  /** Badge « Coordination » de la base Trois-Tiers (N5) : ouvre l'espace coordination. */
   coordination: boolean;
+  /** Badge equipe ou administrateur (CTG) sans être de la coordination : revue, brouillons et Pilote 3/3 sous Projets. */
+  equipe?: boolean;
 }
 
 export interface LienMembre {
@@ -28,15 +30,48 @@ export interface SectionMembre extends LienMembre {
   sous?: LienMembre[];
   /** Préfixes d'adresse qui allument la section. */
   prefixes?: string[];
+  /** Lien de passage entre l'espace membre et l'espace coordination (affiché à part). */
+  passage?: boolean;
 }
 
-/** Pose les compteurs de la coordination sur les liens de ses files (rien quand ils sont inconnus). */
+/**
+ * Espace coordination (demande de PA du 8/12) : une expérience à part, réservée au badge « Coordination » de la base.
+ * Ses pages gardent leurs adresses ; pour la coordination, elles s'affichent avec leur propre barre latérale.
+ */
+export const PREFIXES_COORDINATION = ["/membre/coordination", "/membre/quetes", "/membre/revue", "/membre/pilotes", "/membre/projets/brouillons"];
+export const estPageCoordination = (chemin: string) => {
+  const c = chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin;
+  return PREFIXES_COORDINATION.some((p) => c === p || c.startsWith(`${p}/`));
+};
+
+export function sectionsCoordination(): SectionMembre[] {
+  const s = (id: string, href: string, libelle: string, prefixes = [href]): SectionMembre => ({ id, href, libelle, prefixes });
+  return [
+    { id: "membre", href: "/membre", libelle: "← Espace membre", passage: true },
+    s("tableau", "/membre/coordination", "Tableau de bord"),
+    s("messages", "/membre/coordination/messages", "Messages reçus"),
+    s("salle", "/membre/quetes/salle-attente", "Salle d'attente"),
+    s("revue", "/membre/revue", "Revue"),
+    s("liaison", "/membre/quetes/liaison", "Quêtes à classer"),
+    s("a-publier", "/membre/quetes/a-publier", "À publier"),
+    s("brouillons", "/membre/projets/brouillons", "Brouillons"),
+    s("identites", "/membre/coordination/identites", "Identités"),
+    s("pilotes", "/membre/pilotes/pilote-33", "Pilote 3/3", ["/membre/pilotes"]),
+  ];
+}
+
+/** Compteurs de l'espace coordination : un nombre par file. */
+export function avecCompteursCoordination(sections: SectionMembre[], compteurs: Record<string, number> | null, files: Record<string, string>): SectionMembre[] {
+  if (!compteurs) return sections;
+  return sections.map((s) => (files[s.href] ? { ...s, n: compteurs[files[s.href]] ?? 0 } : s));
+}
+
+/** Pose le total de ce qui attend la coordination sur le lien vers son espace (rien quand il est inconnu). */
 export function avecCompteurs(sections: SectionMembre[], compteurs: Record<string, number> | null, files: Record<string, string>): SectionMembre[] {
   if (!compteurs) return sections;
   return sections.map((s) => s.id !== "coordination" ? s : {
     ...s,
     n: Object.values(files).reduce((t, k) => t + (compteurs[k] ?? 0), 0),
-    sous: s.sous?.map((l) => (files[l.href] ? { ...l, n: compteurs[files[l.href]] ?? 0 } : l)),
   });
 }
 
@@ -50,11 +85,16 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
     },
     d.projets && {
       id: "projets", href: "/membre/projets", libelle: "Projets",
-      prefixes: ["/membre/projets", "/membre/taches"],
+      prefixes: ["/membre/projets", "/membre/taches", ...(d.equipe && !d.coordination ? ["/membre/revue", "/membre/pilotes"] : [])],
       sous: [
         { href: "/membre/projets", libelle: "Tous les projets" },
         { href: "/membre/taches", libelle: "Mes tâches" },
         { href: "/membre/projets?proposer=1#proposer", libelle: "Proposer un projet" },
+        ...(d.equipe && !d.coordination ? [
+          { href: "/membre/revue", libelle: "Revue" },
+          { href: "/membre/projets/brouillons", libelle: "Brouillons" },
+          { href: "/membre/pilotes/pilote-33", libelle: "Pilote 3/3" },
+        ] : []),
       ],
     },
     d.bibliotheque && {
@@ -68,20 +108,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
     },
     d.outils && { id: "outils", href: "/membre?onglet=outils", libelle: "Outils" },
     { id: "compte", href: "/membre?onglet=compte", libelle: "Mon adhésion" },
-    d.coordination && {
-      id: "coordination", href: "/membre/coordination", libelle: "Coordination",
-      prefixes: ["/membre/coordination", "/membre/quetes", "/membre/revue", "/membre/pilotes", "/membre/projets/brouillons"],
-      sous: [
-        { href: "/membre/coordination/messages", libelle: "Messages reçus" },
-        { href: "/membre/quetes/salle-attente", libelle: "Salle d'attente" },
-        { href: "/membre/revue", libelle: "Revue" },
-        { href: "/membre/quetes/liaison", libelle: "Quêtes à classer" },
-        { href: "/membre/coordination/identites", libelle: "Identités" },
-        { href: "/membre/quetes/a-publier", libelle: "À publier" },
-        { href: "/membre/projets/brouillons", libelle: "Brouillons" },
-        { href: "/membre/pilotes/pilote-33", libelle: "Pilote 3/3" },
-      ],
-    },
+    d.coordination && { id: "coordination", href: "/membre/coordination", libelle: "Espace coordination →", passage: true },
   ];
   return s.filter((x): x is SectionMembre => Boolean(x));
 }

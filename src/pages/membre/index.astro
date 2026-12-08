@@ -6,7 +6,9 @@ import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
-import { baseConfiguree, etapes, maRevue, mesQuetes, mesTaches, adresseQueteCtg, type MaQuete, nbQuetesAClasser, nbSalleAttente, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { baseConfiguree, etapes, maRevue, mesQuetes, mesTaches, adresseQueteCtg, type MaQuete, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { compteursMenu } from "../../lib/compteurs-coordination";
+import { estCoordination } from "../../lib/coordination";
 import { aLeBadge } from "../../lib/acces";
 import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appartenances";
 import { origineSite, urlPortailCotisation, urlRejoindre } from "../../lib/rejoindre";
@@ -51,7 +53,6 @@ const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" 
 
 // Sections de l'espace membre : la barre latérale commune est dans Base.astro (src/lib/navigation-membre.ts) ;
 // cette page porte l'accueil (tableau de bord) et les sections sans page propre (?onglet=…, sans JavaScript).
-const coordination = aLeBadge(u, "equipe") || aLeBadge(u, "administrateur");
 const ouverts = new Set([
   "accueil",
   nourrir && "lieu",
@@ -63,10 +64,10 @@ const ouverts = new Set([
 const demande = Astro.url.searchParams.get("onglet") ?? (Astro.url.searchParams.get("profil") ? "compte" : "");
 const onglet = demande === "codes" ? "compte" : ouverts.has(demande) ? demande : "accueil";
 
-// Compteurs : ce qui attend la personne (accueil) et la coordination (accueil, onglet Projets).
+// Compteurs : ce qui attend la personne. Les files de la coordination vivent dans l'espace coordination (8/12) :
+// l'accueil n'en montre que le total, sur le lien de passage.
 let aExaminer = 0;
-let aClasser = 0;
-let enSalle = 0;
+let aTraiterCoordination = 0;
 let tachesOuvertes: number | null = null;
 let appels = 0;
 // « Mes quêtes » (perméabilité, étape 4) : projets reliés à une quête où la personne est au registre.
@@ -75,6 +76,7 @@ let projets: ProjetVu[] = [];
 let libellesEtapes: Record<string, string> = {};
 let erreurProjets = false;
 const acteur = jetons && baseConfiguree() ? sujetDuJeton(jetons.acces) : null;
+const coordination = await estCoordination(acteur, aLeBadge(u, "equipe") || aLeBadge(u, "administrateur"));
 if (onglet === "projets") {
   try {
     [projets, libellesEtapes] = await Promise.all([
@@ -92,10 +94,12 @@ if (onglet === "accueil" && oppActive()) {
 }
 if (acteur && onglet === "accueil") quetes = await mesQuetes(acteur).catch(() => []);
 if (acteur && (onglet === "projets" || onglet === "accueil")) {
-  [aExaminer, aClasser, enSalle, tachesOuvertes] = await Promise.all([
-    maRevue(acteur).then((l) => l.length).catch((e) => { console.error("Base Trois-Tiers (revue) :", e); return 0; }),
-    nbQuetesAClasser(acteur).catch(() => 0),
-    nbSalleAttente(acteur).catch(() => 0),
+  [aExaminer, aTraiterCoordination, tachesOuvertes] = await Promise.all([
+    // La coordination voit toute la revue : elle la trouve dans son espace, pas ici.
+    coordination ? Promise.resolve(0) : maRevue(acteur).then((l) => l.length).catch((e) => { console.error("Base Trois-Tiers (revue) :", e); return 0; }),
+    coordination && onglet === "accueil"
+      ? compteursMenu(acteur).then((c) => (c ? Object.values(c).reduce((t, n) => t + n, 0) : 0)).catch(() => 0)
+      : Promise.resolve(0),
     onglet === "accueil" ? mesTaches(acteur).then((l) => l.filter((t) => t.statut !== "fait").length).catch(() => null) : Promise.resolve(null),
   ]);
 }
@@ -175,18 +179,6 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               <span>{aExaminer > 1 ? "propositions" : "proposition"} à examiner</span>
             </a>
           )}
-          {coordination && enSalle > 0 && (
-            <a class="cellule tuile" href="/membre/quetes/salle-attente">
-              <span class="nombre">{enSalle}</span>
-              <span>{enSalle > 1 ? "missions" : "mission"} en salle d'attente</span>
-            </a>
-          )}
-          {coordination && aClasser > 0 && (
-            <a class="cellule tuile" href="/membre/quetes/liaison">
-              <span class="nombre">{aClasser}</span>
-              <span>{aClasser > 1 ? "quêtes" : "quête"} ChangeTheGame à classer</span>
-            </a>
-          )}
           {appels > 0 && (
             <a class="cellule tuile" href="/actualites/opportunites">
               <span class="nombre">{appels}</span>
@@ -200,7 +192,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             </a>
           )}
         </div>
-        {tachesOuvertes === null && aExaminer + enSalle + aClasser + codes.length + appels === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+        {tachesOuvertes === null && aExaminer + codes.length + appels === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
 
       {quetes.length > 0 && (
@@ -239,7 +231,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           )}
           <a class="cellule tuile" href="/membre?onglet=compte"><strong>Mon adhésion</strong><span class="doux">Vos badges, vos accès{codes.length > 0 || sieges.length > 0 ? ", vos sièges" : ""}.</span></a>
           {coordination && (
-            <a class="cellule tuile" href="/membre/coordination"><strong>Coordination</strong><span class="doux">Salle d'attente, revue, quêtes, brouillons, Pilotes.</span></a>
+            <a class="cellule tuile passage-coordination" href="/membre/coordination"><strong>Espace coordination →</strong><span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}Messages, salle d'attente, revue, quêtes, brouillons, identités, Pilote 3/3.</span></a>
           )}
         </div>
       </section>
@@ -295,8 +287,6 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <div class="rangee">
         <a class="bouton creux" href="/membre/taches">Mes tâches</a>
         {aExaminer > 0 && <a class="bouton creux" href="/membre/revue">File de revue ({aExaminer})</a>}
-        {enSalle > 0 && <a class="bouton" href="/membre/quetes/salle-attente">Missions à valider ({enSalle})</a>}
-        {aClasser > 0 && <a class="bouton creux" href="/membre/quetes/liaison">Quêtes ChangeTheGame à classer ({aClasser})</a>}
         <a class="bouton" href="/membre/projets?proposer=1#proposer">Proposer un projet</a>
         <a class="bouton creux" href="/membre/projets">Filtres et liste</a>
       </div>
