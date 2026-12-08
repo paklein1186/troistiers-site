@@ -1,14 +1,16 @@
 ---
-// Activation d'une quête ChangeTheGame (décisions de PA du 8/12, soir) : création réelle réservée à la coordination.
+// Activation d'une quête ChangeTheGame (décisions de PA du 8/12) : par la coordination, ou par le ou la référent·e du
+// projet une fois le cadre publié (option B) ; la coordination est alors prévenue et garde un veto (suspendre, archiver).
 // « Pont intermédiaire » : tout ce que le projet sait, pré-rempli et relu avant de créer la quête dans la guilde, au nom
 // de la personne. Après création, la base ne garde que l'identifiant de la quête ; les besoins choisis sont versés une
 // fois dans la quête (ils y vivent ensuite) et les parties prenantes choisies y sont inscrites (prévenues avant).
 // Ce que CTG ne reçoit pas encore à la création (territoires, lieux, organisations, contrat) est donné à recopier.
 import Base from "../../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../../lib/acteur";
-import { activationQuete, adresseQueteCtg, baseConfiguree, CATEGORIES_BESOIN, enregistrerActivationQuete, TYPES_PROJET, type ActivationQuete } from "../../../../lib/base";
-import { activationOuverte, cleVisibilite, creerQueteActivation, ErreurPublication, inscrirePersonnes, verserBesoins, visibiliteDeCle,
-  visibilitesPermises, type FaceActivation } from "../../../../lib/publication-ctg";
+import { activationQuete, adresseQueteCtg, baseConfiguree, CATEGORIES_BESOIN, coordinationAPrevenir, enregistrerActivationQuete, TYPES_PROJET, vetoQuete, type ActivationQuete } from "../../../../lib/base";
+import { activationOuverte, cleVisibilite, creerQueteActivation, ErreurPublication, inscrirePersonnes, prevenirCoordination, reprendreQueteActivee,
+  retirerQueteActivee, verserBesoins, visibiliteDeCle, visibilitesPermises, type FaceActivation } from "../../../../lib/publication-ctg";
+import { origineSite } from "../../../../lib/rejoindre";
 import { cadreEnTexte } from "../../../../lib/cadre";
 import { jetonsValides } from "../../../../lib/ctg";
 import { lireJetons } from "../../../../lib/jetons";
@@ -38,14 +40,34 @@ let a: ActivationQuete | null = null;
 let message = "";
 let bilan: string[] = [];
 const charger = () => activationQuete(acteur, id);
+const FAITS: Record<string, string> = { suspendre: "Quête suspendue : elle est redevenue un brouillon privé sur ChangeTheGame.",
+  reprendre: "Quête remise en ligne.", archiver: "Quête archivée : retirée de ChangeTheGame." };
+const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""] ?? "";
+const VETO: Record<string, string> = { suspendue: "suspendue", archivee: "archivée" };
 
 if (Astro.request.method === "POST") {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const f = await Astro.request.formData();
+  const veto = String(f.get("veto") ?? "");
   try {
     a = await charger();
     if (!a) throw new ErreurPublication(404, "projet introuvable");
+    if (veto === "suspendre" || veto === "reprendre" || veto === "archiver") {
+      // Veto de la coordination : d'abord ChangeTheGame, puis la base (qui vérifie aussi le droit).
+      if (a.par !== "coordination") throw new ErreurPublication(403, "Réservé à la coordination.");
+      if (!a.quete || !a.active_le) throw new ErreurPublication(409, "Ce projet n'a pas de quête activée depuis le site.");
+      if (veto === "reprendre") {
+        if (a.veto !== "suspendue") throw new ErreurPublication(409, "La quête n'est pas suspendue.");
+        if (!a.face.titre || !a.face.lien_retour) throw new ErreurPublication(422, "Titre ou adresse de la fiche manquant.");
+        await reprendreQueteActivee(id, a.quete, { titre: a.face.titre, resume: a.face.resume ?? a.cadre?.intention ?? "",
+          nature: (a.face.nature ?? "PROJECT") as FaceActivation["nature"], statut: "OPEN", etiquettes: a.face.etiquettes, lien_retour: a.face.lien_retour }, a.visibilite);
+      } else if (a.veto !== "archivee") {
+        if (a.veto !== "suspendue") await retirerQueteActivee(id, a.quete);
+      }
+      await vetoQuete(acteur, id, veto, String(f.get("motif") ?? "").slice(0, 500) || null);
+      return Astro.redirect(`${ici}?fait=${veto}`, 303);
+    }
     if (a.quete) throw new ErreurPublication(409, "Ce projet a déjà une quête.");
     if (a.manques.length) throw new ErreurPublication(422, `Pas encore prêt : ${a.manques.join(" ; ")}.`);
     const jetons = await jetonsValides(lireJetons(Astro.cookies));
@@ -60,7 +82,7 @@ if (Astro.request.method === "POST") {
       titre, resume: String(f.get("resume") ?? "").trim().slice(0, 3000), nature: nature as FaceActivation["nature"], statut: "OPEN",
       etiquettes: String(f.get("etiquettes") ?? "").split(",").map((e) => e.trim()).filter(Boolean).slice(0, 20), lien_retour: a.face.lien_retour,
     };
-    const { quete } = await creerQueteActivation(jetons.acces, id, face, vis, a.classe);
+    const { quete } = await creerQueteActivation(jetons.acces, id, face, vis, a.classe, fetch, a.par === "referent");
     const besoins = a.besoins.filter((b) => f.getAll("besoin").includes(b.id));
     const personnes = a.personnes.filter((p) => f.getAll("personne").includes(p.id));
     // La quête existe : on l'enregistre tout de suite, puis besoins et personnes (une erreur n'annule pas la quête).
@@ -81,6 +103,13 @@ if (Astro.request.method === "POST") {
       }
     } catch (e) { console.error("Activation, personnes :", e); bilan.push("Les parties prenantes n'ont pas pu être inscrites : ajoutez-les sur la quête."); }
     await enregistrerActivationQuete(acteur, id, quete, versesIds, inscrits);
+    if (a.par === "referent") {
+      // La coordination est prévenue (notification ChangeTheGame) : elle garde un veto.
+      try {
+        await prevenirCoordination(await coordinationAPrevenir(), quete, titre, acteur, `${origineSite(Astro.url)}${ici}`);
+        bilan.push("La coordination a été prévenue.");
+      } catch (e) { console.error("Activation, coordination :", e); bilan.push("La coordination n'a pas pu être prévenue : dites-le lui."); }
+    }
     a = await charger();
   } catch (e) {
     message = e instanceof ErreurPublication
@@ -106,14 +135,32 @@ const territoires = (a?.reperes?.territoires ?? []).filter((t) => t.nom);
   <section class="hero">
     <h1>Activer la quête</h1>
     <p class="lead">Créer la quête de ce projet dans la guilde Trois-Tiers sur ChangeTheGame. Tout est pré-rempli d'après le projet :
-      relisez, corrigez, puis créez. Réservé à la coordination.</p>
+      relisez, corrigez, puis créez. Ouvert au ou à la référent·e du projet (une fois le cadre publié) et à la coordination,
+      qui est prévenue et peut suspendre ou archiver la quête.</p>
   </section>
   {message && <p class="avertissement" role="alert">{message}</p>}
+  {fait && <p class="pastille" role="status">{fait}</p>}
 
   {a && a.quete ? (
     <section class="panneau bloc">
       <h2>Quête créée</h2>
       <p>Le projet est relié à sa quête{lienQuete && <> : <a href={lienQuete} rel="noopener">ouvrir sur ChangeTheGame</a></>}.</p>
+      {a.active_le && <p class="doux">Activée le {new Date(a.active_le).toLocaleDateString("fr-BE")}{a.active_par ? ` par ${a.active_par}` : ""}{a.active_comme === "referent" ? " (référent·e)" : a.active_comme === "coordination" ? " (coordination)" : ""}.</p>}
+      {a.veto && <p class="avertissement">Quête {VETO[a.veto]} par la coordination{a.veto_par ? ` (${a.veto_par})` : ""}{a.veto_le ? `, le ${new Date(a.veto_le).toLocaleDateString("fr-BE")}` : ""}{a.veto_motif ? ` : « ${a.veto_motif} »` : ""}. Plus aucun geste ne part du site vers la quête.</p>}
+      {a.par === "coordination" && a.active_le && a.veto !== "archivee" && (
+        <form method="post" class="formulaire veto">
+          <h3>Veto de la coordination</h3>
+          <input name="motif" maxlength="500" placeholder="Motif (visible du référent·e)" aria-label="Motif" />
+          <div class="rangee">
+            {a.veto === "suspendue"
+              ? <button type="submit" name="veto" value="reprendre" class="bouton creux">Reprendre (remettre en ligne)</button>
+              : <button type="submit" name="veto" value="suspendre" class="bouton creux">Suspendre</button>}
+            <button type="submit" name="veto" value="archiver" class="bouton creux">Archiver</button>
+          </div>
+          <p class="doux">Suspendre : la quête redevient un brouillon privé sur ChangeTheGame, réversible. Archiver : retirée pour de bon.
+            Reprendre réapplique le titre, le résumé et la visibilité du projet.</p>
+        </form>
+      )}
       {bilan.length > 0 && <ul>{bilan.map((b) => <li>{b}</li>)}</ul>}
       <p>À compléter sur la quête, à la main pour l'instant :</p>
       <ul>

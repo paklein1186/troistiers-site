@@ -600,6 +600,13 @@ quête » : poster une mise à jour ou un besoin (`geste_quete` vérifie les dro
 lien vers la quête (pas d'API chez CTG). Rappels : le lundi après 9 h (Bruxelles), `rappels_a_valider()` → action `notify` de
 `guild-quest-sync` (changethegame#98 ; une notification par personne et par semaine, clé `a-valider:<semaine>:<profil>`) ;
 il faut `CTG_SITE_SYNC_KEY` et `SITE_URL`. Migration `20261210120000_gestes_quete.sql`, tests `supabase/tests/gestes_quete.sql`.
+**Activation par le référent (décision de PA du 8/12 : option B ; branche `quetes/activation-referent`)** : remplace « activation
+réelle réservée à la coordination ». Le ou la référent·e du projet ouvre aussi `/membre/projets/<id>/activer` (mêmes conditions :
+projet qualifié, cadre publié, visibilité jamais plus ouverte que le gradient) ; le site atteste `"referent": true` à
+`guild-quest-sync` `create` (changethegame#96) ; la coordination est prévenue par notification CTG et garde un **veto** sur le même
+écran : suspendre (`withdraw`, brouillon privé, réversible), reprendre (`update` avec la face du projet), archiver (définitif) ;
+pendant un veto, plus aucun geste vers la quête. `qui_active_quete`, `chantiers.active_comme`, `quete_veto*`, `veto_quete`,
+`quetes_activees`, `coordination_a_prevenir`. Migration `20261210130000_activation_referent.sql`, tests `supabase/tests/activation_referent.sql`.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,

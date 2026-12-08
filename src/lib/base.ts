@@ -167,7 +167,7 @@ export class ErreurBase extends Error {
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
 const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
-  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "reperes_projet", "activation_quete", "evolutions_projet", "mes_evolutions_a_valider", "nb_evolutions_a_valider", "evolutions_a_valider", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
+  "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "reperes_projet", "activation_quete", "evolutions_projet", "mes_evolutions_a_valider", "nb_evolutions_a_valider", "evolutions_a_valider", "quetes_activees", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
 const estDelai = (e: unknown) => (e as { name?: string })?.name === "TimeoutError" || (e as { name?: string })?.name === "AbortError";
@@ -820,6 +820,9 @@ export type NiveauQuete = "lead" | "equipe" | "contributeur" | "suivi";
 export interface ActivationQuete {
   projet: string; titre_projet: string; chantier: string | null; type: TypeChantier | null; statut: string | null;
   quete: string | null; active_le: string | null; manques: string[];
+  /** Qui ouvre l'écran : la coordination, ou le ou la référent·e du projet (option B du 8/12). */
+  par: "coordination" | "referent"; active_par: string | null; active_comme: "coordination" | "referent" | null;
+  veto: "suspendue" | "archivee" | null; veto_le: string | null; veto_motif: string | null; veto_par: string | null;
   referent: { id: string; nom: string | null } | null; referent_vacant: boolean;
   face: { titre: string | null; resume: string | null; resume_valide: boolean; nature: string | null; statut: string; etiquettes: string[]; lien_retour: string | null };
   visibilite: VisibiliteActivation; sensibilite: string; classe: string | null;
@@ -834,6 +837,13 @@ export const activationQuete = (acteur: string, projet: string) =>
   rpc<ActivationQuete | null>("activation_quete", { p_projet: projet, p_acteur: acteur });
 export const enregistrerActivationQuete = (acteur: string, projet: string, quete: string, besoins: string[], personnes: string[]) =>
   rpc<string>("enregistrer_activation_quete", { p_projet: projet, p_quete: quete, p_besoins: besoins, p_personnes: personnes, p_acteur: acteur });
+/** Veto de la coordination sur une quête activée (option B du 8/12) ; enregistré après l'appel à ChangeTheGame. */
+export const vetoQuete = (acteur: string, projet: string, decision: "suspendre" | "reprendre" | "archiver", motif: string | null) =>
+  rpc<{ quete: string; projet: string }>("veto_quete", { p_projet: projet, p_decision: decision, p_motif: motif, p_acteur: acteur });
+export interface QueteActivee { projet: string; titre: string; quete: string; active_le: string; active_comme: "coordination" | "referent" | null;
+  active_par: string | null; veto: "suspendue" | "archivee" | null; veto_le: string | null }
+export const quetesActivees = (acteur: string) => rpc<QueteActivee[]>("quetes_activees", { p_acteur: acteur });
+export const coordinationAPrevenir = () => rpc<string[]>("coordination_a_prevenir", {});
 /** File « À valider » (8/12, 1B / 2A / 3A) : nouveautés du Pilote sur un projet, validées par le référent ou la coordination. */
 export type TypeEvolution = "synthese" | "besoin" | "personne" | "entite" | "tache";
 export interface Evolution {

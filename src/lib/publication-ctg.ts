@@ -361,14 +361,16 @@ export const visibilitesPermises = (max: VisibiliteQuete) =>
 
 /** Crée la quête dans la guilde (ou renvoie celle déjà reliée au projet : jamais de doublon). */
 export async function creerQueteActivation(jeton: string, projet: string, face: FaceActivation, visibilite: VisibiliteQuete,
-  classe: string | null, fx: typeof fetch = fetch): Promise<{ quete: string; creee: boolean }> {
+  classe: string | null, fx: typeof fetch = fetch, referent = false): Promise<{ quete: string; creee: boolean }> {
   if (!activationOuverte()) throw new ErreurPublication(503, "La création de quêtes n'est pas encore ouverte sur ce site (clé du site absente).");
   // Une quête réservée (membres ou équipe) n'est créée que si la base de CTG la protège vraiment.
   if (visibilite.mode !== "public" && !(await protectionCtg(fx))) {
     throw new ErreurPublication(422, "ChangeTheGame ne protège pas encore les quêtes réservées : rien n'a été créé.", "visibility_not_enforced");
   }
   const r = await appeler({ action: "create", projet_id: projet, face: { ...face, audience: visibilite.mode === "public" ? "public" : "guilde" },
-    visibilite, ...(classe ? { classe } : {}) }, jeton, fx);
+    visibilite, ...(classe ? { classe } : {}),
+    // Option B du 8/12 : le site atteste que la personne est référent·e du projet (vérifié par la base avant l'appel).
+    ...(referent ? { referent: true } : {}) }, jeton, fx);
   return { quete: r.quest_id!, creee: r.created !== false };
 }
 
@@ -500,4 +502,33 @@ export function demarrerRappelsAValider() {
   };
   setTimeout(tour, 60_000).unref?.();
   setInterval(tour, 60 * 60_000).unref?.();
+}
+
+/*
+ * Veto de la coordination (option B du 8/12) : suspendre = la quête redevient un brouillon privé sur ChangeTheGame
+ * (réversible) ; archiver = retirée pour de bon (même geste, sans reprise) ; reprendre = remise en ligne avec sa
+ * face et sa visibilité (titre et résumé du projet réappliqués).
+ */
+export async function retirerQueteActivee(projet: string, quete: string, fx: typeof fetch = fetch) {
+  if (!activationOuverte()) throw new ErreurPublication(503, "La clé du site n'est pas posée : rien n'a été changé sur ChangeTheGame.");
+  await appeler({ action: "withdraw", projet_id: projet, quest_id: quete }, undefined, fx);
+}
+export async function reprendreQueteActivee(projet: string, quete: string, face: FaceActivation, visibilite: VisibiliteQuete, fx: typeof fetch = fetch) {
+  if (!activationOuverte()) throw new ErreurPublication(503, "La clé du site n'est pas posée : rien n'a été changé sur ChangeTheGame.");
+  if (visibilite.mode !== "public" && !(await protectionCtg(fx))) {
+    throw new ErreurPublication(422, "ChangeTheGame ne protège pas encore les quêtes réservées : la quête reste suspendue.", "visibility_not_enforced");
+  }
+  await appeler({ action: "update", projet_id: projet, quest_id: quete, validee: true,
+    face: { ...face, audience: visibilite.mode === "public" ? "public" : "guilde" }, visibilite }, undefined, fx);
+}
+
+/** Prévient la coordination qu'un·e référent·e a activé une quête (une notification par personne et par quête). */
+export async function prevenirCoordination(coordination: string[], quete: string, titre: string, referent: string, lienFiche: string, fx: typeof fetch = fetch) {
+  const dest = coordination.filter((c) => c !== referent);
+  if (!dest.length || !activationOuverte()) return 0;
+  const r = await appeler({ action: "notify", notifications: dest.slice(0, 200).map((c) => ({
+    profil_id: c, titre: `Quête activée : ${titre}`.slice(0, 140),
+    texte: "Le ou la référent·e a créé la quête de ce projet sur ChangeTheGame. Vous pouvez la suspendre ou l'archiver depuis l'écran d'activation du site.",
+    lien: lienFiche, cle: `quete-activee:${quete}:${c}` })) }, undefined, fx);
+  return ((r as { notifications?: { etat: string }[] }).notifications ?? []).filter((n) => n.etat === "envoyee").length;
 }
