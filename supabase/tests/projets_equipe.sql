@@ -114,3 +114,26 @@ SELECT public.regler_adhesion_chantier(:c2, 'ferme', :ref);
 SELECT pg_temp.ok('fermé : plus de demande possible',
   pg_temp.essai(format('SELECT public.rejoindre_chantier(%L, 3, true, %L, %L)', (SELECT v FROM n WHERE k = 'c2'), 'Je veux aider', :coord)), 'refusé');
 RESET ROLE;
+-- Type de groupe → visibilité ; demandes dans l'espace coordination.
+SET ROLE service_role;
+SELECT public.publier_cadre(:c2, 'Relier les maisons de repos.', '{"type_groupe": "transparent"}', '[]', :ref);
+SELECT pg_temp.ok('transparent : fiche transparente, chantier public',
+  (SELECT sensibilite FROM public.projets WHERE id = :p2) || ',' || (SELECT niveau_affichage FROM public.chantiers WHERE id = :c2), 'transparent,public');
+SELECT public.publier_cadre(:c2, 'Relier les maisons de repos.', '{"type_groupe": "ferme"}', '[]', :ref);
+SELECT pg_temp.ok('fermé : fiche sensible, chantier parties prenantes',
+  (SELECT sensibilite FROM public.projets WHERE id = :p2) || ',' || (SELECT niveau_affichage FROM public.chantiers WHERE id = :c2), 'sensible,parties_prenantes');
+SELECT public.regler_adhesion_chantier(:c2, 'sous_validation', :ref);
+SELECT public.publier_cadre(:c2, 'Relier les maisons de repos.', '{"type_groupe": "semi_transparent"}', '[]', :ref);
+SELECT public.designer_equipe_projet(:p2, :adh, NULL, :ref);
+SELECT public.rejoindre_chantier(:c2, (SELECT max(version) FROM public.chantier_cadres WHERE chantier_id = :c2), true, 'Je reviens.', :adh);
+SELECT pg_temp.ok('coordination : la demande et son projet', public.nb_demandes_rejoindre(:coord)::text || ','
+  || (SELECT (d ->> 'projet') = (SELECT v FROM n WHERE k = 'p2') FROM jsonb_array_elements(public.tableau_rejoindre(:coord) -> 'demandes') d WHERE d ->> 'nom' = 'Adhérente')::text, '1,true');
+SELECT pg_temp.ok('référente : pas le compteur de la coordination', pg_temp.essai(format('SELECT public.nb_demandes_rejoindre(%L)::text', :ref)), 'refusé');
+RESET ROLE;
+SET ROLE service_role;
+SELECT pg_temp.ok('accueil de la référente : la demande sur son projet', (SELECT string_agg(d ->> 'nom', ',') FROM jsonb_array_elements(public.mes_demandes_a_traiter(:ref)) d), 'Adhérente');
+SELECT pg_temp.ok('les autres : rien', jsonb_array_length(public.mes_demandes_a_traiter(:adh))::text, '0');
+SELECT public.designer_equipe_projet(:p2, NULL, 'vacant', :coord);
+SELECT pg_temp.ok('vue coordination : projet sans référent repéré',
+  (SELECT x ->> 'sans_referent' FROM jsonb_array_elements(public.projets_membre(:coord, true)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p2')), 'true');
+RESET ROLE;

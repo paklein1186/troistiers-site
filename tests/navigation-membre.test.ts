@@ -68,7 +68,7 @@ describe("espace coordination", () => {
     expect(sectionActive(s, "/membre/coordination/messages", null)).toBe("messages");
     expect(sectionActive(s, "/membre/coordination/identites", null)).toBe("identites");
     expect(sectionActive(s, "/membre/coordination/champs", null)).toBe("champs");
-    expect(s.map((x) => x.id)).toEqual(["membre", "tableau", "messages", "champs", "revue", "brouillons", "identites"]);
+    expect(s.map((x) => x.id)).toEqual(["membre", "tableau", "messages", "champs", "revue", "brouillons", "demandes", "identites"]);
     expect(s.every((x) => !x.aide)).toBe(true);
   });
   it("pose un nombre par file", () => {

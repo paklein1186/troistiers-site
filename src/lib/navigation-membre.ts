@@ -84,6 +84,7 @@ export function sectionsCoordination(): SectionMembre[] {
     s("champs", "/membre/coordination/champs", "Salle d'attente", "champs", ""),
     s("revue", "/membre/revue", "Revue", "projets", ""),
     s("brouillons", "/membre/projets/brouillons", "Vitrine à valider", "projets", ""),
+    s("demandes", "/membre/coordination/demandes", "Demandes pour rejoindre", "projets", ""),
     s("identites", "/membre/coordination/identites", "Identités", "pont", ""),
   ];
 }

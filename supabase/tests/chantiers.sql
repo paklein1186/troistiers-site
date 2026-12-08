@@ -148,9 +148,9 @@ SELECT pg_temp.ok('tagline dans la liste des membres', pg_temp.en('authenticated
 SELECT pg_temp.ok('la personne modifie sa tagline', pg_temp.en('authenticated', :adh, format(
   'SELECT public.modifier_intention(%L, ''Ciney et Rochefort.'')::text', current_setting('t.sdc'))), '∅');
 SELECT pg_temp.en('authenticated', :ref, format('SELECT public.publier_cadre(%L, ''Outiller les communes, version 2.'', ''{"attentes": "deux réunions"}'')::text', current_setting('t.sdc')));
-SELECT pg_temp.ok('nouveau cadre : membres à relancer au tableau', pg_temp.en('authenticated', :coord,
+SELECT pg_temp.ok('nouveau cadre : membres à relancer au tableau (sans la référente)', pg_temp.en('authenticated', :coord,
   'SELECT string_agg(x->>''nom'' || '':'' || COALESCE(x->>''version_acceptee'', ''-''), '','' ORDER BY x->>''nom'') FROM jsonb_array_elements(public.tableau_rejoindre()->''cadre_non_accepte'') x'),
-  'Adhérent:1,Partie prenante:-,Référente:-');
+  'Adhérent:1,Partie prenante:-');
 SELECT pg_temp.ok('accepter une ancienne version : refusé', pg_temp.en('authenticated', :adh, format('SELECT public.accepter_cadre(%L, 1)::text', current_setting('t.sdc'))), 'refusé');
 SELECT pg_temp.en('authenticated', :adh, format('SELECT public.accepter_cadre(%L, 2)::text', current_setting('t.sdc')));
 SELECT pg_temp.ok('version 2 acceptée', (SELECT cadre_version::text FROM chantier_membres WHERE chantier_id = current_setting('t.sdc')::uuid AND personne_id = :adh), '2');

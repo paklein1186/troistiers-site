@@ -1,0 +1,91 @@
+---
+import Base from "../../../layouts/Base.astro";
+import { acteurConnecte, messageBase } from "../../../lib/acteur";
+import { baseConfiguree, deciderDemande, tableauRejoindre, type TableauRejoindre } from "../../../lib/base";
+import { oublierCompteurs } from "../../../lib/compteurs-coordination";
+
+// Demandes pour rejoindre (note complémentaire au pont, 8/12) : les personnes qui ont validé le cadre d'un projet et
+// demandé à en faire partie, sur tous les projets « sous validation ». Le référent les traite sur la fiche de son projet ;
+// la coordination les voit toutes ici, avec les parties prenantes qui n'ont pas encore accepté la dernière version du cadre.
+const u = Astro.locals.utilisateur;
+const ici = "/membre/coordination/demandes";
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+if (!baseConfiguree()) return Astro.redirect("/membre");
+const acteur = await acteurConnecte(Astro.cookies);
+if (!acteur) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+
+let message = "";
+if (Astro.request.method === "POST") {
+  const origine = Astro.request.headers.get("origin");
+  if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
+  const f = await Astro.request.formData();
+  const action = String(f.get("action") ?? "");
+  try {
+    await deciderDemande(acteur, String(f.get("demande") ?? ""), action === "accepter");
+    oublierCompteurs();
+    return Astro.redirect(`${ici}?fait=${action === "accepter" ? "accepte" : "refuse"}`, 303);
+  } catch (e) {
+    console.error("Demandes pour rejoindre :", e);
+    message = messageBase(e);
+  }
+}
+let t: TableauRejoindre | null = null;
+try {
+  t = await tableauRejoindre(acteur);
+} catch (e) {
+  message ||= (e as { code?: string })?.code === "42501" ? "Cette page est réservée à la coordination." : messageBase(e, "La liste n'a pas pu être chargée.");
+}
+const fait = Astro.url.searchParams.get("fait");
+const fiche = (projet: string | null) => (projet ? `/membre/projets/${encodeURIComponent(projet)}#cadre` : null);
+const date = (d: string) => new Date(d).toLocaleDateString("fr-BE");
+---
+<Base titre="Demandes pour rejoindre">
+  <section class="hero">
+    <h1>Demandes pour rejoindre</h1>
+    <p class="lead">Les personnes qui ont lu le cadre d'un projet, accepté ses modalités et formulé leur intention. Le ou la référent·e les traite sur la fiche du projet ; vous les voyez toutes ici.</p>
+  </section>
+  {fait && <p class="pastille" role="status">{fait === "accepte" ? "Demande acceptée : la personne est partie prenante du projet." : "Demande refusée."}</p>}
+  {message && <p class="avertissement" role="alert">{message}</p>}
+  {t && (
+    <>
+      <section class="panneau bloc">
+        <h2>En attente · {t.demandes.length}</h2>
+        {t.demandes.length === 0 ? <p class="doux">Aucune demande en attente.</p> : (
+          <ul class="liste">
+            {t.demandes.map((d) => (
+              <li>
+                <div>
+                  <b>{d.nom ?? "(sans nom)"}</b> <span class="doux">· {fiche(d.projet) ? <a href={fiche(d.projet)!}>{d.titre}</a> : d.titre} · {date(d.le)}</span>
+                  <p class="intention">« {d.intention} »</p>
+                </div>
+                <form method="post" class="actions">
+                  <input type="hidden" name="demande" value={d.id} />
+                  <button type="submit" name="action" value="accepter">Accepter</button>
+                  <button type="submit" name="action" value="refuser" class="bouton creux">Refuser</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section class="panneau bloc">
+        <h2>Cadre pas encore accepté · {t.cadre_non_accepte.length}</h2>
+        <p class="doux">Parties prenantes qui n'ont pas accepté la dernière version du cadre de leur projet. Elles le voient en lecture seule en attendant ; le ou la référent·e peut leur rendre l'édition.</p>
+        {t.cadre_non_accepte.length > 0 && (
+          <ul class="liste">
+            {t.cadre_non_accepte.map((r) => (
+              <li><div><b>{r.nom ?? "(sans nom)"}</b> <span class="doux">· {fiche(r.projet) ? <a href={fiche(r.projet)!}>{r.titre}</a> : r.titre} · version {r.version_acceptee ?? "–"} acceptée, version {r.version_actuelle} en cours{r.droit === "lecture" ? " · lecture seule" : ""}</span></div></li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )}
+</Base>
+
+<style>
+  .liste { list-style: none; margin: 0; padding: 0; }
+  .liste li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding-block: 10px; border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
+  .intention { margin: 4px 0 0; font-style: italic; color: var(--doux); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>
