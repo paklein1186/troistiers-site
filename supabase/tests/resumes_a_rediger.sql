@@ -55,3 +55,43 @@ SELECT pg_temp.ok('la traduction ne relit pas un jet déjà en français',
   pg_temp.anon(current_setting('t.cle'), 'SELECT count(*)::text FROM jsonb_array_elements(public.brouillons_a_traduire()) x WHERE x ->> ''titre'' IN (''Vide'', ''Sans enjeux'')'), '0');
 SELECT pg_temp.ok('journal : rédaction notée',
   (SELECT count(*)::text FROM journal WHERE action = 'resume_redige_auto'), '2');
+
+-- « Demander une proposition » (9/12) : rangée à part, jamais dans les champs en place, réservée à la diffusion.
+SET ROLE service_role;
+SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c1', 'coord@ex.org', 'Coordination', 'equipe', NULL) IS NOT NULL;
+SELECT public.synchroniser_personne('00000000-0000-0000-0000-0000000000c2', 'adh@ex.org', 'Adhérente', 'adherent', NULL) IS NOT NULL;
+RESET ROLE;
+CREATE FUNCTION pg_temp.essai(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE r text;
+BEGIN
+  EXECUTE p_sql INTO r; RETURN COALESCE(r, '∅');
+EXCEPTION WHEN insufficient_privilege OR check_violation THEN RETURN 'refusé';
+END $$;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO PUBLIC;
+SET ROLE service_role;
+SELECT pg_temp.ok('un·e adhérent·e ne peut pas demander',
+  pg_temp.essai('SELECT public.demander_proposition(''88888888-0000-0000-0000-000000000002'', NULL, ''00000000-0000-0000-0000-0000000000c2'')::text'), 'refusé');
+SELECT pg_temp.ok('l''adhérent·e ne lit pas la proposition',
+  pg_temp.essai('SELECT public.proposition_projet(''88888888-0000-0000-0000-000000000002'', ''00000000-0000-0000-0000-0000000000c2'')::text'), '∅');
+SELECT pg_temp.ok('la coordination demande (projet complet et validé)',
+  pg_temp.essai('SELECT public.demander_proposition(''88888888-0000-0000-0000-000000000002'', ''  Plus court.  '', ''00000000-0000-0000-0000-0000000000c1'')::text'), '');
+SELECT pg_temp.ok('demande en attente',
+  (SELECT (x ->> 'en_attente') || '|' || (x ->> 'consigne') FROM public.proposition_projet('88888888-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000c1') x), 'true|Plus court.');
+RESET ROLE;
+SELECT pg_temp.ok('la tâche voit la demande, avec consigne et textes actuels',
+  pg_temp.anon(current_setting('t.cle'), 'SELECT x ->> ''titre'' || ''|'' || (x ->> ''demande'') || ''|'' || (x ->> ''consigne'') || ''|'' || (x ->> ''resume_actuel'') FROM jsonb_array_elements(public.resumes_a_rediger()) x'),
+  'Complet|true|Plus court.|Déjà là.');
+SELECT pg_temp.ok('proposition rangée à part',
+  pg_temp.anon(current_setting('t.cle'), 'SELECT public.rediger_resume(''88888888-0000-0000-0000-000000000002'', ''Nouveau résumé.'', ''Nouveaux enjeux.'')'), 'propose');
+SELECT pg_temp.ok('texte validé intact, proposition à côté',
+  (SELECT resume_public || '|' || resume_valide || '|' || enjeux || '|' || resume_propose || '|' || enjeux_propose FROM projets WHERE id = '88888888-0000-0000-0000-000000000002'),
+  'Déjà là.|true|Enjeux.|Nouveau résumé.|Nouveaux enjeux.');
+SELECT pg_temp.ok('demande traitée : plus rien à rédiger',
+  pg_temp.anon(current_setting('t.cle'), 'SELECT jsonb_array_length(public.resumes_a_rediger())::text'), '0');
+SET ROLE service_role;
+SELECT pg_temp.ok('plus en attente',
+  (SELECT x ->> 'en_attente' FROM public.proposition_projet('88888888-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000c1') x), 'false');
+SELECT public.ecarter_proposition('88888888-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000c1');
+SELECT pg_temp.ok('proposition écartée',
+  (SELECT COALESCE(x ->> 'resume', '∅') FROM public.proposition_projet('88888888-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000000c1') x), '∅');
+RESET ROLE;
