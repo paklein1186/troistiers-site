@@ -370,10 +370,10 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         {p.phrase && <p>{p.phrase}</p>}
         {p.resume && (p.niveau < 4 || p.resume_valide) && <p>{p.resume}</p>}
         {p.enjeux && (p.niveau < 4 || p.enjeux_valide) && <p class="enjeux"><strong>Enjeux.</strong> {p.enjeux}</p>}
-        {p.lead && profilCtg(p.lead.id, chargerContenu().liens.changethegame_guilde) && <p class="doux">Pilotage : <a href={profilCtg(p.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener">{p.lead.nom ?? "profil"} sur ChangeTheGame</a></p>}
+        {p.lead && profilCtg(p.lead.id, chargerContenu().liens.changethegame_guilde) && <p class="doux">Pilotage : <a href={profilCtg(p.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>}
         {(p.personnes ?? []).length > 0 && (
           <p class="doux">Personnes impliquées : {p.personnes!.map((x, i) => (
-            <>{i > 0 && ", "}{x.id && profilCtg(x.id, chargerContenu().liens.changethegame_guilde) ? <a href={profilCtg(x.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener">{x.nom}</a> : x.nom} <span class="role">({x.role.toLowerCase()})</span></>
+            <>{i > 0 && ", "}{x.id && profilCtg(x.id, chargerContenu().liens.changethegame_guilde) ? <a href={profilCtg(x.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={x.id}>{x.nom}</a> : x.nom} <span class="role">({x.role.toLowerCase()})</span></>
           ))}</p>
         )}
         <p class="doux" style="font-size:.9rem">Vous voyez ce projet au niveau {NIVEAUX[p.niveau] ?? p.niveau}.</p>
@@ -985,7 +985,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
                   )}
                   {(apercu.personnes ?? []).length > 0 && <p class="doux">Personnes impliquées : {apercu.personnes!.map((x) => x.nom).join(", ")}</p>}
                   {apercu.lead && profilCtg(apercu.lead.id, chargerContenu().liens.changethegame_guilde) && (
-                    <p class="doux">Pilotage : <a href={profilCtg(apercu.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener">{apercu.lead.nom ?? "profil"} sur ChangeTheGame</a></p>
+                    <p class="doux">Pilotage : <a href={profilCtg(apercu.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={apercu.lead.id}>{apercu.lead.nom ?? "profil"}</a></p>
                   )}
                   {apercu.elements.length === 0 ? (!apercu.resume && !apercu.enjeux && <p class="doux">Aucun autre contenu à ce niveau.</p>) : (
                     <dl class="elements">{apercu.elements.map((e) => (<><dt>{libellesTypes[e.type] ?? e.type}</dt><dd>{e.texte}</dd></>))}</dl>

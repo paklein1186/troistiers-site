@@ -1,0 +1,102 @@
+---
+// Petite carte d'une personne (9/12) : un clic sur un lien portant data-personne="<id CTG>" ouvre cette fenêtre au lieu
+// d'aller sur ChangeTheGame (sans JavaScript, ou si la carte ne se charge pas, le lien mène au profil comme avant).
+---
+<dialog id="carte-personne" class="carte-personne" aria-labelledby="carte-personne-nom">
+  <button type="button" class="fermer" aria-label="Fermer" data-fermer>×</button>
+  <div class="corps" aria-live="polite"></div>
+</dialog>
+
+<script>
+  const d = document.getElementById("carte-personne") as HTMLDialogElement | null;
+  const corps = d?.querySelector(".corps") as HTMLElement | null;
+  const el = (tag: string, cls?: string, txt?: string | null) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt) e.textContent = txt;
+    return e;
+  };
+  type Carte = { nom: string | null; accroche: string | null; presentation: string | null; photo: string | null; lieu: string | null;
+    profil: string | null; projets: { titre: string; role: string; lien: string }[] };
+  function afficher(c: Carte, nomLien: string) {
+    if (!corps) return;
+    corps.replaceChildren();
+    const tete = el("div", "tete");
+    if (c.photo) {
+      const img = el("img", "photo") as HTMLImageElement;
+      img.src = c.photo; img.alt = ""; img.width = 64; img.height = 64; img.referrerPolicy = "no-referrer";
+      img.onerror = () => img.remove();
+      tete.append(img);
+    } else {
+      const nom = c.nom ?? nomLien;
+      tete.append(el("span", "initiales", nom.split(/\s+/).map((m) => m[0] ?? "").join("").slice(0, 2).toUpperCase()));
+    }
+    const id = el("div");
+    const h = el("h2", undefined, c.nom ?? nomLien); h.id = "carte-personne-nom";
+    id.append(h);
+    if (c.accroche) id.append(el("p", "accroche", c.accroche));
+    if (c.lieu) id.append(el("p", "lieu", c.lieu));
+    tete.append(id);
+    corps.append(tete);
+    if (c.presentation) {
+      const p = el("p", "presentation", c.presentation.length > 600 ? c.presentation.slice(0, 600).trimEnd() + "…" : c.presentation);
+      corps.append(p);
+    }
+    if (c.projets.length) {
+      corps.append(el("h3", undefined, c.projets.length > 1 ? "Ses projets" : "Son projet"));
+      const ul = el("ul", "projets");
+      for (const p of c.projets) {
+        const li = el("li");
+        const a = el("a", undefined, p.titre) as HTMLAnchorElement; a.href = p.lien;
+        li.append(a, el("span", "role", ` · ${p.role}`));
+        ul.append(li);
+      }
+      corps.append(ul);
+    }
+    if (c.profil) {
+      const a = el("a", "bouton creux", "Voir le profil complet sur ChangeTheGame") as HTMLAnchorElement;
+      a.href = c.profil; a.rel = "noopener";
+      const suite = el("p", "suite"); suite.append(a); corps.append(suite);
+    }
+  }
+  document.addEventListener("click", async (ev) => {
+    if (!d || !corps || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const lien = (ev.target as Element | null)?.closest?.("a[data-personne]") as HTMLAnchorElement | null;
+    if (!lien) return;
+    const id = lien.dataset.personne ?? "";
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    ev.preventDefault();
+    corps.replaceChildren(el("p", "doux", "Chargement…"));
+    if (!d.open) d.showModal();
+    try {
+      const r = await fetch(`/api/personne/${id}`, { headers: { accept: "application/json" } });
+      if (!r.ok) throw new Error(String(r.status));
+      afficher(await r.json(), lien.textContent?.replace(/ sur ChangeTheGame$/, "").trim() || "Profil");
+    } catch {
+      d.close();
+      if (lien.href) window.location.href = lien.href;
+    }
+  });
+  d?.addEventListener("click", (ev) => {
+    if (ev.target === d || (ev.target as Element).closest("[data-fermer]")) d.close();
+  });
+</script>
+
+<style>
+  .carte-personne { width: min(92vw, 440px); max-height: 85vh; border: 1px solid var(--trait); border-radius: 14px; padding: 20px;
+    background: var(--surface); color: var(--encre); box-shadow: 0 18px 50px rgb(0 0 0 / .18); }
+  .carte-personne::backdrop { background: rgb(0 0 0 / .35); }
+  .carte-personne .fermer { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 1.5rem; line-height: 1;
+    cursor: pointer; color: var(--doux); padding: 4px 8px; }
+  .carte-personne :global(.tete) { display: flex; gap: 14px; align-items: center; margin-right: 24px; }
+  .carte-personne :global(.photo), .carte-personne :global(.initiales) { width: 64px; height: 64px; border-radius: 50%; flex: none; object-fit: cover; }
+  .carte-personne :global(.initiales) { display: grid; place-items: center; background: var(--terracotta, #c37450); color: #fff; font: 600 1.2rem var(--titre, inherit); }
+  .carte-personne :global(h2) { margin: 0; font-size: 1.2rem; }
+  .carte-personne :global(h3) { margin: 16px 0 6px; font-size: .95rem; }
+  .carte-personne :global(.accroche) { margin: 2px 0 0; color: var(--doux); font-size: .92rem; }
+  .carte-personne :global(.lieu) { margin: 2px 0 0; color: var(--doux); font-size: .85rem; }
+  .carte-personne :global(.presentation) { white-space: pre-line; font-size: .93rem; margin: 14px 0 0; overflow-wrap: anywhere; }
+  .carte-personne :global(.projets) { margin: 0; padding-left: 18px; font-size: .93rem; }
+  .carte-personne :global(.role) { color: var(--doux); font-size: .85rem; }
+  .carte-personne :global(.suite) { margin: 16px 0 0; }
+</style>

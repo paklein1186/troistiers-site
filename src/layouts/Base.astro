@@ -19,6 +19,7 @@ import { chargerCommunaute } from "../lib/config";
 import { baseConfiguree, sujetDuJeton } from "../lib/base";
 import { lienLettre } from "../lib/odoo";
 import { visuelDe } from "../lib/visuels";
+import CartePersonne from "../components/CartePersonne.astro";
 import { chargerContenu, manque } from "../lib/contenu";
 import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 
@@ -391,5 +392,6 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
         document.addEventListener("click", function (e) { marquer(e.target && e.target.closest ? e.target.closest("a[href]") : null); }, true);
       })();
     </script>
+    <CartePersonne />
   </body>
 </html>

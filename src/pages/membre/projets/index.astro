@@ -168,7 +168,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
                 {[p.territoire, p.etape ? libellesEtapes[p.etape] ?? p.etape : null].filter(Boolean).join(" · ") || (p.phrase ?? "")}
               </p>
               {p.resume && <p class="ligne-resume">{p.resume}</p>}
-              {p.lead && profil(p) && <p class="ligne-resume doux">Pilotage : <a href={profil(p)!} rel="noopener">{p.lead.nom ?? "profil"} sur ChangeTheGame</a></p>}
+              {p.lead && profil(p) && <p class="ligne-resume doux">Pilotage : <a href={profil(p)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>}
             </li>
           ))}
         </ul>

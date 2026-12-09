@@ -27,11 +27,11 @@ const filtres = projets;
         <p class="enjeux"><strong>Enjeux</strong> {p.enjeux}{p.niveau >= 4 && !p.enjeux_valide && <span class="brouillon">brouillon</span>}</p>
       )}
       {p.lead && profil(p) && (
-        <p class="lead-contact">Pilotage : <a href={profil(p)!} rel="noopener">{p.lead.nom ?? "profil"} sur ChangeTheGame</a></p>
+        <p class="lead-contact">Pilotage : <a href={profil(p)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>
       )}
       {(p.personnes ?? []).length > 0 && (
         <p class="lead-contact">Avec : {p.personnes!.map((x, i) => (
-          <>{i > 0 && ", "}{x.id && profilCtg(x.id, lienGuilde) ? <a href={profilCtg(x.id, lienGuilde)!} rel="noopener" title={x.role}>{x.nom}</a> : <span title={x.role}>{x.nom}</span>}</>
+          <>{i > 0 && ", "}{x.id && profilCtg(x.id, lienGuilde) ? <a href={profilCtg(x.id, lienGuilde)!} rel="noopener" title={x.role} data-personne={x.id}>{x.nom}</a> : <span title={x.role}>{x.nom}</span>}</>
         ))}</p>
       )}
       {p.niveau < 4 && !["clos", "abandonne", "capitalisation_confirmee"].includes(p.etape ?? "") && (
