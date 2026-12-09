@@ -6,11 +6,8 @@ import { niveauAcces } from "../lib/acces";
 import { chargerContenu } from "../lib/contenu";
 import missions from "../../data/missions.exemple.json";
 import { acteurConnecte } from "../lib/acteur";
-import { baseConfiguree, profilCtg, projetsVisibles, quetesLiees } from "../lib/base";
-import { AVANCEMENTS, ficheDeProjet, ficheDeQuete, filtrer, lireFiltres, type FicheProjet } from "../lib/projets-publics";
-import { quetesPourPersonne, quetesPubliques, sansDoublon } from "../lib/quetes-ctg";
-import { jetonsValides } from "../lib/ctg";
-import { garderJetons, lireJetons } from "../lib/jetons";
+import { adresseQueteCtg, baseConfiguree, profilCtg, projetsVisibles } from "../lib/base";
+import { AVANCEMENTS, ficheDeProjet, filtrer, lireFiltres, type FicheProjet } from "../lib/projets-publics";
 
 const k = chargerContenu();
 const c = chargerCommunaute();
@@ -20,12 +17,12 @@ const voitDetail = niveau === "filtre" || niveau === "complet";
 // Sans base (mode démo) : la liste d'exemple de data/contenu.yaml.
 const NATURES: Record<string, string> = { encours: "Projet en cours", idee: "Idée", realisation: "Réalisation" };
 
-// Une seule liste, homogénéisée par la base Trois-Tiers (src/lib/projets-publics.ts) : projets visibles selon le
-// gradient (le public voit les transparents ; une personne connectée aussi ceux réservés aux membres), plus les quêtes
-// de la guilde pas encore reliées à un projet. Le socle n'est jamais montré.
+// La vitrine (décision de PA du 9/12) : seuls les projets validés par la coordination, selon le gradient (le public voit
+// les transparents ; une personne connectée aussi ceux réservés aux membres), rangés par type. Les quêtes de la guilde
+// non reliées n'y figurent plus : elles attendent dans la salle d'attente. Le socle n'est jamais montré.
 const u = Astro.locals.utilisateur;
 let acteur: string | null = null;
-let fiches: FicheProjet[] = [];
+const fiches: FicheProjet[] = [];
 let projetsLus = false;
 if (baseConfiguree()) {
   try {
@@ -33,26 +30,11 @@ if (baseConfiguree()) {
     const liste = await projetsVisibles(acteur);
     projetsLus = true;
     const profil = (id: string) => profilCtg(id, k.liens.changethegame_guilde);
-    for (const p of liste) { const f = ficheDeProjet(p, { connecte: Boolean(acteur), profil }); if (f) fiches.push(f); }
+    const quete = (id: string) => adresseQueteCtg(id, k.liens.changethegame_guilde);
+    for (const p of liste) { const f = ficheDeProjet(p, { connecte: Boolean(acteur), profil, quete }); if (f) fiches.push(f); }
   } catch (e) {
     console.error("Projets (base) :", e);
   }
-}
-// Quêtes de la guilde qui ne sont pas déjà un projet ci-dessus (étape A5).
-try {
-  const [toutes, liees] = await Promise.all([
-    // Connecté : la liste à son niveau (fiche seule pour les quêtes qu'il ne peut pas encore ouvrir) ; sinon les publiques.
-    (async () => {
-      const jetons = u ? await jetonsValides(lireJetons(Astro.cookies)) : null;
-      if (jetons) garderJetons(Astro.cookies, jetons);
-      return (jetons ? await quetesPourPersonne(jetons.acces) : null) ?? (await quetesPubliques());
-    })(),
-    baseConfiguree() ? quetesLiees().catch((e) => { console.error("Quêtes liées :", e); return null; }) : Promise.resolve([]),
-  ]);
-  // Sans la liste des liens, on ne montre rien plutôt que risquer un doublon.
-  if (liees) fiches.push(...sansDoublon(toutes, new Set(liees.map((l) => l.quete))).map(ficheDeQuete));
-} catch (e) {
-  console.error("Quêtes CTG :", e);
 }
 const filtres = lireFiltres(Astro.url.searchParams);
 const vue = filtrer(fiches, filtres);
@@ -69,7 +51,7 @@ const modeDemo = !baseConfiguree();
   <section class="hero">
     <p class="surtitre">Projets</p>
     <h1>Ce que le réseau fait en ce moment</h1>
-    <p class="lead">Chaque projet est une quête sur ChangeTheGame : on peut la suivre, y contribuer ou en proposer une nouvelle.</p>
+    <p class="lead">Groupes de travail, missions, pistes : les projets que le réseau porte, validés par la coordination. Certains sont devenus des quêtes sur ChangeTheGame, où l'on peut les rejoindre et y contribuer.</p>
   </section>
 
   {modeDemo ? (
@@ -133,10 +115,11 @@ const modeDemo = !baseConfiguree();
               {g.fiches.map((f) => (
                 <li class="fiche">
                   <h3>{f.lien ? <a href={f.lien}>{f.titre}</a> : f.titre}</h3>
-                  {(f.territoire || f.avancement) && (
+                  {(f.territoire || f.avancement || f.quete) && (
                     <p class="puces">
                       {f.territoire && <a class="puce" href={lienAvec("territoire", f.territoire)} title={`Projets : ${f.territoire}`}>{f.territoire}</a>}
                       {f.avancement && <span class="puce etat">{AVANCEMENTS[f.avancement]}</span>}
+                      {f.quete && <a class="puce quete" href={f.quete} rel="noopener" title="Rejoindre ou suivre la quête sur ChangeTheGame">Quête sur ChangeTheGame</a>}
                     </p>
                   )}
                   {f.texte && <p class="texte">{f.texte}</p>}
@@ -152,15 +135,25 @@ const modeDemo = !baseConfiguree();
 
   <section class="bloc">
     <h2>Proposer un projet</h2>
-    <p>Une idée, un besoin, une expédition à monter ? Les membres la déposent comme quête ; les autres passent par l'équipe.</p>
-    <div class="rangee">
-      <a class="bouton" href={k.liens.changethegame_guilde} rel="noopener">Déposer une quête sur ChangeTheGame</a>
-      <a class="bouton creux" href="/contact">Contacter l'équipe</a>
-    </div>
+    {acteur ? (
+      <>
+        <p>Une idée, un besoin, une expédition à monter ? Votre proposition arrive chez la coordination, qui la relit avant d'en faire un projet. Vous en devenez partie prenante.</p>
+        <div class="rangee"><a class="bouton" href="/membre/projets?proposer=1#proposer">Proposer un projet</a></div>
+      </>
+    ) : (
+      <>
+        <p>Une idée, un besoin, une expédition à monter ? Les membres de Trois-Tiers proposent leurs projets depuis leur espace ; sinon, écrivez à l'équipe.</p>
+        <div class="rangee">
+          <a class="bouton" href={`/connexion?suite=${encodeURIComponent("/membre/projets?proposer=1#proposer")}`}>Se connecter pour proposer</a>
+          <a class="bouton creux" href="/contact">Contacter l'équipe</a>
+        </div>
+      </>
+    )}
   </section>
 </Base>
 
 <style>
+  .puce.quete { background: var(--accent, #a95a36); color: #fff; text-decoration: none; }
   .recherche { display: flex; gap: 8px; flex-wrap: wrap; }
   .recherche input { flex: 1 1 240px; min-height: 44px; }
   .rangs-filtres { display: grid; gap: 10px; }

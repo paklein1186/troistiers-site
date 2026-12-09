@@ -1,27 +1,30 @@
 import type { ProjetVu } from "./base";
-import type { QueteCtg } from "./quetes-ctg";
 
 /**
- * Page publique /projets : une seule liste filtrable (demande de PA du 4/12 : « pourquoi toutes ces sections ? qui
- * homogénéise ? »). La base Trois-Tiers homogénéise : chaque projet de la base (missions, projets structurants, groupes
- * de travail, rangés par leur classe de quête de communaute.yaml) et chaque quête publique de la guilde pas encore reliée
- * à un projet deviennent la même fiche, avec les mêmes trois repères : type, avancement, territoire.
- * Le socle (administration, finances) n'est jamais montré.
- *
- * 4/12 (PA) : ordre d'affichage projets structurants, groupes de travail, missions ; rien ne distingue ce qui vient de
- * ChangeTheGame (une quête pas encore reliée est rangée d'après sa nature) ; les territoires sont de petites pastilles.
+ * Page publique /projets, la vitrine (décision de PA du 9/12) : seuls les projets qualifiés par la coordination (qualifié,
+ * en sommeil ou clos), rangés par type du handbook ; un champ encore dans la salle d'attente n'y figure pas, ni les quêtes
+ * de la guilde non reliées (elles attendent dans la salle). Un projet devenu quête porte la pastille « Quête sur
+ * ChangeTheGame ». Le socle (coordination, administration, finances) n'est jamais montré. Mêmes trois repères pour
+ * chaque fiche : type, avancement, territoire.
  */
 /** Types dans l'ordre d'affichage, avec leur intitulé de section. */
 export const TYPES_AFFICHAGE: { code: string; titre: string }[] = [
-  { code: "structurant", titre: "Projets structurants" },
-  { code: "groupe_travail", titre: "Groupes de travail" },
-  { code: "mission", titre: "Missions en cours" },
+  { code: "gt", titre: "Groupes de travail" },
+  { code: "mission_accompagnants", titre: "Missions avec accompagnant·es" },
+  { code: "mission_interne", titre: "Missions internes" },
+  { code: "opportunite", titre: "Opportunités" },
+  { code: "piste", titre: "Pistes" },
   { code: "autre", titre: "Autres projets" },
 ];
 const ORDRE_TYPE = new Map(TYPES_AFFICHAGE.map((t, i) => [t.code, i + 1]));
 const TITRE_TYPE = new Map(TYPES_AFFICHAGE.map((t) => [t.code, t.titre]));
-/** Nature d'une quête de la guilde → type d'affichage (CTG n'a que IDEA, PROJECT, MISSION). */
-const TYPE_DE_NATURE: Record<string, string> = { MISSION: "mission", PROJECT: "structurant", IDEA: "structurant" };
+/** Statuts de chantier qui ont passé la salle d'attente (validés par la coordination). */
+const STATUTS_VITRINE = new Set(["qualifie", "en_sommeil", "clos"]);
+/** Le projet a été validé par la coordination et n'est pas du socle : il peut figurer dans la vitrine. */
+export function enVitrine(p: Pick<ProjetVu, "etat_chantier" | "famille" | "classe">): boolean {
+  if (!p.etat_chantier || !STATUTS_VITRINE.has(p.etat_chantier.statut)) return false;
+  return p.etat_chantier.type !== "socle" && p.famille?.famille !== "socle" && p.classe?.code !== "socle";
+}
 export type Avancement = "idee" | "en_cours" | "realise";
 export const AVANCEMENTS: Record<Avancement, string> = { idee: "En préparation", en_cours: "En cours", realise: "Réalisé" };
 
@@ -31,7 +34,7 @@ export interface FicheProjet {
   id: string;
   titre: string;
   texte: string;
-  /** Code du type : classe de quête de la base, « ctg » (quête pas encore classée), « autre ». */
+  /** Code du type du handbook (gt, mission_interne…), ou « autre ». */
   type: string;
   typeLibelle: string;
   ordreType: number;
@@ -42,6 +45,8 @@ export interface FicheProjet {
   lienPied?: string;
   /** Texte de recherche (minuscules, sans accents). */
   cherche: string;
+  /** Adresse de la quête ChangeTheGame, si le projet en est devenu une. */
+  quete?: string;
 }
 
 const ETAPES_IDEE = new Set(["emergence", "prospection", "negociation"]);
@@ -52,19 +57,12 @@ export function avancementEtape(etape: string | null | undefined): Avancement | 
   if (ETAPES_REALISE.has(etape)) return "realise";
   return "en_cours"; // mise en place, déploiement, fin de chantier, en pause
 }
-export function avancementQuete(statut: string | null | undefined): Avancement | null {
-  if (!statut) return null;
-  if (statut === "IDEA") return "idee";
-  if (statut === "COMPLETED") return "realise";
-  return "en_cours";
-}
 
 export const sansAccents = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const extrait = (t: string | null | undefined, n = 260) => (t && t.length > n ? `${t.slice(0, n - 3).trimEnd()}…` : t ?? "");
 
-export function ficheDeProjet(p: ProjetVu, o: { connecte: boolean; profil?: (id: string) => string | null | undefined }): FicheProjet | null {
-  if (p.famille?.famille === "socle" || p.classe?.code === "socle") return null;
-  const type = p.classe?.code && ORDRE_TYPE.has(p.classe.code) ? p.classe.code : "autre";
+export function ficheDeProjet(p: ProjetVu, o: { connecte: boolean; profil?: (id: string) => string | null | undefined; quete?: (id: string) => string | null | undefined }): FicheProjet | null {
+  if (!enVitrine(p)) return null;
+  const type = p.etat_chantier?.type && ORDRE_TYPE.has(p.etat_chantier.type) ? p.etat_chantier.type : "autre";
   const texte = [p.resume, p.enjeux].filter(Boolean).join(" ");
   const f: FicheProjet = {
     id: p.id, titre: p.titre, texte,
@@ -74,25 +72,10 @@ export function ficheDeProjet(p: ProjetVu, o: { connecte: boolean; profil?: (id:
     pied: p.lead?.id ? `Pilotage : ${p.lead.nom ?? "voir le profil"}` : undefined,
     lienPied: p.lead?.id ? o.profil?.(p.lead.id) ?? undefined : undefined,
     personnePied: p.lead?.id ?? undefined,
+    quete: p.ctg_quete_id ? o.quete?.(p.ctg_quete_id) ?? undefined : undefined,
     cherche: "",
   };
   f.cherche = sansAccents([f.titre, f.texte, f.territoire, p.famille?.libelle].filter(Boolean).join(" "));
-  return f;
-}
-
-export function ficheDeQuete(q: QueteCtg): FicheProjet {
-  const reservee = q.access === "teaser";
-  const type = TYPE_DE_NATURE[q.quest_nature ?? ""] ?? "autre";
-  const f: FicheProjet = {
-    id: q.id, titre: q.title, texte: extrait(q.description),
-    type, typeLibelle: TITRE_TYPE.get(type)!, ordreType: ORDRE_TYPE.get(type)!,
-    avancement: avancementQuete(q.status), territoire: null,
-    // Présentée comme les autres projets : le titre mène à la quête, sans la nommer.
-    lien: reservee ? q.request_access_url ?? q.url : q.url,
-    pied: reservee ? "Accès réservé : demander à rejoindre" : undefined,
-    cherche: "",
-  };
-  f.cherche = sansAccents([f.titre, f.texte, ...(q.web_tags ?? [])].join(" "));
   return f;
 }
 

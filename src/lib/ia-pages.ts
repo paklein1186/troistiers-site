@@ -3,6 +3,7 @@ import { chargerTiersATiers } from "./accompagnement";
 import { ancetres, chargerSavoirs } from "./savoirs";
 import { comActive } from "./actualites";
 import { baseConfiguree, communicationsVisibles, projetsVisibles } from "./base";
+import { enVitrine } from "./projets-publics";
 import { listeOdoo } from "./odoo";
 import { chargerLieux, idLieu, space2Configure } from "./space2";
 
@@ -28,7 +29,7 @@ export async function fichesPubliques(maintenant = Date.now()): Promise<FichePub
   ]);
   const [com, projets, lieux, evenements] = essais;
   if (com.status === "fulfilled") for (const c of com.value) fiches.push({ titre: c.titre, chemin: `/actualites/${encodeURIComponent(c.ref)}`, description: c.resume ?? undefined, groupe: "Nouvelles du réseau" });
-  if (projets.status === "fulfilled") for (const p of projets.value) { // la base ne renvoie à un anonyme que ce qui est public (N0)
+  if (projets.status === "fulfilled") for (const p of projets.value.filter(enVitrine)) { // la base ne renvoie à un anonyme que ce qui est public (N0)
     fiches.push({ titre: p.titre, chemin: `/projets/${p.id}`, description: p.resume ?? p.phrase ?? undefined, groupe: "Projets" });
   }
   if (lieux.status === "fulfilled" && !lieux.value.exemple) for (const l of lieux.value.lieux) {

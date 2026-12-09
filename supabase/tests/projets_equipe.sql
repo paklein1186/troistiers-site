@@ -136,4 +136,7 @@ SELECT pg_temp.ok('les autres : rien', jsonb_array_length(public.mes_demandes_a_
 SELECT public.designer_equipe_projet(:p2, NULL, 'vacant', :coord);
 SELECT pg_temp.ok('vue coordination : projet sans référent repéré',
   (SELECT x ->> 'sans_referent' FROM jsonb_array_elements(public.projets_membre(:coord, true)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p2')), 'true');
+-- Vitrine (9/12) : projets_visibles renvoie le type et le statut du chantier.
+SELECT pg_temp.ok('chantier renvoyé avec le projet (coordination)',
+  (SELECT (x -> 'etat_chantier' ->> 'type') || ':' || (x -> 'etat_chantier' ->> 'statut') FROM jsonb_array_elements(public.projets_visibles(:coord)) x WHERE x ->> 'id' = (SELECT v FROM n WHERE k = 'p2')), 'gt:qualifie');
 RESET ROLE;
