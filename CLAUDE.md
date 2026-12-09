@@ -624,6 +624,11 @@ Migration `20261210140000_activation_complete.sql`, tests `supabase/tests/activa
 lieu / territoire / organisations, ChangeTheGame, résumé et enjeux, diffusion), **Accès et membres** (équipe, aperçu par niveau) ;
 un onglet sans contenu pour la personne n'apparaît pas ; `?onglet=` sans JavaScript ; une ancre (`#cadre`, `#equipe`…) ouvre l'onglet
 qui la contient (les redirections des formulaires n'ont pas changé).
+**Carte d'une personne (demande de PA du 9/12, branche `personnes/carte`)** : un clic sur un nom (pilotage, personnes impliquées ;
+liens `data-personne`) ouvre une petite fenêtre (`CartePersonne.astro`, dans `Base.astro`) : nom, accroche, présentation, photo et
+lieu du profil public CTG (`profiles_public`, clé publique, 30 min en mémoire, rien dans la base), les projets **visibles par qui
+regarde** où la personne apparaît (`projets_visibles` filtré), lien « Voir le profil complet sur ChangeTheGame ». `GET /api/personne/<id>` :
+404 si la personne n'apparaît dans aucun projet visible (pas d'annuaire). Sans JavaScript : le lien mène au profil CTG comme avant.
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
