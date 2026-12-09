@@ -224,6 +224,8 @@ export interface ProjetVu {
   famille?: { code: string; famille: "socle" | "coordination" | "groupe"; libelle: string; ordre: number } | null;
   /** Classe de quête (perméabilité, étape 4) : mission, structurant, groupe_travail, socle… */
   classe?: { code: string; libelle: string; ordre: number } | null;
+  /** Chantier du projet (vitrine, 9/12) : type du handbook et statut (qualifié, en sommeil, clos…). */
+  etat_chantier?: { type: string | null; statut: string } | null;
 }
 export interface Droits {
   niveau: number; gerer: boolean; accorder: boolean; fixer_sensibilite: boolean; valider_diffusion: boolean;
