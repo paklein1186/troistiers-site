@@ -619,6 +619,11 @@ GUILD / COMPANY avec leur rôle ; l'entité donne son accord sur CTG, `en_attent
 « Verser dans la quête » (`cadre_push`, `liens_push`, une fois, noté par `noter_versement_ctg`). Ce qui n'a pas de fiche CTG reste
 sur le site (listé à recopier). Point 3 (réunions, décisions : actions `meeting` / `decision` au nom de la personne) : PR CTG à venir.
 Migration `20261210140000_activation_complete.sql`, tests `supabase/tests/activation_complete.sql`.
+**Onglets de la fiche projet (demande de PA du 9/12, branche `projets/onglets-fiche`)** : `/membre/projets/<id>` en quatre onglets,
+**Projet** (contenu, besoins, tâches, À valider, rejoindre, discussion), **Cadre**, **Paramètres** (validation externe, type, étape,
+lieu / territoire / organisations, ChangeTheGame, résumé et enjeux, diffusion), **Accès et membres** (équipe, aperçu par niveau) ;
+un onglet sans contenu pour la personne n'apparaît pas ; `?onglet=` sans JavaScript ; une ancre (`#cadre`, `#equipe`…) ouvre l'onglet
+qui la contient (les redirections des formulaires n'ont pas changé).
 Étapes : 1 captation (rattachement automatique à un chantier existant au-dessus d'un seuil de confiance, sinon salle
 d'attente avec suggestion ; « Nourrir le Pilote » dans la fiche ou en accès général, signal `apport_direct` signé et
 horodaté) ; 2 qualification par la coordination (champs, type, sensible = visible de la coordination seule, fusionner,
