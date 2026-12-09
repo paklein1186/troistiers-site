@@ -5,7 +5,7 @@ import ListeTaches from "../../../components/ListeTaches.astro";
 import FaceCtgBloc from "../../../components/FaceCtg.astro";
 import {
   apercuProjet, baseConfiguree, candidater, changerEtape, deverrouillerEtape, etapes, mesDroits, NATURES,
-  reglerDiffusion, reglerEnjeux, retoursProjet, reglerPresentationQuete, TYPES_QUETE, besoinsDuProjet, ecrireBesoin, peutDeciderPropositions, CATEGORIES_BESOIN, STATUTS_BESOIN, type BesoinsDuProjet, nouvellesProjet, reglerNouvelle, type NouvelleQuete, queteDuProjet, suppressionsProjet, type SuppressionPilote, reglerResume, publicationCtg, proposerPublicationCtg, enregistrerQueteCtg, adresseQueteCtg, resumeQuete, type ResumeQuete as Resume, changerNature, type FaceCtg, ROLES_CONTEXTUELS, rpc, SENSIBILITES, tachesProjet, typesContenu, validerDiffusion,
+  reglerDiffusion, reglerEnjeux, retoursProjet, reglerPresentationQuete, TYPES_QUETE, besoinsDuProjet, ecrireBesoin, peutDeciderPropositions, CATEGORIES_BESOIN, STATUTS_BESOIN, type BesoinsDuProjet, nouvellesProjet, reglerNouvelle, type NouvelleQuete, queteDuProjet, suppressionsProjet, type SuppressionPilote, reglerResume, propositionProjet, demanderProposition, ecarterProposition, type PropositionResume, publicationCtg, proposerPublicationCtg, enregistrerQueteCtg, adresseQueteCtg, resumeQuete, type ResumeQuete as Resume, changerNature, type FaceCtg, ROLES_CONTEXTUELS, rpc, SENSIBILITES, tachesProjet, typesContenu, validerDiffusion,
   type Droits, type Etape, type ProjetVu, type Tache, profilCtg, evolutionsProjet, deciderEvolution, commenterEvolution, gesteQuete, type EvolutionsProjet,
 } from "../../../lib/base";
 import { chargerContenu } from "../../../lib/contenu";
@@ -87,6 +87,12 @@ if (Astro.request.method === "POST" && acteur) {
     } else if (action === "resume" || action === "resume_valider" || action === "resume_retirer") {
       await reglerResume(acteur, id, String(f.get("resume") ?? "").slice(0, 600), action === "resume_valider");
       await reglerEnjeux(acteur, id, String(f.get("enjeux") ?? "").slice(0, 1200), action === "resume_valider");
+      return Astro.redirect(`${ici}?fait=${action}#resume`, 303);
+    } else if (action === "proposition_demander" || action === "proposition_ecarter") {
+      // Proposition rédigée par la tâche planifiée (option A du 9/12) : rangée à part, reprise ou écartée par la personne.
+      if (action === "proposition_demander") await demanderProposition(acteur, id, String(f.get("consigne") ?? "").slice(0, 300));
+      else await ecarterProposition(acteur, id);
+      return Astro.redirect(`${ici}?fait=${action}#resume`, 303);
     } else if (action.startsWith("cadre_") || action === "rejoindre" || action === "demande_accepter" || action === "demande_refuser" || action === "intention") {
       // Cadre pour rejoindre (note complémentaire au pont, 8/12). La base vérifie les droits et les trois étapes.
       const c = await cadreProjet(id, acteur);
@@ -240,6 +246,8 @@ let cadre: CadreProjet | null = null;
 let besoinsLieux: BesoinsLieu[] = [];
 // File « À valider » : nouveautés du Pilote (référent et coordination seulement ; null pour les autres).
 let evolutions: EvolutionsProjet | null = null;
+// Proposition de résumé et d'enjeux (gestionnaires de la diffusion seulement ; null pour les autres).
+let proposition: PropositionResume | null = null;
 const niveauApercu = Astro.url.searchParams.get("en_tant_que");
 try {
   [p, droits, listeEtapes, libellesTypes] = await Promise.all([
@@ -255,6 +263,7 @@ try {
     acteur ? cadreProjet(id, acteur).catch((e) => { console.error("Cadre du projet :", e); return null; }) : Promise.resolve(null),
   ]);
   if (p) besoinsLieux = await besoinsDesLieux(id).catch((e) => { console.error("Besoins des lieux :", e); return []; });
+  if (p && acteur && droits?.fixer_sensibilite) proposition = await propositionProjet(acteur, id).catch((e) => { console.error("Proposition :", e); return null; });
   if (p && acteur) evolutions = await evolutionsProjet(id, acteur).catch((e) => { console.error("À valider :", e); return null; });
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, await jetonDe(Astro.cookies)).catch((e) => {
@@ -315,6 +324,8 @@ const FAITS: Record<string, string> = {
   resume: "Résumé et enjeux enregistrés comme brouillons : ils ne s'affichent pas encore hors de l'équipe.",
   resume_valider: "Résumé et enjeux validés : le résumé s'affiche là où le titre est visible, les enjeux là où les besoins le sont.",
   resume_retirer: "Validation retirée : résumé et enjeux ne s'affichent plus hors de l'équipe.",
+  proposition_demander: "Proposition demandée : elle arrive au prochain passage de la tâche de rédaction (vers 7 h 30, 11 h 30, 14 h 30 et 19 h 30). Rien n'est remplacé sans vous.",
+  proposition_ecarter: "Proposition écartée.",
   type: "Type du projet enregistré.",
   droit_lecture: "Cette personne voit le projet en lecture seule.",
   droit_edition: "Cette personne peut de nouveau modifier le projet.",
@@ -940,6 +951,36 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
             <button type="submit" name="action" value="resume" class="bouton creux">Enregistrer comme brouillon</button>
             {(p.resume_valide || p.enjeux_valide) && <button type="submit" name="action" value="resume_retirer" class="bouton creux">Retirer la validation</button>}
           </div>
+          <div class="proposition-ia">
+            <h3>Proposition rédigée par Claude</h3>
+            {proposition && (proposition.resume || proposition.enjeux) && !proposition.en_attente ? (
+              <>
+                <p class="doux">Proposée le {new Date(proposition.redigee_le!).toLocaleDateString("fr-BE", { day: "numeric", month: "long", timeZone: "Europe/Brussels" })}{proposition.consigne ? <> · consigne : « {proposition.consigne} »</> : null}. Relisez-la : rien n'est remplacé tant que vous n'enregistrez pas.</p>
+                {proposition.resume && (
+                  <div class="proposition-champ">
+                    <p><strong>Résumé.</strong> {proposition.resume}</p>
+                    <button type="button" class="bouton creux petit" data-reprendre="resume-texte" data-texte={proposition.resume}>Reprendre dans le résumé</button>
+                  </div>
+                )}
+                {proposition.enjeux && (
+                  <div class="proposition-champ">
+                    <p><strong>Enjeux.</strong> {proposition.enjeux}</p>
+                    <button type="button" class="bouton creux petit" data-reprendre="enjeux-texte" data-texte={proposition.enjeux}>Reprendre dans les enjeux</button>
+                  </div>
+                )}
+              </>
+            ) : proposition?.en_attente ? (
+              <p class="doux">Proposition demandée{proposition.consigne ? <> (consigne : « {proposition.consigne} »)</> : null} : elle arrive au prochain passage de la tâche de rédaction (quatre fois par jour).</p>
+            ) : (
+              <p class="doux">Claude peut proposer un résumé et des enjeux à partir de la fiche du projet (sans noms ni montants). La proposition reste à côté : vous la reprenez, la corrigez et la validez vous-même.</p>
+            )}
+            <label for="consigne-ia">Consigne <span class="doux">(facultatif : « plus court », « insister sur le territoire »…)</span></label>
+            <input id="consigne-ia" name="consigne" maxlength="300" />
+            <div class="rangee">
+              <button type="submit" name="action" value="proposition_demander" class="bouton creux" formnovalidate>{proposition?.resume || proposition?.enjeux ? "Demander une autre proposition" : "Demander une proposition"}</button>
+              {proposition && (proposition.resume || proposition.enjeux) && <button type="submit" name="action" value="proposition_ecarter" class="bouton creux" formnovalidate>Écarter la proposition</button>}
+            </div>
+          </div>
         </form>
       )}
 
@@ -1032,6 +1073,10 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
   .nouvelle { border-top: 1px solid var(--trait, #ddd); padding-top: 10px; margin-top: 10px; }
   .nouvelle .texte { max-width: 70ch; white-space: pre-wrap; }
   .enjeux { max-width: 70ch; color: var(--doux); }
+  .proposition-ia { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--bordure, #ddd); }
+  .proposition-ia h3 { font-size: 1rem; margin: 0 0 .4rem; }
+  .proposition-champ { background: var(--fond-doux, rgba(195,116,80,.07)); border-radius: 10px; padding: .6rem .8rem; margin: .5rem 0; }
+  .proposition-champ p { margin: 0 0 .4rem; max-width: 70ch; }
   .elements { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 8px 18px; margin: 0; }
   .elements dt { font-weight: 600; } .elements dd { margin: 0; overflow-wrap: anywhere; }
   @media (max-width: 620px) { .elements { grid-template-columns: minmax(0, 1fr); } .elements dd { margin-bottom: 8px; } }
@@ -1041,3 +1086,16 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
   .option { display: flex; gap: 8px; align-items: flex-start; }
   .apercu { border-top: 1px solid var(--trait); padding-top: 12px; display: grid; gap: 8px; }
 </style>
+
+<script>
+  // « Reprendre » : copie la proposition dans le champ ; la personne relit puis enregistre ou valide.
+  document.querySelectorAll<HTMLButtonElement>("button[data-reprendre]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const champ = document.getElementById(b.dataset.reprendre ?? "") as HTMLTextAreaElement | null;
+      if (!champ) return;
+      champ.value = b.dataset.texte ?? "";
+      champ.focus();
+      b.textContent = "Repris : relisez puis enregistrez";
+    });
+  });
+</script>

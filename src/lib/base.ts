@@ -166,7 +166,7 @@ export class ErreurBase extends Error {
 }
 
 // Lectures sans effet : relancées une fois si la base en ligne tarde (réveil, charge passagère).
-const LECTURES = new Set(["communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
+const LECTURES = new Set(["proposition_projet", "communications_visibles", "opportunites_visibles", "fiches_capitalisation", 
   "projets_visibles", "projets_membre", "equipe_projet", "cadre_projet", "reperes_projet", "activation_quete", "evolutions_projet", "mes_evolutions_a_valider", "nb_evolutions_a_valider", "evolutions_a_valider", "quetes_activees", "pilotes_visibles", "mes_droits", "vue_projet", "apercu_de", "tableau_pilote", "historique_pilote", "affichage_pilote",
   "pilote_projet", "brouillons_a_valider", "taches_projet", "mes_taches", "ma_revue", "quetes_liees", "retours_projet", "retours_pilote", "suppressions_projet", "quete_du_projet", "resume_quete", "mes_quetes", "etat_liaison", "nouvelles_projet", "besoins_du_projet", "peut_decider_propositions", "quetes_a_classer_liste", "nb_quetes_a_classer", "salle_attente_publication", "nb_salle_attente",
 ]);
@@ -439,6 +439,17 @@ export const reglerResume = (acteur: string, projet: string, texte: string, vali
 /** Enjeux d'un projet (ce qui se joue, opportunité, besoin repéré) : brouillon, ou écrire et valider. */
 export const reglerEnjeux = (acteur: string, projet: string, texte: string, valider: boolean) =>
   rpc<null>("regler_enjeux", { p_projet: projet, p_texte: texte, p_valider: valider, p_acteur: acteur });
+/** Proposition de résumé et d'enjeux demandée à la tâche planifiée (rangée à part, jamais dans les champs en place). */
+export interface PropositionResume {
+  resume: string | null; enjeux: string | null; consigne: string | null;
+  demandee_le: string | null; redigee_le: string | null; en_attente: boolean;
+}
+export const propositionProjet = (acteur: string, projet: string) =>
+  rpc<PropositionResume | null>("proposition_projet", { p_projet: projet, p_acteur: acteur });
+export const demanderProposition = (acteur: string, projet: string, consigne: string) =>
+  rpc<null>("demander_proposition", { p_projet: projet, p_consigne: consigne, p_acteur: acteur });
+export const ecarterProposition = (acteur: string, projet: string) =>
+  rpc<null>("ecarter_proposition", { p_projet: projet, p_acteur: acteur });
 /** Lien vers le profil ChangeTheGame d'une personne (même identifiant que sur le site). */
 export function profilCtg(id: string, lienGuilde: string): string | null {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
