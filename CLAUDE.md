@@ -619,6 +619,11 @@ GUILD / COMPANY avec leur rôle ; l'entité donne son accord sur CTG, `en_attent
 « Verser dans la quête » (`cadre_push`, `liens_push`, une fois, noté par `noter_versement_ctg`). Ce qui n'a pas de fiche CTG reste
 sur le site (listé à recopier). Point 3 (réunions, décisions : actions `meeting` / `decision` au nom de la personne) : PR CTG à venir.
 Migration `20261210140000_activation_complete.sql`, tests `supabase/tests/activation_complete.sql`.
+**Onglets de la fiche projet (demande de PA du 9/12, branche `projets/onglets-fiche`)** : `/membre/projets/<id>` en quatre onglets,
+**Projet** (contenu, besoins, tâches, À valider, rejoindre, discussion), **Cadre**, **Paramètres** (validation externe, type, étape,
+lieu / territoire / organisations, ChangeTheGame, résumé et enjeux, diffusion), **Accès et membres** (équipe, aperçu par niveau) ;
+un onglet sans contenu pour la personne n'apparaît pas ; `?onglet=` sans JavaScript ; une ancre (`#cadre`, `#equipe`…) ouvre l'onglet
+qui la contient (les redirections des formulaires n'ont pas changé).
 **Carte d'une personne (demande de PA du 9/12, branche `personnes/carte`)** : un clic sur un nom (pilotage, personnes impliquées ;
 liens `data-personne`) ouvre une petite fenêtre (`CartePersonne.astro`, dans `Base.astro`) : nom, accroche, présentation, photo et
 lieu du profil public CTG (`profiles_public`, clé publique, 30 min en mémoire, rien dans la base), les projets **visibles par qui

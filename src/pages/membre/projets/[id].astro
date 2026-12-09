@@ -297,6 +297,17 @@ try {
 if (!p && !message) return Astro.redirect("/membre/projets");
 const vb: BesoinsDuProjet = besoins ?? { equipe: false, besoins: [] };
 const libEtape = (c: string | null) => (c ? listeEtapes.find((e) => e.code === c)?.libelle ?? c : null);
+// Onglets de la fiche (demande de PA du 9/12) : le projet, son cadre, ses paramètres, l'accès (équipe et aperçu).
+// Un onglet n'apparaît que s'il a du contenu pour la personne ; sans JavaScript, ?onglet= suffit.
+const ONGLETS = [
+  { id: "projet", titre: "Projet", montre: true },
+  { id: "cadre", titre: "Cadre", montre: Boolean(cadre && cadre.statut === "qualifie") },
+  { id: "parametres", titre: "Paramètres", montre: Boolean(coordination || droits?.gerer || publication || droits?.fixer_sensibilite || (droits?.valider_diffusion && droits.reglages)) },
+  { id: "acces", titre: "Accès et membres", montre: Boolean(equipe || coordination || (droits && droits.niveau >= 4)) },
+];
+const onglets = ONGLETS.filter((o) => o.montre);
+const ongletDemande = Astro.url.searchParams.get("onglet") ?? "";
+const ongletActif = onglets.some((o) => o.id === ongletDemande) ? ongletDemande : "projet";
 const FAITS: Record<string, string> = {
   retour: "Envoyé à l'artefact : appliqué ici au prochain import du Pilote.",
   candidater: "Candidature envoyée : l'équipe du projet va l'examiner.",
@@ -390,6 +401,14 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         <p class="doux" style="font-size:.9rem">Vous voyez ce projet au niveau {NIVEAUX[p.niveau] ?? p.niveau}.</p>
       </section>
 
+
+      {onglets.length > 1 && (
+        <nav class="onglets-projet" aria-label="Sections du projet">
+          {onglets.map((o) => <a href={`?onglet=${o.id}`} data-onglet-lien={o.id} aria-current={o.id === ongletActif ? "page" : undefined}>{o.titre}</a>)}
+        </nav>
+      )}
+
+      <div class="onglet-projet" data-onglet={"projet"} hidden={onglets.length > 1 && ongletActif !== "projet"}>
       {p.elements.length > 0 && (
         <section class="bloc">
           <h2>Contenu</h2>
@@ -565,16 +584,8 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           lienQuete={adresseQueteCtg(quete.quete, chargerContenu().liens.changethegame_guilde)} />
       )}
 
-      {droits?.valider_diffusion && droits.reglages && (
-        <form method="post" class="panneau bloc">
-          <h2>Validation externe</h2>
-          <p>Diffusion hors équipe : <strong>{droits.reglages.diffusion_validee ? "validée" : "pas encore validée"}</strong> ({droits.reglages.validateur_externe}).</p>
-          <div class="rangee">
-            <button type="submit" name="action" value="valider">Valider la diffusion</button>
-            <button type="submit" name="action" value="refuser" class="bouton creux">Refuser</button>
-          </div>
-        </form>
-      )}
+      </div>
+      <div class="onglet-projet" data-onglet={"cadre"} hidden={onglets.length > 1 && ongletActif !== "cadre"}>
 
       {cadre && cadre.statut === "qualifie" && (() => {
         const k = cadre.cadre;
@@ -731,71 +742,17 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           </section>
         );
       })()}
-
-      {(equipe || coordination) && (
-        <section class="panneau bloc" id="equipe">
-          <h2>Équipe du projet</h2>
-          {!equipe ? (
-            <p class="doux">Ce projet n'a pas encore d'équipe. Choisissez son type ci-dessous : il pourra alors recevoir un·e référent·e et des parties prenantes.</p>
-          ) : (
-            <>
-              <p class="doux">
-                {equipe.referent_vacant || !equipe.membres.some((m) => m.role === "referent")
-                  ? "Référent·e : vacant, la coordination administre le projet."
-                  : "Le ou la référent·e gère les parties prenantes. La coordination garde toujours la main sur le projet."}
-                {" "}Chaque personne de l'équipe voit le projet dans son espace membre.
-              </p>
-              {equipe.membres.length === 0 ? <p>Personne pour l'instant.</p> : (
-                <ul class="equipe">
-                  {equipe.membres.map((m) => (
-                    <li>
-                      <div>
-                        <b>{m.nom ?? "(sans nom)"}</b> <span class="pastille">{m.role === "referent" ? "Référent·e" : "Partie prenante"}</span>
-                        {m.role !== "referent" && m.droit === "lecture" && <span class="doux"> · lecture seule{m.lecture_cadre ? ` (cadre v${equipe!.cadre_version} pas encore accepté)` : ""}</span>}
-                        {m.intention && <p class="doux intention">« {m.intention} »</p>}
-                      </div>
-                      {equipe!.peut_gerer && (m.role !== "referent" || equipe!.peut_designer_referent) && (
-                        <form method="post" class="actions-equipe">
-                          <input type="hidden" name="personne" value={m.id} />
-                          <input type="hidden" name="role" value="referent" />
-                          {equipe!.peut_designer_referent && m.role !== "referent" && (
-                            <button type="submit" name="action" value="equipe_role" class="bouton creux">Désigner référent·e</button>
-                          )}
-                          {m.role !== "referent" && (m.droit === "lecture"
-                            ? <button type="submit" name="action" value="droit_edition" class="bouton creux">Rendre l'édition</button>
-                            : <button type="submit" name="action" value="droit_lecture" class="bouton creux">Lecture seule</button>)}
-                          {m.role === "referent" && equipe!.peut_designer_referent
-                            ? <button type="submit" name="action" value="equipe_vacant" class="bouton creux">Rendre le poste vacant</button>
-                            : <button type="submit" name="action" value="equipe_retirer" class="bouton creux">Retirer</button>}
-                        </form>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {equipe.peut_gerer && (equipe.candidats ?? []).length > 0 && (
-                <form method="post" class="formulaire ajout-equipe">
-                  <input type="hidden" name="action" value="equipe_ajouter" />
-                  <label for="personne">Ajouter une personne</label>
-                  <select id="personne" name="personne" required>
-                    <option value="">Choisir…</option>
-                    {equipe.candidats!.map((c) => <option value={c.id}>{c.nom}</option>)}
-                  </select>
-                  {equipe.peut_designer_referent ? (
-                    <>
-                      <label for="role">Rôle</label>
-                      <select id="role" name="role">
-                        <option value="partie_prenante">Partie prenante</option>
-                        <option value="referent">Référent·e (remplace l'actuel·le, qui reste partie prenante)</option>
-                      </select>
-                    </>
-                  ) : <input type="hidden" name="role" value="partie_prenante" />}
-                  <div><button type="submit">Ajouter à l'équipe</button></div>
-                </form>
-              )}
-            </>
-          )}
-        </section>
+      </div>
+      <div class="onglet-projet" data-onglet={"parametres"} hidden={onglets.length > 1 && ongletActif !== "parametres"}>
+      {droits?.valider_diffusion && droits.reglages && (
+        <form method="post" class="panneau bloc">
+          <h2>Validation externe</h2>
+          <p>Diffusion hors équipe : <strong>{droits.reglages.diffusion_validee ? "validée" : "pas encore validée"}</strong> ({droits.reglages.validateur_externe}).</p>
+          <div class="rangee">
+            <button type="submit" name="action" value="valider">Valider la diffusion</button>
+            <button type="submit" name="action" value="refuser" class="bouton creux">Refuser</button>
+          </div>
+        </form>
       )}
 
       {coordination && (
@@ -1004,6 +961,74 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         </form>
       )}
 
+      </div>
+      <div class="onglet-projet" data-onglet={"acces"} hidden={onglets.length > 1 && ongletActif !== "acces"}>
+
+      {(equipe || coordination) && (
+        <section class="panneau bloc" id="equipe">
+          <h2>Équipe du projet</h2>
+          {!equipe ? (
+            <p class="doux">Ce projet n'a pas encore d'équipe. Choisissez son type ci-dessous : il pourra alors recevoir un·e référent·e et des parties prenantes.</p>
+          ) : (
+            <>
+              <p class="doux">
+                {equipe.referent_vacant || !equipe.membres.some((m) => m.role === "referent")
+                  ? "Référent·e : vacant, la coordination administre le projet."
+                  : "Le ou la référent·e gère les parties prenantes. La coordination garde toujours la main sur le projet."}
+                {" "}Chaque personne de l'équipe voit le projet dans son espace membre.
+              </p>
+              {equipe.membres.length === 0 ? <p>Personne pour l'instant.</p> : (
+                <ul class="equipe">
+                  {equipe.membres.map((m) => (
+                    <li>
+                      <div>
+                        <b>{m.nom ?? "(sans nom)"}</b> <span class="pastille">{m.role === "referent" ? "Référent·e" : "Partie prenante"}</span>
+                        {m.role !== "referent" && m.droit === "lecture" && <span class="doux"> · lecture seule{m.lecture_cadre ? ` (cadre v${equipe!.cadre_version} pas encore accepté)` : ""}</span>}
+                        {m.intention && <p class="doux intention">« {m.intention} »</p>}
+                      </div>
+                      {equipe!.peut_gerer && (m.role !== "referent" || equipe!.peut_designer_referent) && (
+                        <form method="post" class="actions-equipe">
+                          <input type="hidden" name="personne" value={m.id} />
+                          <input type="hidden" name="role" value="referent" />
+                          {equipe!.peut_designer_referent && m.role !== "referent" && (
+                            <button type="submit" name="action" value="equipe_role" class="bouton creux">Désigner référent·e</button>
+                          )}
+                          {m.role !== "referent" && (m.droit === "lecture"
+                            ? <button type="submit" name="action" value="droit_edition" class="bouton creux">Rendre l'édition</button>
+                            : <button type="submit" name="action" value="droit_lecture" class="bouton creux">Lecture seule</button>)}
+                          {m.role === "referent" && equipe!.peut_designer_referent
+                            ? <button type="submit" name="action" value="equipe_vacant" class="bouton creux">Rendre le poste vacant</button>
+                            : <button type="submit" name="action" value="equipe_retirer" class="bouton creux">Retirer</button>}
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {equipe.peut_gerer && (equipe.candidats ?? []).length > 0 && (
+                <form method="post" class="formulaire ajout-equipe">
+                  <input type="hidden" name="action" value="equipe_ajouter" />
+                  <label for="personne">Ajouter une personne</label>
+                  <select id="personne" name="personne" required>
+                    <option value="">Choisir…</option>
+                    {equipe.candidats!.map((c) => <option value={c.id}>{c.nom}</option>)}
+                  </select>
+                  {equipe.peut_designer_referent ? (
+                    <>
+                      <label for="role">Rôle</label>
+                      <select id="role" name="role">
+                        <option value="partie_prenante">Partie prenante</option>
+                        <option value="referent">Référent·e (remplace l'actuel·le, qui reste partie prenante)</option>
+                      </select>
+                    </>
+                  ) : <input type="hidden" name="role" value="partie_prenante" />}
+                  <div><button type="submit">Ajouter à l'équipe</button></div>
+                </form>
+              )}
+            </>
+          )}
+        </section>
+      )}
       {droits && droits.niveau >= 4 && (
         <section class="panneau bloc">
           <h2>Aperçu en tant que</h2>
@@ -1038,11 +1063,39 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           )}
         </section>
       )}
+      </div>
     </>
   )}
+  <script>
+    // Onglets de la fiche : changer sans recharger ; une ancre (#cadre, #equipe…) ouvre l'onglet qui la contient.
+    const groupes = [...document.querySelectorAll<HTMLElement>(".onglet-projet")];
+    const liens = [...document.querySelectorAll<HTMLAnchorElement>("[data-onglet-lien]")];
+    const activer = (id: string, url = true) => {
+      if (!liens.some((l) => l.dataset.ongletLien === id)) return;
+      for (const g of groupes) g.hidden = g.dataset.onglet !== id;
+      for (const l of liens) {
+        if (l.dataset.ongletLien === id) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current");
+      }
+      if (url) { const u = new URL(location.href); u.searchParams.set("onglet", id); u.hash = ""; history.replaceState(null, "", u); }
+    };
+    for (const l of liens) l.addEventListener("click", (e) => { e.preventDefault(); activer(l.dataset.ongletLien ?? "projet"); });
+    const depuisAncre = () => {
+      const cible = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+      const g = cible?.closest<HTMLElement>(".onglet-projet");
+      if (g?.hidden && g.dataset.onglet) { activer(g.dataset.onglet, false); cible!.scrollIntoView(); }
+    };
+    depuisAncre();
+    addEventListener("hashchange", depuisAncre);
+  </script>
 </Base>
 
 <style>
+  .onglets-projet { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 4px 0 18px; border-radius: 12px;
+    background: var(--fond-doux, #f1ece6); width: fit-content; max-width: 100%; }
+  .onglets-projet a { padding: 7px 14px; border-radius: 9px; text-decoration: none; color: var(--doux); font-weight: 500; }
+  .onglets-projet a[aria-current="page"] { background: var(--surface); color: var(--encre); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .onglet-projet { display: contents; }
+  .onglet-projet[hidden] { display: none; }
   .equipe { list-style: none; margin: 8px 0 0; padding: 0; }
   .equipe li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding-block: 10px; border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
   .equipe .intention { margin: 4px 0 0; font-style: italic; }
