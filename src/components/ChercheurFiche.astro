@@ -7,6 +7,7 @@ interface Props { cle: string; libelle: string; action?: string }
 const { cle, libelle, action = "entite" } = Astro.props;
 const FILTRES: [string, string][] = [["tout", "Tout"], ["space2_lieu", "Lieu"], ["ctg_territoire", "Territoire"], ["organisation", "Organisation ou réseau"]];
 const n = cle.replace(/[^a-z0-9]+/gi, "-");
+import { GRANULARITES_TERRITOIRE, NIVEAUX_CREATION_TERRITOIRE } from "../lib/identites";
 ---
 <div class="chercheur" data-cle={cle} data-action={action}>
   <div class="chips" role="radiogroup" aria-label="Type de fiche">
@@ -18,6 +19,38 @@ const n = cle.replace(/[^a-z0-9]+/gi, "-");
   <input id={`q-${n}`} type="search" class="recherche" value={libelle} placeholder="Chercher un lieu, un territoire, une organisation…" autocomplete="off" />
   <ul class="resultats" aria-live="polite"></ul>
   <noscript><p class="doux">La recherche demande JavaScript.</p></noscript>
+  <button type="button" class="creer-territoire" hidden>Territoire introuvable ? Le créer sur ChangeTheGame…</button>
+  <dialog class="dialogue-territoire" aria-labelledby={`t-titre-${n}`}>
+    <form method="dialog" class="formulaire">
+      <h2 id={`t-titre-${n}`}>Ajouter un territoire sur ChangeTheGame</h2>
+      <p class="doux">Le même formulaire que sur ChangeTheGame. Le territoire est créé à votre nom (vous en devenez gardien·ne), puis relié à ce nom.</p>
+      <label for={`t-nom-${n}`}>Nom</label>
+      <input id={`t-nom-${n}`} name="nom" required maxlength="120" placeholder="ex. Ottignies-Louvain-la-Neuve, Province de Namur" />
+      <fieldset class="niveaux">
+        <legend>Niveau</legend>
+        {NIVEAUX_CREATION_TERRITOIRE.map(([v, l, d], i) => (
+          <label class="niveau"><input type="radio" name="niveau" value={v} checked={i === 0} /> <strong>{l}</strong> <span class="doux">{d}</span></label>
+        ))}
+      </fieldset>
+      <label for={`t-gran-${n}`}>Granularité des données</label>
+      <select id={`t-gran-${n}`} name="granularite">
+        {GRANULARITES_TERRITOIRE.map(([v, l, d]) => <option value={v} title={d}>{l} — {d}</option>)}
+      </select>
+      <label for={`t-cp-${n}`}>Code postal <span class="doux">(facultatif : aide à situer précisément)</span></label>
+      <input id={`t-cp-${n}`} name="code_postal" maxlength="12" inputmode="numeric" />
+      <label for={`t-carte-${n}`}>Situer sur la carte</label>
+      <input id={`t-carte-${n}`} name="carte" type="search" placeholder="Chercher un lieu…" autocomplete="off" />
+      <ul class="geo" aria-live="polite"></ul>
+      <p class="doux coord">Aucune coordonnée choisie : ChangeTheGame tentera de les trouver.</p>
+      <label for={`t-desc-${n}`}>Description <span class="doux">(facultatif)</span></label>
+      <textarea id={`t-desc-${n}`} name="description" rows="2" maxlength="1000" placeholder="Une courte description de ce territoire"></textarea>
+      <p class="erreur" role="alert" hidden></p>
+      <div class="rangee">
+        <button type="button" class="valider">Créer le territoire et le relier</button>
+        <button type="button" class="bouton creux annuler">Annuler</button>
+      </div>
+    </form>
+  </dialog>
 </div>
 
 <script>
@@ -82,6 +115,87 @@ const n = cle.replace(/[^a-z0-9]+/gi, "-");
         if (n === tour) afficher([...ici, ...filtrer(q, ctg)], false);
       }, 300);
     };
+    // Territoire introuvable : formulaire de création (mêmes champs que ChangeTheGame), puis lien vers le nouveau territoire.
+    const creer = bloc.querySelector<HTMLButtonElement>(".creer-territoire")!;
+    const dlg = bloc.querySelector<HTMLDialogElement>(".dialogue-territoire")!;
+    const fd = dlg.querySelector<HTMLFormElement>("form")!;
+    const geo = dlg.querySelector<HTMLUListElement>(".geo")!;
+    const coord = dlg.querySelector<HTMLParagraphElement>(".coord")!;
+    const err = dlg.querySelector<HTMLParagraphElement>(".erreur")!;
+    const champDlg = (nom: string) => fd.elements.namedItem(nom) as HTMLInputElement;
+    let point: { lat: number; lon: number } | null = null;
+    const montrerCreer = () => {
+      const filtre = bloc.querySelector<HTMLInputElement>("input[type=radio]:checked")?.value ?? "tout";
+      creer.hidden = !(filtre === "tout" || filtre === "ctg_territoire");
+    };
+    creer.addEventListener("click", () => {
+      fd.reset(); point = null; geo.replaceChildren(); err.hidden = true;
+      coord.textContent = "Aucune coordonnée choisie : ChangeTheGame tentera de les trouver.";
+      champDlg("nom").value = champ.value.trim();
+      champDlg("carte").value = champ.value.trim();
+      dlg.showModal(); chercherGeo();
+    });
+    dlg.querySelector(".annuler")!.addEventListener("click", () => dlg.close());
+    let minGeo: ReturnType<typeof setTimeout> | undefined;
+    const NIVEAU_GEO: Record<string, string> = { country: "NATIONAL", state: "REGION", region: "REGION", county: "PROVINCE", province: "PROVINCE" };
+    function chercherGeo() {
+      clearTimeout(minGeo);
+      const cp = champDlg("code_postal").value.trim();
+      const q = champDlg("carte").value.trim() || champDlg("nom").value.trim();
+      const requete = cp && !q.includes(cp) ? `${cp} ${q}` : q;
+      if (requete.length < 3) { geo.replaceChildren(); return; }
+      minGeo = setTimeout(async () => {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(requete)}&format=json&addressdetails=1&limit=5&accept-language=fr`);
+          const liste = r.ok ? ((await r.json()) as { display_name: string; lat: string; lon: string; addresstype?: string; type?: string }[]) : [];
+          geo.replaceChildren(...liste.map((x) => {
+            const li = document.createElement("li"); const b = document.createElement("button");
+            b.type = "button"; b.className = "fiche"; b.textContent = x.display_name;
+            b.addEventListener("click", () => {
+              point = { lat: Number(x.lat), lon: Number(x.lon) };
+              if (!champDlg("nom").value.trim()) champDlg("nom").value = x.display_name.split(",")[0];
+              const niv = NIVEAU_GEO[x.addresstype || x.type || ""] ?? "TOWN";
+              const radio = fd.querySelector<HTMLInputElement>(`input[name=niveau][value=${niv}]`); if (radio) radio.checked = true;
+              coord.textContent = `Situé : ${x.display_name} (${point.lat.toFixed(4)}, ${point.lon.toFixed(4)})`;
+              geo.replaceChildren();
+            });
+            li.append(b); return li;
+          }));
+          if (!liste.length) { const li = document.createElement("li"); li.className = "doux"; li.textContent = "Aucun résultat."; geo.append(li); }
+        } catch { geo.replaceChildren(); }
+      }, 400);
+    }
+    champDlg("carte").addEventListener("input", chercherGeo);
+    champDlg("code_postal").addEventListener("input", chercherGeo);
+    champDlg("carte").addEventListener("keydown", (ev) => { if (ev.key === "Enter") ev.preventDefault(); });
+    const valider = dlg.querySelector<HTMLButtonElement>(".valider")!;
+    valider.addEventListener("click", async () => {
+      err.hidden = true;
+      const nom = champDlg("nom").value.trim();
+      if (nom.length < 2) { err.textContent = "Écrivez le nom du territoire."; err.hidden = false; return; }
+      valider.disabled = true; valider.textContent = "Création…";
+      try {
+        const r = await fetch("/membre/coordination/identites/territoire", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            nom, niveau: fd.querySelector<HTMLInputElement>("input[name=niveau]:checked")?.value,
+            granularite: (fd.elements.namedItem("granularite") as HTMLSelectElement).value,
+            description: (fd.elements.namedItem("description") as HTMLTextAreaElement).value,
+            latitude: point?.lat ?? null, longitude: point?.lon ?? null,
+          }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.fiche) throw new Error(j.erreur || "La création a échoué.");
+        // Retour à l'identité : le nom est relié au territoire tout juste créé (même formulaire qu'un choix dans la liste).
+        const f = ligne(j.fiche as F).querySelector("form")!;
+        document.body.append(f); f.submit();
+      } catch (e) {
+        err.textContent = (e as Error).message; err.hidden = false;
+        valider.disabled = false; valider.textContent = "Créer le territoire et le relier";
+      }
+    });
+    bloc.querySelectorAll("input[type=radio]").forEach((r) => r.addEventListener("change", montrerCreer));
+    montrerCreer();
     champ.addEventListener("input", lancer);
     champ.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ev.preventDefault(); });
     bloc.querySelectorAll("input[type=radio]").forEach((r) => r.addEventListener("change", lancer));
@@ -107,5 +221,23 @@ const n = cle.replace(/[^a-z0-9]+/gi, "-");
   .chercheur .fiche::after { content: "Relier →"; color: var(--accent, #a95a36); font-size: .85rem; white-space: nowrap; opacity: .7; }
   .chercheur .fiche:hover, .chercheur .fiche:focus-visible { border-color: var(--accent, #a95a36); }
   .chercheur .fiche:hover::after, .chercheur .fiche:focus-visible::after { opacity: 1; }
+  .chercheur .creer-territoire { justify-self: start; background: none; border: none; padding: 0; color: var(--accent, #a95a36);
+    text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; }
+  .dialogue-territoire { width: min(36rem, calc(100vw - 2rem)); max-height: 85vh; border: none; border-radius: 16px; padding: 0; overflow-y: auto; box-sizing: border-box;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25); background: var(--fond-carte, #fff); color: inherit; }
+  .dialogue-territoire::backdrop { background: rgba(0,0,0,.35); }
+  .dialogue-territoire h2 { margin-top: 0; font-size: 1.2rem; }
+  .dialogue-territoire form { display: grid; gap: .45rem; padding: 1.2rem 1.4rem !important; margin: 0; max-width: none; box-sizing: border-box; }
+  .dialogue-territoire form > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .dialogue-territoire input:not([type=radio]), .dialogue-territoire select, .dialogue-territoire textarea { width: 100%; box-sizing: border-box; }
+  .dialogue-territoire .niveaux { border: none; padding: 0; margin: .3rem 0; display: grid; gap: .25rem; }
+  .dialogue-territoire .niveau { display: flex; gap: .4rem; align-items: baseline; flex-wrap: wrap; }
+  .dialogue-territoire .niveau .doux { font-size: .85rem; }
+  .dialogue-territoire .geo { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; max-height: 10rem; overflow-y: auto; }
+  .dialogue-territoire .geo .fiche { width: 100%; text-align: left; background: none; border: 1px solid var(--trait, #ddd); border-radius: .5rem;
+    padding: .3rem .5rem; cursor: pointer; font: inherit; font-size: .88rem; color: inherit; }
+  .dialogue-territoire .geo .fiche:hover { border-color: var(--accent, #a95a36); }
+  .dialogue-territoire .coord { font-size: .85rem; margin: 0; }
+  .dialogue-territoire .erreur { color: #b3261e; margin: 0; }
   .chercheur .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

@@ -185,6 +185,72 @@ export async function territoiresCtg(f: typeof fetch = fetch): Promise<Fiche[]> 
     .map((x) => ({ cible: "ctg_territoire" as const, id: String(x.id), nom: x.name!.trim(), niveau: x.level ?? null }));
 }
 
+/** Un territoire de ChangeTheGame par son identifiant (clé publique). */
+export async function territoireCtgParId(id: string, f: typeof fetch = fetch): Promise<Fiche | null> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle || !UUID.test(id)) return null;
+  const r = await f(`${rest}/territories?id=eq.${id}&is_deleted=eq.false&select=id,name,level&limit=1`,
+    { headers: { apikey: cle }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return null;
+  const x = ((await r.json()) as { id?: string; name?: string; level?: string }[])[0];
+  return x?.id && x.name ? { cible: "ctg_territoire", id: String(x.id), nom: x.name.trim(), niveau: x.level ?? null } : null;
+}
+
+/** Niveaux et granularités du formulaire « Ajouter un territoire » de ChangeTheGame (mêmes valeurs, mêmes libellés). */
+export const NIVEAUX_CREATION_TERRITOIRE: [string, string, string][] = [
+  ["TOWN", "Commune / ville", "Une commune ou une zone urbaine"],
+  ["PROVINCE", "Province / département", "Une division administrative infrarégionale"],
+  ["REGION", "Région / État", "Une grande zone infranationale"],
+  ["NATIONAL", "Pays", "Un État souverain"],
+  ["CONTINENT", "Continent", "Une masse continentale"],
+];
+export const GRANULARITES_TERRITOIRE: [string, string, string][] = [
+  ["DISTRICT_OR_COMMUNE", "District / commune", "Le plus précis — correspond à une commune précise"],
+  ["NUTS3", "NUTS3 (niveau arrondissement)", "Unité statistique européenne — ex. arrondissement, Landkreis"],
+  ["NUTS2", "NUTS2 (niveau province)", "Unité statistique européenne — ex. province, département"],
+  ["NUTS1", "NUTS1 (niveau région)", "Unité statistique européenne — ex. Länder, grandes régions"],
+  ["COUNTRY", "Pays", "Frontière nationale"],
+  ["CUSTOM_PERIMETER", "Périmètre personnalisé", "Zone définie à la main"],
+];
+
+export interface NouveauTerritoire {
+  nom: string; niveau: string; granularite: string; description: string | null; latitude: number | null; longitude: number | null;
+}
+
+/** Vérifie ce que le formulaire envoie ; null si quelque chose ne va pas. */
+export function lireNouveauTerritoire(x: Record<string, unknown>): NouveauTerritoire | null {
+  const nom = String(x.nom ?? "").trim().slice(0, 120);
+  const niveau = String(x.niveau ?? ""); const granularite = String(x.granularite ?? "");
+  if (nom.length < 2 || !NIVEAUX_CREATION_TERRITOIRE.some(([v]) => v === niveau)
+      || !GRANULARITES_TERRITOIRE.some(([v]) => v === granularite)) return null;
+  const nombre = (v: unknown, max: number) => {
+    const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+    return Number.isFinite(n) && Math.abs(n) <= max ? n : null;
+  };
+  const latitude = nombre(x.latitude, 90); const longitude = nombre(x.longitude, 180);
+  const description = String(x.description ?? "").trim().slice(0, 1000) || null;
+  return { nom, niveau, granularite, description, latitude: longitude === null ? null : latitude, longitude: latitude === null ? null : longitude };
+}
+
+/**
+ * Crée le territoire chez ChangeTheGame au nom de la personne (son jeton) : CTG la note comme créatrice (et gardienne
+ * du territoire), comme si elle l'avait créé sur ChangeTheGame. Seule écriture du site dans les territoires de CTG.
+ */
+export async function creerTerritoireCtg(jeton: string, t: NouveauTerritoire, f: typeof fetch = fetch): Promise<Fiche> {
+  const rest = urlRestCtg(); const cle = env("CTG_CLE_PUBLIQUE");
+  if (!rest || !cle) throw new Error("ChangeTheGame n'est pas configuré");
+  const r = await f(`${rest}/territories?select=id,name,level`, {
+    method: "POST",
+    headers: { apikey: cle, authorization: `Bearer ${jeton}`, "content-type": "application/json", prefer: "return=representation" },
+    body: JSON.stringify({ name: t.nom, level: t.niveau, granularity: t.granularite, summary: t.description, latitude: t.latitude, longitude: t.longitude }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error(`création du territoire refusée par ChangeTheGame (${r.status})`);
+  const x = ((await r.json()) as { id?: string; name?: string; level?: string }[])[0];
+  if (!x?.id || !UUID.test(x.id)) throw new Error("ChangeTheGame n'a pas renvoyé le territoire créé");
+  return { cible: "ctg_territoire", id: x.id, nom: String(x.name ?? t.nom), niveau: x.level ?? t.niveau };
+}
+
 /**
  * Le nom du lieu tel que le Pilote l'écrit en tête du titre d'une mission (« La Briktrie · collecte (Ottignies) » →
  * « La Briktrie »), ou null si le titre ne commence pas par un nom (pas de séparateur, ou rien qu'une commune).
@@ -250,6 +316,7 @@ export async function ficheChoisie(choix: string, connues: Pick<Fiche, "cible" |
   const f = connues.find((c) => c.cible === cible && c.id === id);
   if (f) return { cible: f.cible, id: f.id, nom: f.nom };
   if ((cible === "ctg_guild" || cible === "ctg_company") && jeton) return ficheCtgParId(cible, id, jeton);
+  if (cible === "ctg_territoire") return territoireCtgParId(id); // par exemple un territoire tout juste créé
   return null;
 }
 
