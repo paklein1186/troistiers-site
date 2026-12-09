@@ -373,6 +373,19 @@ if (p && coordination && acteur) {
     console.error("Repères du projet :", e);
   }
 }
+// En-tête : le pilote d'abord, puis les autres personnes (une seule fois chacune, rôles réunis).
+const personnesEntete: { id: string | null; nom: string; role: string }[] = [];
+if (p) {
+  const ajouter = (id: string | null, nom: string, role: string) => {
+    const deja = personnesEntete.find((x) => (id && x.id === id) || (!id && x.nom === nom));
+    const r = role.charAt(0).toLowerCase() + role.slice(1);
+    if (!deja) personnesEntete.push({ id, nom, role: r.charAt(0).toUpperCase() + r.slice(1) });
+    else if (!deja.role.toLowerCase().includes(r.toLowerCase())) deja.role += ` · ${r}`;
+  };
+  if (p.lead) ajouter(p.lead.id, p.lead.nom ?? "Profil", "Pilote");
+  for (const x of p.personnes ?? []) ajouter(x.id, x.nom, x.role);
+}
+const initiales = (nom: string) => nom.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((m) => m[0]!.toUpperCase()).join("");
 const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre actif", "N4 équipe", "N5 coordination"];
 ---
 <Base titre={p?.titre ?? "Projet"}>
@@ -385,20 +398,23 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
     <>
       <section class="hero">
         <h1 class="titre">{p.titre}</h1>
-        <p class="lead">
-          {[NATURES[p.nature] ?? p.nature, p.theme, p.territoire].filter(Boolean).join(" · ")}
-          {p.etape && <> · <strong>{libEtape(p.etape)}</strong>{p.etape_verrouillee && <span class="etiquette">verrouillée</span>}</>}
+        <p class="lead entete-reperes">
+          {[NATURES[p.nature] ?? p.nature, p.theme, p.territoire].filter((x, i, l): x is string => !!x && l.findIndex((y) => String(y ?? "").toLowerCase() === String(x).toLowerCase()) === i).join(" · ")}
+          {p.etape && <span class="etiquette etape">{libEtape(p.etape)}{p.etape_verrouillee && " · verrouillée"}</span>}
         </p>
         {p.phrase && <p>{p.phrase}</p>}
         {p.resume && (p.niveau < 4 || p.resume_valide) && <p>{p.resume}</p>}
         {p.enjeux && (p.niveau < 4 || p.enjeux_valide) && <p class="enjeux"><strong>Enjeux.</strong> {p.enjeux}</p>}
-        {p.lead && profilCtg(p.lead.id, chargerContenu().liens.changethegame_guilde) && <p class="doux">Pilotage : <a href={profilCtg(p.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>}
-        {(p.personnes ?? []).length > 0 && (
-          <p class="doux">Personnes impliquées : {p.personnes!.map((x, i) => (
-            <>{i > 0 && ", "}{x.id && profilCtg(x.id, chargerContenu().liens.changethegame_guilde) ? <a href={profilCtg(x.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={x.id}>{x.nom}</a> : x.nom} <span class="role">({x.role.toLowerCase()})</span></>
-          ))}</p>
+        {personnesEntete.length > 0 && (
+          <ul class="personnes-entete" aria-label="Personnes impliquées">
+            {personnesEntete.map((x) => {
+              const lien = x.id ? profilCtg(x.id, chargerContenu().liens.changethegame_guilde) : null;
+              const contenu = <><span class="initiales" aria-hidden="true">{initiales(x.nom)}</span><span class="qui"><span class="nom">{x.nom}</span><span class="role">{x.role}</span></span></>;
+              return <li>{lien ? <a href={lien} rel="noopener" data-personne={x.id}>{contenu}</a> : <span class="sans-lien">{contenu}</span>}</li>;
+            })}
+          </ul>
         )}
-        <p class="doux" style="font-size:.9rem">Vous voyez ce projet au niveau {NIVEAUX[p.niveau] ?? p.niveau}.</p>
+        <p class="vue-niveau">Votre vue : {NIVEAUX[p.niveau] ?? p.niveau}</p>
       </section>
 
 
@@ -1126,6 +1142,18 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
   .nouvelle { border-top: 1px solid var(--trait, #ddd); padding-top: 10px; margin-top: 10px; }
   .nouvelle .texte { max-width: 70ch; white-space: pre-wrap; }
   .enjeux { max-width: 70ch; color: var(--doux); }
+  .entete-reperes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .entete-reperes .etape { font-weight: 600; }
+  .personnes-entete { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: .9rem 0 .4rem; }
+  .personnes-entete a, .personnes-entete .sans-lien { display: inline-flex; align-items: center; gap: .55rem; padding: .3rem .8rem .3rem .3rem;
+    border-radius: 999px; background: var(--carte, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.08); text-decoration: none; color: inherit; }
+  .personnes-entete a:hover { box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+  .personnes-entete .initiales { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--terracotta, #c37450); color: #fff; font-size: .8rem; font-weight: 600; }
+  .personnes-entete .qui { display: flex; flex-direction: column; line-height: 1.15; }
+  .personnes-entete .nom { font-weight: 600; font-size: .95rem; }
+  .personnes-entete .role { font-size: .78rem; color: var(--doux); }
+  .vue-niveau { font-size: .8rem; color: var(--doux); margin: .3rem 0 0; }
   .proposition-ia { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--bordure, #ddd); }
   .proposition-ia h3 { font-size: 1rem; margin: 0 0 .4rem; }
   .proposition-champ { background: var(--fond-doux, rgba(195,116,80,.07)); border-radius: 10px; padding: .6rem .8rem; margin: .5rem 0; }
