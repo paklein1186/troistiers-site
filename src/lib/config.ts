@@ -21,6 +21,8 @@ export interface Espace {
   source?: string;
   lien?: string;
   sur_inscription?: boolean;
+  /** Niveau « resume » d'un espace à l'essai : nombre de réponses permises (entretien d'essai de nourrir_lieu). */
+  essai?: number;
 }
 
 export interface Profil {

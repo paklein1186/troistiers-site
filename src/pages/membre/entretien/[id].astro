@@ -6,6 +6,7 @@ import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import { markdownEnHtml } from "../../../lib/artefacts";
 import EtEnsuite from "../../../components/EtEnsuite.astro";
+import { essaiEntretien, essaiEpuise, reponsesDonnees } from "../../../lib/entretien-essai";
 import {
   ErreurEntretien, lireEntretien, repondreChoix, repondreEntretien, ROLES_ENTRETIEN, SOURCE_EXTENSIONS, SOURCE_MAX_OCTETS,
   transmettreSource, valeurChoix, type Entretien, type SourceEntretien,
@@ -17,6 +18,8 @@ const id = Astro.params.id ?? "";
 const ici = `/membre/entretien/${encodeURIComponent(id)}`;
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 if (niveauAcces(chargerCommunaute(), u, "nourrir_lieu") === "aucun") return Astro.redirect("/membre");
+// Sans adhésion : les premières réponses seulement, sans documents ni enquêtes (entretien d'essai du 10/12).
+const essai = essaiEntretien(chargerCommunaute(), u);
 const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (!jetons) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 garderJetons(Astro.cookies, jetons);
@@ -36,8 +39,19 @@ if (Astro.request.method === "POST") {
   const origine = Astro.request.headers.get("origin");
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const form = await Astro.request.formData();
-  const champ = String(form.get("champ_id") ?? "");
-  const nature = String(form.get("nature") ?? "");
+  let champ = String(form.get("champ_id") ?? "");
+  let nature = String(form.get("nature") ?? "");
+  // À l'essai : pas de document ; et plus rien une fois les premières réponses données (relu chez Space2, pas sur parole).
+  let bloque = false;
+  if (essai !== null) {
+    if (nature) { nature = ""; message = "Transmettre un document vient avec l'adhésion."; bloque = true; }
+    else {
+      try { bloque = essaiEpuise(essai, (await lireEntretien(jetons.acces, id)).historique); }
+      catch { bloque = true; }
+      if (bloque) message = `Vous avez répondu aux ${essai} premières questions. Pour continuer l'entretien, adhérez à Trois-Tiers.`;
+    }
+    if (bloque) champ = "";
+  }
   if (nature) {
     // Source transmise (document, lien, texte collé) : Space2 l'analyse, en tire l'essentiel et le remet à l'assistant.
     let source: SourceEntretien | null = null;
@@ -94,7 +108,7 @@ if (Astro.request.method === "POST") {
     }
   }
   brouillon = String(form.get("texte") ?? "").trim().slice(0, 4000);
-  if (!champ && !nature && brouillon) {
+  if (!bloque && !champ && !nature && brouillon) {
     try {
       await repondreEntretien(jetons.acces, id, brouillon);
       return Astro.redirect(`${ici}#fin`, 303);
@@ -114,6 +128,8 @@ try {
   console.error("Entretien (lecture) :", err);
   message ||= "L'assistant du réseau ne répond pas pour le moment.";
 }
+const donnees = e ? reponsesDonnees(e.historique) : 0;
+const fini = e ? essaiEpuise(essai, e.historique) : false;
 ---
 <Base titre={e?.nom_lieu ? `Entretien · ${e.nom_lieu}` : "Entretien"}>
   <p class="surtitre"><a href="/membre/entretien">Vos entretiens</a> · {e?.campagne_id ? "Enquête" : "Entretien"}</p>
@@ -121,6 +137,7 @@ try {
     <section class="hero">
       <h1>{e.nom_lieu ?? "Votre lieu"}</h1>
       <p class="doux">En tant que : {ROLES_ENTRETIEN[e.role] ?? e.role}. Vous pouvez vous arrêter à tout moment : la conversation est enregistrée.</p>
+      {essai !== null && !fini && <p class="pastille">Sans adhésion : réponse {Math.min(donnees + 1, essai)} sur {essai}</p>}
       {e.completion && (
         <div class="progression" role="progressbar" aria-valuenow={e.completion.pourcentage} aria-valuemin="0" aria-valuemax="100"
           aria-label={`Enquête remplie à ${e.completion.pourcentage} %`}>
@@ -147,7 +164,14 @@ try {
         </div>
       )}
 
-      {e.choix_rapide && (() => {
+      {fini && (
+        <section class="panneau essai" id="adherer">
+          <h2>Votre lieu est enregistré</h2>
+          <p>Merci : vous avez répondu aux {essai} premières questions, et elles sont gardées. Pour continuer l'entretien, compléter la fiche de votre lieu, exprimer ses besoins et le faire apparaître dans « Lieux à soutenir », adhérez à Trois-Tiers. Vous reprendrez ici, là où vous vous êtes arrêté·e.</p>
+          <p><a class="bouton" href="/adherer">Adhérer pour continuer</a> <a class="bouton creux" href="/membre">Retour à l'espace membre</a></p>
+        </section>
+      )}
+      {!fini && e.choix_rapide && (() => {
         const q = e.choix_rapide;
         return (
           <form method="post" class="panneau choix-rapide" id="choix">
@@ -183,7 +207,7 @@ try {
         );
       })()}
 
-      <details class="panneau sources" id="sources" open={sourceVide || undefined}>
+      {essai === null && <details class="panneau sources" id="sources" open={sourceVide || undefined}>
         <summary><strong>Transmettre un document, un lien ou un texte</strong> <span class="doux">: l'assistant en tire ce qui sert à la fiche du lieu</span></summary>
         {sourceVide && <p class="avertissement" role="status">Rien d'exploitable n'a été trouvé dans cette source.</p>}
         <div class="onglets-source" role="tablist" aria-label="Type de source">
@@ -210,9 +234,9 @@ try {
           <div class="rangee"><button type="submit">Transmettre le texte</button></div>
         </form>
         <p class="doux petit">Rien n'est conservé du fichier lui-même : seul ce que l'assistant en retient rejoint la fiche du lieu. Un PDF scanné (une image) ne peut pas être lu. 10 sources par jour au plus.</p>
-      </details>
+      </details>}
 
-      <form method="post" class="saisie panneau" id="saisie">
+      {!fini && <form method="post" class="saisie panneau" id="saisie">
         <label for="texte" class="doux">Votre réponse</label>
         <textarea id="texte" name="texte" rows="4" maxlength="4000" required placeholder="Répondez avec vos mots…">{brouillon}</textarea>
         <div class="rangee">
@@ -221,8 +245,8 @@ try {
           <span class="doux" id="attente" hidden>L'assistant note votre réponse et prépare la suite…</span>
           <a class="doux" href="/membre#nourrir" style="margin-left:auto">Arrêter pour l'instant</a>
         </div>
-      </form>
-      {!e.campagne_id && <EtEnsuite avancement={e.completion?.pourcentage ?? null} />}
+      </form>}
+      {essai === null && !e.campagne_id && <EtEnsuite avancement={e.completion?.pourcentage ?? null} />}
     </>
   )}
 </Base>
@@ -250,6 +274,8 @@ try {
   .petit { font-size: .88rem; }
   .apport { margin-top: 14px; border-left: 4px solid var(--relier); }
   .sources { margin-top: 20px; display: grid; gap: 12px; }
+  .essai { margin-top: 20px; border-left: 4px solid var(--accent); }
+  .essai h2 { margin-top: 0; }
   .sources summary { cursor: pointer; }
   .sources[open] summary { margin-bottom: 8px; }
   .onglets-source { display: flex; gap: 2px; width: fit-content; padding: 4px; background: var(--discret); border: 1px solid var(--trait); border-radius: 12px; }

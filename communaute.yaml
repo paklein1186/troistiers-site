@@ -131,7 +131,10 @@ espaces:
     libelle: Nourrir votre lieu (entretien et enquêtes)
     groupe: membre
     source: space2
-    acces: { badges: { adherent: complet, equipe: complet, actif: complet }, profils: { observateur: complet } }
+    # Entretien d'essai (demande de PA du 10/12) : sans adhérer (compte ChangeTheGame seul, ou observateur), on enregistre
+    # son lieu et on répond aux `essai` premières questions ; besoins, enquêtes et documents viennent avec l'adhésion.
+    essai: 5
+    acces: { badges: { adherent: complet, equipe: complet, actif: complet }, profils: { public: resume, observateur: resume } }
   bibliotheque:
     libelle: Agent Space2 (questions sur ce que les lieux et les membres ont partagé)
     groupe: membre

@@ -1,4 +1,5 @@
 ---
+import { essaiEntretien } from "../../lib/entretien-essai";
 import { lienFiche } from "../../lib/fiche-projet";
 import Base from "../../layouts/Base.astro";
 import { chargerCommunaute } from "../../lib/config";
@@ -54,6 +55,8 @@ const nbLibres = codes.filter((x) => !x.used).length;
 
 // « Nourrir votre lieu » : entretien Space2 et enquêtes en cours (espace nourrir_lieu de communaute.yaml).
 const nourrir = niveauAcces(c, u, "nourrir_lieu") !== "aucun";
+// Sans adhésion : entretien d'essai (enregistrer son lieu, premières questions ; demande de PA du 10/12).
+const essai = essaiEntretien(c, u);
 const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Accompagnants", pilote: "Pilotes (coordination)" };
 // Outils ouverts à cette personne, d'après communaute.yaml (groupe « outil »).
 // Un « outil » qui renvoie vers un onglet de l'espace membre (Mon lieu, Bibliothèque) est déjà dans le menu : pas de tuile en double.
@@ -109,7 +112,7 @@ const lienGuilde = chargerContenu().liens.changethegame_guilde;
 const NIVEAUX_QUETE: Record<MaQuete["niveau"], string> = { suivi: "suivi", contributeur: "contributeur·rice", equipe: "équipe", lead: "pilote" };
 
 let enquetes: Enquete[] = [];
-if (nourrir && onglet === "lieu") {
+if (nourrir && essai === null && onglet === "lieu") {
   try {
     enquetes = await chargerEnquetes();
   } catch (e) {
@@ -165,7 +168,15 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <p><a class="bouton" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
     )}
 
-      <section class="panneau-onglet" aria-labelledby="titre-attend">
+    {essai !== null && (
+      <section class="panneau-onglet essai" aria-labelledby="titre-essai">
+        <h2 id="titre-essai">Enregistrer votre lieu</h2>
+        <p>Sans adhérer, présentez votre lieu à l'assistant du réseau : vous répondez aux {essai} premières questions, et votre lieu est enregistré. Pour compléter sa fiche, exprimer ses besoins et le faire connaître dans le réseau, adhérez ensuite.</p>
+        <p><a class="bouton" href="/membre/entretien">Enregistrer mon lieu</a> <a class="bouton creux" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
+      </section>
+    )}
+
+      {!(observateur && (tachesOuvertes ?? 0) === 0 && codes.length + appels + demandes.length + evolutions.length === 0) && <section class="panneau-onglet" aria-labelledby="titre-attend">
         <h2 id="titre-attend">Ce qui vous attend</h2>
         <div class="t3">
           {(tachesOuvertes ?? 0) > 0 && (
@@ -200,7 +211,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           )}
         </div>
         {(tachesOuvertes ?? 0) === 0 && codes.length + appels + demandes.length + evolutions.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
-      </section>
+      </section>}
 
       {quetes.length > 0 && (
         <section class="panneau-onglet" aria-labelledby="titre-quetes">
@@ -252,10 +263,18 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <div class="t2">
         <div class="cellule">
           <h3>Présenter ou mettre à jour votre lieu</h3>
-          <p>Un entretien de quelques minutes avec l'assistant du réseau : activités, publics, bâtiment, gouvernance, besoins. Vous pouvez le reprendre là où vous l'avez laissé.</p>
-          <p><a class="bouton" href="/membre/entretien">Commencer l'entretien</a></p>
+          {essai === null
+            ? <p>Un entretien de quelques minutes avec l'assistant du réseau : activités, publics, bâtiment, gouvernance, besoins. Vous pouvez le reprendre là où vous l'avez laissé.</p>
+            : <p>Sans adhérer : enregistrez votre lieu et répondez aux {essai} premières questions de l'assistant du réseau. La suite de l'entretien, les besoins et les enquêtes viennent avec l'adhésion.</p>}
+          <p><a class="bouton" href="/membre/entretien">{essai === null ? "Commencer l'entretien" : "Enregistrer mon lieu"}</a></p>
         </div>
-        <div class="cellule">
+        {essai !== null ? (
+          <div class="cellule">
+            <h3>Pour aller plus loin</h3>
+            <p>Avec l'adhésion : l'entretien complet, vos besoins mis en avant dans « Lieux à soutenir », les enquêtes du réseau, et tout l'espace membre.</p>
+            <p><a class="bouton creux" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
+          </div>
+        ) : <div class="cellule">
           <h3>Enquêtes en cours</h3>
           {enquetes.length === 0 ? (
             <p class="doux">Aucune enquête ouverte en ce moment.</p>
@@ -270,7 +289,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               ))}
             </ul>
           )}
-        </div>
+        </div>}
       </div>
     </section>
   )}
@@ -420,6 +439,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 </Base>
 
 <style>
+  .essai { border-left: 4px solid var(--accent); }
   .mes-quetes { list-style: none; padding: 0; display: grid; gap: .6rem; }
   .mes-quetes li { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; }
   .tuile { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--encre); }
