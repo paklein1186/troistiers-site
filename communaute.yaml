@@ -106,21 +106,22 @@ espaces:
     # Handbook du 3/12 : tout public, mais à moitié floutées (« resume ») ; le texte entier et les liens pour les adhérents.
     acces: { tous: resume, badges: { adherent: complet, equipe: complet, actif: complet } }
   commun:
-    libelle: Commun
+    libelle: Ressources réservées aux membres
     groupe: membre
     acces: { badges: { adherent: complet, equipe: complet, financeur: filtre } }
   communaute_apprenante:
-    libelle: Communauté apprenante
+    libelle: La communauté sur ChangeTheGame
     groupe: membre
     lien: guilde_ctg
+    description: "Quêtes, discussions et ressources de la guilde Trois-Tiers."
     acces: { badges: { adherent: complet, equipe: complet }, profils: { observateur: resume } }
   nourrir_lieu:
-    libelle: Nourrir votre lieu (entretien et enquêtes Space2)
+    libelle: Nourrir votre lieu (entretien et enquêtes)
     groupe: membre
     source: space2
     acces: { badges: { adherent: complet, equipe: complet, actif: complet }, profils: { observateur: complet } }
   bibliotheque:
-    libelle: Bibliothèque (questions à l'assistant Space2)
+    libelle: Bibliothèque (questions à l'assistant du réseau)
     groupe: membre
     source: space2
     # Observateur : « resume » = question d'essai (Handbook du 3/12), nombre dans assistants.observateur.
@@ -150,7 +151,7 @@ espaces:
     description: "Quêtes, besoins et ressources, discussions de la communauté."
     acces: { badges: { adherent: complet, equipe: complet }, profils: { observateur: complet } }
   outil_space2:
-    libelle: Mon lieu et la bibliothèque (Space2)
+    libelle: Mon lieu et la bibliothèque
     groupe: outil
     lien: "/membre?onglet=lieu"
     description: "L'entretien qui dresse le profil d'un lieu et les enquêtes, intégrés au site ; la bibliothèque du réseau est dans l'onglet Bibliothèque."

@@ -27,7 +27,7 @@ const filtres = projets;
         <p class="enjeux"><strong>Enjeux</strong> {p.enjeux}{p.niveau >= 4 && !p.enjeux_valide && <span class="brouillon">brouillon</span>}</p>
       )}
       {p.lead && profil(p) && (
-        <p class="lead-contact">Pilotage : <a href={profil(p)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>
+        <p class="lead-contact">Référent·e : <a href={profil(p)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>
       )}
       {(p.personnes ?? []).length > 0 && (
         <p class="lead-contact">Avec : {p.personnes!.map((x, i) => (

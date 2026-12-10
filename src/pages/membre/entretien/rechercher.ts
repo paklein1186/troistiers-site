@@ -23,6 +23,6 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
     return json({ lieux: q.length >= 2 ? await chercherLieuxEntretien(jetons.acces, q) : [] });
   } catch (e) {
     console.error("Entretien (recherche) :", e);
-    return json({ erreur: "Space2 ne répond pas" }, 502);
+    return json({ erreur: "L'assistant du réseau ne répond pas" }, 502);
   }
 };

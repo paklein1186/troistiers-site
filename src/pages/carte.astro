@@ -20,14 +20,14 @@ lieux = lieux.filter((l) => dansLesPays(l, pays));
 const points = pointsCarte(lieux);
 const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_lieu));
 ---
-<Base titre="Carte des lieux" description="Les lieux du réseau Trois-Tiers sur une carte, à partir des profils Space2.">
+<Base titre="Carte des lieux" description="Les lieux du réseau Trois-Tiers sur une carte, à partir de leurs entretiens de présentation.">
   <section class="hero">
     <p class="surtitre">Cartographie</p>
     <h1>Carte des lieux</h1>
-    <p class="lead">{lieux.length} lieux en Belgique connus de Space2, dont {points.length} localisés. Cliquez sur un point pour ouvrir la fiche du lieu.</p>
+    <p class="lead">{lieux.length} lieux en Belgique connus du réseau, dont {points.length} localisés. Cliquez sur un point pour ouvrir la fiche du lieu.</p>
     <p><a href="/observatoire">Les mêmes lieux en chiffres : l'observatoire →</a></p>
   </section>
-  {exemple && <p class="avertissement">Données d'exemple : l'API de Space2 n'est pas encore configurée.</p>}
+  {exemple && <p class="avertissement">Données d'exemple : la base des lieux n'est pas encore branchée.</p>}
   {erreur && <p class="avertissement">{erreur}</p>}
 
   <fieldset class="filtres" aria-label="Filtrer par catégorie">
@@ -41,7 +41,7 @@ const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_l
   <div id="carte" class="carte-lieux" data-points={JSON.stringify(points)} role="region" aria-label="Carte des lieux">
     <noscript><p class="doux" style="padding:16px">La carte a besoin de JavaScript ; la liste des lieux est ci-dessous.</p></noscript>
   </div>
-  <p class="doux" style="font-size:.85rem">Fond de carte © contributeurs OpenStreetMap. Les fiches viennent de Space2 : un lieu met son profil à jour, la carte suit.</p>
+  <p class="doux" style="font-size:.85rem">Fond de carte © contributeurs OpenStreetMap. Les fiches viennent des entretiens de présentation : un lieu met son profil à jour, la carte suit.</p>
 
   <section class="bloc">
     <h2>Tous les lieux</h2>

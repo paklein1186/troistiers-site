@@ -95,10 +95,10 @@ const profil = (p: ProjetMembre) => (p.lead?.id ? profilCtg(p.lead.id, lienGuild
 const brouillons = projets.filter((p) => p.niveau >= 4 && ((p.resume && !p.resume_valide) || (p.enjeux && !p.enjeux_valide))).length;
 const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ?? NATURES[p.nature] ?? p.nature;
 ---
-<Base titre="Projets et missions">
+<Base titre="Projets">
   <p class="surtitre"><a href="/membre">Espace membres</a> · Projets</p>
   <section class="hero">
-    <h1>Projets et missions</h1>
+    <h1>Projets</h1>
     <p class="lead">Les projets du réseau que vous pouvez voir, selon votre adhésion et votre rôle dans chacun. Ce qui est réservé à une équipe le reste.</p>
     {acteur && baseConfiguree() && (peutProposer
       ? <p><a class="bouton" href={`${ici}?proposer=1#proposer`}>Proposer un projet</a> <span class="doux">· pour rejoindre une équipe, ouvrez son projet</span></p>
@@ -138,7 +138,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
               <a href={lien({ sans_referent: sansRef ? "" : "1" })} aria-current={sansRef ? "true" : undefined}>Sans référent·e · {projets.filter((p) => p.sans_referent).length}</a>
             )}
           </nav>
-          {brouillons > 0 && <a class="bouton creux" href={`${ici}/brouillons`}>Brouillons à valider · {brouillons}</a>}
+          {brouillons > 0 && <a class="bouton creux" href={`${ici}/brouillons`}>Textes à valider · {brouillons}</a>}
           <nav class="vues" aria-label="Affichage">
             <a href={lien({ vue: "vignettes" })} aria-current={vue === "vignettes" ? "true" : undefined}>Vignettes</a>
             <a href={lien({ vue: "liste" })} aria-current={vue === "liste" ? "true" : undefined}>Liste</a>
@@ -173,7 +173,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
                 {[p.territoire, p.etape ? libellesEtapes[p.etape] ?? p.etape : null].filter(Boolean).join(" · ") || (p.phrase ?? "")}
               </p>
               {p.resume && <p class="ligne-resume">{p.resume}</p>}
-              {p.lead && profil(p) && <p class="ligne-resume doux">Pilotage : <a href={profil(p)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>}
+              {p.lead && profil(p) && <p class="ligne-resume doux">Référent·e : <a href={profil(p)!} rel="noopener" data-personne={p.lead.id}>{p.lead.nom ?? "profil"}</a></p>}
             </li>
           ))}
         </ul>

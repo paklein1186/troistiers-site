@@ -33,10 +33,10 @@ try {
     <p class="surtitre">Lieux</p>
     <h1>Des lieux, et ce dont ils ont besoin</h1>
     <p class="lead">{adherents
-      ? "Les lieux adhérents de Trois-Tiers et les besoins qu'ils mettent en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent de Space2 : quand un lieu met son profil à jour, sa fiche change ici."
-      : "Des lieux du réseau, chacun avec sa synthèse et les besoins qu'il met en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent de Space2 : quand un lieu met son profil à jour, sa fiche change ici."}</p>
+      ? "Les lieux adhérents de Trois-Tiers et les besoins qu'ils mettent en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent des entretiens de présentation : quand un lieu met son profil à jour, sa fiche change ici."
+      : "Des lieux du réseau, chacun avec sa synthèse et les besoins qu'il met en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent des entretiens de présentation : quand un lieu met son profil à jour, sa fiche change ici."}</p>
   </section>
-  {exemple && <p class="avertissement">Données d'exemple : l'API de Space2 n'est pas encore configurée.</p>}
+  {exemple && <p class="avertissement">Données d'exemple : la base des lieux n'est pas encore branchée.</p>}
   {erreur && <p class="avertissement">{erreur}</p>}
   <div class="grille">
     {lieux.map((l) => (
@@ -57,7 +57,7 @@ try {
         <article class="carte">
           <h2 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id, Astro.locals.langue)} rel="noopener">{l.nom}</a></h2>
           {l.territoire && <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{l.territoire}</p>}
-          <p style="margin:0;font-size:14px;color:var(--doux)">Fiche Space2 à venir : ses besoins sont sur ChangeTheGame.</p>
+          <p style="margin:0;font-size:14px;color:var(--doux)">Fiche du lieu à venir : ses besoins sont sur ChangeTheGame.</p>
         </article>
       ))}
     </div>

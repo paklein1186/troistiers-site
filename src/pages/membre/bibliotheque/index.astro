@@ -99,7 +99,7 @@ const restantes = Math.max(0, quota - questionsUtilisees(u.email));
   <p class="surtitre"><a href="/membre">Espace membres</a> · Bibliothèque</p>
   <section class="hero">
     <h1>Interroger la bibliothèque du réseau</h1>
-    <p class="lead">Posez une question en langage courant : l'assistant de Space2 cherche dans ce que les lieux et les membres ont partagé (profils, besoins, bonnes pratiques, études, contributions) et cite ses sources.</p>
+    <p class="lead">Posez une question en langage courant : l'assistant du réseau cherche dans ce que les lieux et les membres ont partagé (profils, besoins, bonnes pratiques, études, contributions) et cite ses sources.</p>
   </section>
 
   {!ouvert ? (
@@ -109,7 +109,7 @@ const restantes = Math.max(0, quota - questionsUtilisees(u.email));
       <div class="rangee"><a class="bouton" href="/adherer">Adhérer</a></div>
     </section>
   ) : !space2Configure() ? (
-    <p class="avertissement">La bibliothèque n'est pas encore branchée à Space2.</p>
+    <p class="avertissement">La bibliothèque n'est pas encore branchée.</p>
   ) : !jeton ? (
     <section class="panneau bloc">
       <p>Pour retrouver vos conversations, reconnectez-vous avec ChangeTheGame.</p>
@@ -150,7 +150,7 @@ const restantes = Math.max(0, quota - questionsUtilisees(u.email));
       <section class="bloc">
         <h2>Vos conversations</h2>
         {conversations.length === 0 ? (
-          <p class="doux">Aucune conversation pour l'instant. Elles sont aussi visibles dans l'onglet Bibliothèque de Space2.</p>
+          <p class="doux">Aucune conversation pour l'instant. Elles restent ici, et vous pouvez les reprendre.</p>
         ) : (
           <ul class="historique">
             {conversations.map((cv) => (

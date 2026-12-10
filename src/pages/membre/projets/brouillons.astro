@@ -54,10 +54,10 @@ try {
 }
 const valid = Number(Astro.url.searchParams.get("valides") ?? 0);
 ---
-<Base titre="Brouillons à valider">
+<Base titre="Textes à valider">
   <p class="surtitre"><a href="/membre/coordination">Coordination</a> · <a href="/membre/coordination/a-traiter">À traiter</a> · Textes à valider</p>
   <section class="hero">
-    <h1>Brouillons à valider</h1>
+    <h1>Textes à valider</h1>
     <p class="lead">Les résumés et les enjeux rédigés pour vos projets. Relisez, corrigez si besoin, puis validez : ils s'affichent alors pour les membres (et pour le public quand le projet l'est).</p>
   </section>
   {valid > 0 && <p class="pastille" role="status">{valid} projet{valid > 1 ? "s" : ""} validé{valid > 1 ? "s" : ""}.</p>}
