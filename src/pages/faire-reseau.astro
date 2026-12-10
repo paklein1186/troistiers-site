@@ -1,59 +1,22 @@
 ---
 import Base from "../layouts/Base.astro";
 import { chargerContenu } from "../lib/contenu";
-import { chargerObservatoire, space2Configure, type Effectif, type Observatoire } from "../lib/space2";
 
-// Lieux › Faire réseau : l'impact des lieux en Belgique (agrégats de l'observatoire Space2, jamais une fiche) et les
-// mutualisations entre lieux (data/contenu.yaml, faire_reseau).
+// Outils partagés › Faire réseau (review d'Eveline du 10/12) : ce que les lieux mettent en commun (data/contenu.yaml,
+// faire_reseau). Les chiffres d'impact sont passés dans l'Observatoire.
 const k = chargerContenu();
 const contenu = k.faire_reseau;
-let obs: Observatoire | null = null;
-try {
-  obs = space2Configure() ? await chargerObservatoire(k.carte?.pays ?? ["Belgique"]) : null;
-} catch (e) {
-  console.error("Faire réseau (observatoire) :", e);
-}
-const t = obs?.totaux;
-const r = obs?.repartitions;
-const nombre = (n: number) => n.toLocaleString("fr-BE");
-const somme = (l: Effectif[] = []) => l.reduce((a, x) => a + x.n, 0);
-// Part d'une réponse parmi les lieux qui ont répondu (null si trop peu de réponses pour en dire quelque chose).
-const part = (l: Effectif[] | undefined, test: (v: string) => boolean) => {
-  const total = somme(l);
-  return l && total >= 3 ? Math.round((100 * somme(l.filter((x) => test(x.valeur.toLowerCase())))) / total) : null;
-};
-const rural = part(r?.milieu, (v) => v.includes("rural"));
-const hausse = part(r?.evolution_frequentation_3ans, (v) => v.includes("hausse") || v.includes("augment"));
-const categories = [...(r?.categories ?? [])].sort((a, b) => b.n - a.n).slice(0, 4).map((x) => x.valeur.toLowerCase());
 const ETATS: Record<string, string> = { "En cours": "encours", "En préparation": "preparation", "À construire": "construire" };
 ---
-<Base titre="Faire réseau" description="L'impact des lieux à haute valeur ajoutée territoriale en Belgique, et ce que les lieux mettent en commun : emplois partagés, activation territoriale, portes ouvertes, financements.">
+<Base titre="Faire réseau" description="Ce que les lieux à haute valeur ajoutée territoriale mettent en commun : emplois partagés, activation territoriale, portes ouvertes, financements.">
   <section class="hero">
-    <p class="surtitre">Lieux</p>
+    <p class="surtitre">Outils partagés</p>
     <h1>Faire réseau</h1>
     <p class="lead">{contenu?.intro}</p>
   </section>
 
-  <section class="bloc" aria-labelledby="titre-impact">
-    <div class="titre-bloc"><h2 id="titre-impact">L'impact des lieux en Belgique</h2><a href="/observatoire">Tout l'observatoire →</a></div>
-    {t ? (
-      <>
-        <div class="tuiles">
-          <div class="tuile"><span class="chiffre">{nombre(t.lieux)}</span><span>lieux recensés</span></div>
-          {t.etp_geres && <div class="tuile"><span class="chiffre">{nombre(Math.round(t.etp_geres.total))}</span><span>emplois équivalents temps plein</span><span class="base"><span>{t.etp_geres.n}</span> <span>lieux ont répondu</span></span></div>}
-          {t.frequentation_semaine_moyenne && <div class="tuile"><span class="chiffre">{nombre(t.frequentation_semaine_moyenne.moyenne)}</span><span>passages par semaine et par lieu, en moyenne</span><span class="base"><span>{t.frequentation_semaine_moyenne.n}</span> <span>lieux ont répondu</span></span></div>}
-          {t.surface_batie_m2 && <div class="tuile"><span class="chiffre">{nombre(t.surface_batie_m2.total)} m²</span><span>de bâti remis en usage</span><span class="base"><span>{t.surface_batie_m2.n}</span> <span>lieux ont répondu</span></span></div>}
-        </div>
-        <ul class="simple synthese">
-          {categories.length > 0 && <li><span>Les lieux les plus représentés :</span> <span>{categories.join(", ")}</span></li>}
-          {rural !== null && <li><strong>{rural} %</strong> <span>des lieux qui ont répondu se situent en milieu rural.</span></li>}
-          {hausse !== null && <li><strong>{hausse} %</strong> <span>voient leur fréquentation augmenter depuis trois ans.</span></li>}
-        </ul>
-        <p class="doux petit">Chiffres additionnés à partir des entretiens de présentation des lieux, jamais une fiche individuelle. Chaque lieu qui <a href="/lieux/presenter">présente son lieu</a> affine cette image.</p>
-      </>
-    ) : (
-      <p class="doux">Les chiffres de l'observatoire ne sont pas disponibles pour le moment. <a href="/observatoire">L'observatoire</a></p>
-    )}
+  <section class="bloc">
+    <p>L'impact des lieux en Belgique, en chiffres : <a href="/observatoire">l'observatoire</a>.</p>
   </section>
 
   <section class="bloc" aria-labelledby="titre-mutualiser">

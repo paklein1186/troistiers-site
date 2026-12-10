@@ -1,6 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
 import CarteSavoir from "../../components/CarteSavoir.astro";
+import Liste from "../../components/Liste.astro";
+import { chargerContenu } from "../../lib/contenu";
 import { chargerSavoirs, chercherSavoirs, descendants, enfants, lienSavoir, sections } from "../../lib/savoirs";
 
 // Apprendre › Savoirs : la bibliothèque ouverte reprise de l'ancien site (data/savoirs/, scripts/importer-odoo-savoirs.mjs).
@@ -63,6 +65,13 @@ const fil = (id: number) => {
         );
       })}
     </div>
+  </section>
+
+  {/* Ressources fusionnées dans Savoirs (review d'Eveline du 10/12) : /ressources renvoie ici. */}
+  <section class="bloc" id="ressources">
+    <h2>Études, analyses et outils</h2>
+    <p>Ce que la communauté apprend est publié sous licence CC BY-SA 4.0, pour que d'autres lieux s'en servent.</p>
+    <Liste elements={chargerContenu().ressources.map((r) => ({ cle: r.type, ...r }))} />
   </section>
 
   <section class="bloc">

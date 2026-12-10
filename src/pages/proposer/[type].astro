@@ -13,7 +13,7 @@ const f = FORMULAIRES[type];
 const RETOURS: Record<string, { href: string; libelle: string }> = {
   evenement: { href: "/agenda", libelle: "Agenda" },
   tiers_a_tiers: { href: "/tiers-a-tiers", libelle: "Tiers à Tiers" },
-  ressource: { href: "/ressources", libelle: "Ressources" },
+  ressource: { href: "/savoirs#ressources", libelle: "Savoirs" },
 };
 const retour = RETOURS[type] ?? { href: "/", libelle: "Accueil" };
 ---

@@ -24,6 +24,15 @@ const r = vue?.repartitions;
 const t = vue?.totaux;
 const em = vue?.emploi;
 const nombre = (n: number) => n.toLocaleString("fr-BE");
+// Repris de Faire réseau (review d'Eveline du 10/12, L8) : ce que disent les chiffres, en trois phrases.
+const somme = (l: { n: number }[] = []) => l.reduce((a, x) => a + x.n, 0);
+const part = (l: { valeur: string; n: number }[] | undefined, test: (v: string) => boolean) => {
+  const total = somme(l);
+  return l && total >= 3 ? Math.round((100 * somme(l.filter((x) => test(x.valeur.toLowerCase())))) / total) : null;
+};
+const rural = part(r?.milieu, (v) => v.includes("rural"));
+const hausse = part(r?.evolution_frequentation_3ans, (v) => v.includes("hausse") || v.includes("augment"));
+const plusRepresentees = [...(r?.categories ?? [])].sort((a, b) => b.n - a.n).slice(0, 4).map((x) => x.valeur.toLowerCase());
 const MODES: Record<string, string> = { voiture: "En voiture", velo: "À vélo", pied: "À pied", transport_commun: "En transport en commun" };
 const PROVENANCE: Record<string, string> = { commune: "De la commune", limitrophe: "Des communes voisines", plus_loin: "De plus loin" };
 ---
@@ -31,7 +40,7 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
   <section class="hero">
     <p class="surtitre">Observatoire des lieux</p>
     <h1>Les lieux en chiffres</h1>
-    <p class="lead">Ce que les lieux de Belgique déclarent dans leur entretien de présentation, additionné : jamais une fiche individuelle. Chaque lieu qui complète son profil fait progresser l'image commune.</p>
+    <p class="lead">L'impact des lieux en Belgique, à partir de ce qu'ils déclarent en se présentant. <a href="/lieux/presenter">Chaque lieu qui se présente affine cette image.</a></p>
   </section>
 
   {(!space2Configure() || erreur) && (
@@ -61,6 +70,14 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
         {t.etp_geres && <div class="tuile"><span class="chiffre">{nombre(Math.round(t.etp_geres.total))}</span><span>emplois équivalents temps plein ({t.etp_geres.n} lieux)</span></div>}
         {t.frequentation_semaine_moyenne && <div class="tuile"><span class="chiffre">{nombre(t.frequentation_semaine_moyenne.moyenne)}</span><span>passages par semaine en moyenne ({t.frequentation_semaine_moyenne.n} lieux)</span></div>}
       </section>
+
+      {(plusRepresentees.length > 0 || rural !== null || hausse !== null) && (
+        <ul class="simple synthese">
+          {plusRepresentees.length > 0 && <li>Les lieux les plus représentés : {plusRepresentees.join(", ")}.</li>}
+          {rural !== null && <li><strong>{rural} %</strong> des lieux qui ont répondu se situent en milieu rural.</li>}
+          {hausse !== null && <li><strong>{hausse} %</strong> voient leur fréquentation augmenter depuis trois ans.</li>}
+        </ul>
+      )}
 
       {!r ? (
         <p class="avertissement">Moins de {vue.seuil_min_lieux} lieux sur ce territoire : le détail n'est pas affiché, pour qu'aucun lieu ne soit reconnaissable.</p>
@@ -109,8 +126,8 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
 
       <section class="bloc panneau">
         <h2>Faire progresser l'observatoire</h2>
-        <p>Vous faites vivre un lieu ? Son entretien de présentation l'ajoute à la carte et à ces chiffres.</p>
-        <div class="rangee"><a class="bouton" href="/membre?onglet=lieu">Nourrir votre lieu</a><a class="bouton creux" href="/carte">Voir la carte</a></div>
+        <p>Vous faites vivre un lieu ? En le présentant, vous l'ajoutez à la carte et à ces chiffres.</p>
+        <div class="rangee"><a class="bouton" href="/lieux/presenter">Présenter votre lieu</a><a class="bouton creux" href="/carte">Voir la carte</a></div>
       </section>
     </>
   )}
