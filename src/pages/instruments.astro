@@ -22,7 +22,7 @@ const veille = etapes_projet.liste.find((e) => e.id === "P0")?.competences.find(
     <nav class="sommaire" aria-label="Sur cette page">
       <a href="#fonds"><b>Financer</b><span>Subsides, coopérateurs, banques, mécènes</span></a>
       <a href="#foncier"><b>Sécuriser le foncier</b><span>Montages et foncière coopérative</span></a>
-      <a href="#numerique"><b>S'outiller</b><span>Carte, observatoire, coopération, bibliothèque</span></a>
+      <a href="#numerique"><b>S'outiller</b><span>Carte, observatoire, coopération, agent Space2</span></a>
     </nav>
   </section>
 
@@ -40,7 +40,7 @@ const veille = etapes_projet.liste.find((e) => e.id === "P0")?.competences.find(
     </div>
     {veille && <p class="doux">En amont, une <strong>veille des financements</strong> : {veille.contenu.toLowerCase()}.</p>}
     <div class="rangee">
-      <a class="bouton" href="/contact">Construire votre plan de financement</a>
+      <a class="bouton" href="/contact">Parlons de votre plan de financement</a>
       <a class="bouton creux" href="/actualites/opportunites">Les appels à projets ouverts</a>
     </div>
     <p class="doux petit">Partenaires financiers : <AFaire v={k.contact.partenaires_financiers} /></p>
@@ -83,7 +83,7 @@ const veille = etapes_projet.liste.find((e) => e.id === "P0")?.competences.find(
       <a class="cellule outil" href="/carte"><h3>La carte des lieux</h3><p>Les lieux du réseau, leurs activités et ceux qui cherchent un soutien.</p><span class="pour">Ouvert à tous</span></a>
       <a class="cellule outil" href="/observatoire"><h3>L'observatoire</h3><p>Ce que les lieux produisent sur leur territoire, en chiffres agrégés par région.</p><span class="pour">Ouvert à tous</span></a>
       <a class="cellule outil" href={k.liens.changethegame_guilde} rel="noopener"><h3>ChangeTheGame</h3><p>La plateforme de coopération : talents, ressources, quêtes et besoins, pour rapprocher ce qui manque à un lieu et ce que d'autres peuvent apporter.</p><span class="pour">Gratuit, sur inscription</span></a>
-      <a class="cellule outil" href="/membre/bibliotheque"><h3>La bibliothèque</h3><p>Posez vos questions : un assistant cherche dans ce que les lieux et les membres ont partagé, et cite ses sources.</p><span class="pour">Membres</span></a>
+      <a class="cellule outil" href="/agent-space2"><h3>L'agent Space2</h3><p>Posez vos questions : un assistant cherche dans ce que les lieux et les membres ont partagé, et cite ses sources.</p><span class="pour">Membres</span></a>
       <a class="cellule outil" href="/actualites/opportunites"><h3>Appels et opportunités</h3><p>Les appels à projets et rendez-vous utiles aux lieux, repérés et tenus à jour par l'équipe.</p><span class="pour">Membres</span></a>
     </div>
     <div class="rangee"><a class="bouton" href="/adherer">Devenir membre</a></div>

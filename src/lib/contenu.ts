@@ -26,7 +26,7 @@ export interface Contenu {
   /** Page « Faire réseau » (/faire-reseau) : les mutualisations entre lieux. */
   faire_reseau?: { intro: string; mutualisations: { id: string; titre: string; texte: string; exemples?: string[]; etat: string; lien?: string; lien_texte?: string }[] };
   /** Offre de services (/services), séparée de l'adhésion ; prix « a_completer » = à préciser. */
-  services?: { titre: string; pour: string; prix: string; lien?: string }[];
+  services?: { titre: string; pour: string; prix: string; lien?: string; tarif_jour?: number; jours?: number | string }[];
 }
 
 let cache: Contenu | null = null;
@@ -35,4 +35,13 @@ export function chargerContenu(chemin = resolve(process.cwd(), "data/contenu.yam
   if (cache) return cache;
   cache = parse(readFileSync(chemin, "utf8")) as Contenu;
   return cache;
+}
+
+/** Prix d'un service au forfait (T1, 10/12) : tarif journalier × jours, HTVA ; sans jours fixés, le tarif journalier. */
+export function prixService(x: { prix: string; tarif_jour?: number; jours?: number | string }): string {
+  if (!x.tarif_jour) return x.prix;
+  const eur = (n: number) => `${n.toLocaleString("fr-BE")} €`;
+  return typeof x.jours === "number"
+    ? `Forfait ${eur(x.tarif_jour * x.jours)} HTVA (${x.jours} ${x.jours > 1 ? "jours" : "jour"} × ${eur(x.tarif_jour)})`
+    : `Forfait sur la base de ${eur(x.tarif_jour)} HTVA par jour`;
 }

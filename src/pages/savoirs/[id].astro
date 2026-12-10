@@ -1,6 +1,10 @@
 ---
 import Base from "../../layouts/Base.astro";
 import CarteSavoir from "../../components/CarteSavoir.astro";
+import SuiteMembres from "../../components/SuiteMembres.astro";
+import { extraitHtml } from "../../lib/floute";
+import { chargerCommunaute } from "../../lib/config";
+import { niveauAcces } from "../../lib/acces";
 import { ancetres, chargerSavoirs, enfants, lienSavoir, rendreSavoir, savoir, texteSavoir, voisins } from "../../lib/savoirs";
 
 // Un savoir de la bibliothèque ouverte (data/savoirs/<id>.md), avec ses sous-articles et ses voisins.
@@ -12,7 +16,12 @@ if (!s) return new Response("Article introuvable", { status: 404 });
 // Déjà publié dans l'archive Tiers à Tiers : une seule adresse.
 if (s.tiers_a_tiers) return Astro.redirect(lienSavoir(s), 301);
 
-const { html, sommaire } = rendreSavoir(texteSavoir(s.id));
+const complet = rendreSavoir(texteSavoir(s.id));
+// H9 (10/12) : 20 % du texte en accès libre, le reste aux membres qui cotisent (espace « savoirs »).
+const toutLire = niveauAcces(chargerCommunaute(), Astro.locals.utilisateur, "savoirs") === "complet";
+const extrait = toutLire ? { html: complet.html, coupe: false } : extraitHtml(complet.html);
+const html = extrait.html;
+const sommaire = toutLire ? complet.sommaire : [];
 const fil = ancetres(arbre, s.id);
 const sous = enfants(arbre, s.id);
 const { precedent, suivant } = voisins(arbre, s.id);
@@ -40,6 +49,7 @@ const parent = fil.at(-1);
   )}
 
   {html.trim() && <article class="texte-savoir" set:html={html} data-no-translate lang="fr" />}
+  {extrait.coupe && <SuiteMembres />}
 
   {sous.length > 0 && (
     <section class="bloc">

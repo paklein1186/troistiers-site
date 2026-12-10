@@ -53,9 +53,9 @@ const euros = (cents: number, devise: string) =>
   new Intl.NumberFormat("fr-BE", { style: "currency", currency: devise.toUpperCase(), minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 ---
 <Base titre="Acheter des questions">
-  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/bibliotheque">Bibliothèque</a> · Questions</p>
+  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/bibliotheque">Agent Space2</a> · Questions</p>
   <section class="hero">
-    <h1>Plus de questions à la bibliothèque</h1>
+    <h1>Plus de questions à l'agent Space2</h1>
     <p class="lead">Votre adhésion comprend {quota} questions par mois. Au-delà, vous pouvez acheter des questions supplémentaires, valables sans limite de durée : elles servent dès que celles du mois sont épuisées.</p>
   </section>
 
@@ -109,7 +109,7 @@ const euros = (cents: number, devise: string) =>
       </div>
     </section>
   )}
-  <p><a href="/membre/bibliotheque">← Retour à la bibliothèque</a></p>
+  <p><a href="/membre/bibliotheque">← Retour à l'agent Space2</a></p>
 </Base>
 
 <style>

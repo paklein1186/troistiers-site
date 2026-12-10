@@ -150,7 +150,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
       ],
     },
     d.bibliotheque && {
-      id: "bibliotheque", href: "/membre/bibliotheque", libelle: "Bibliothèque",
+      id: "bibliotheque", href: "/membre/bibliotheque", libelle: "Agent Space2",
       prefixes: ["/membre/bibliotheque"],
       sous: [
         { href: "/membre/bibliotheque", libelle: "Interroger" },

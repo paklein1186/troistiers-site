@@ -1,21 +1,29 @@
 ---
 import Base from "../../layouts/Base.astro";
+import SuiteMembres from "../../components/SuiteMembres.astro";
 import { articleRencontre, chargerTiersATiers } from "../../lib/accompagnement";
+import { extraitHtml } from "../../lib/floute";
+import { chargerCommunaute } from "../../lib/config";
+import { niveauAcces } from "../../lib/acces";
 
 // Un article Tiers à Tiers (data/tiers-a-tiers/<id>.md, rendu sans HTML brut).
 const id = Astro.params.id ?? "";
 const r = chargerTiersATiers().rencontres.find((x) => x.id === id && x.article);
 const html = r ? articleRencontre(id) : null;
 if (!r || !html) return new Response("Article introuvable", { status: 404 });
+// H9 (10/12) : les rencontres sont ouvertes à tous ; leur compte rendu, 20 % en accès libre, le reste aux membres.
+const toutLire = niveauAcces(chargerCommunaute(), Astro.locals.utilisateur, "savoirs") === "complet";
+const extrait = toutLire ? { html, coupe: false } : extraitHtml(html);
 ---
 <Base titre={r.titre} description={r.resume}>
-  <p class="surtitre"><a href="/tiers-a-tiers">Tiers à Tiers</a>{r.invite && ` · avec ${r.invite}`}</p>
+  <p class="surtitre"><a href="/savoirs">Savoirs</a> · <a href="/savoirs#tiers-a-tiers">Tiers à Tiers</a>{r.invite && ` · avec ${r.invite}`}</p>
   <h1>{r.titre}</h1>
   <p class="lead">{r.resume}</p>
-  <article class="texte" set:html={html} data-no-translate lang="fr" />
+  <article class="texte" set:html={extrait.html} data-no-translate lang="fr" />
+  {extrait.coupe && <SuiteMembres />}
   <section class="bloc cellule">
     <p>Envie de contribuer à ces réflexions, de partager vos pratiques ou de proposer un prochain Tiers à Tiers ? <a href="/proposer/tiers-a-tiers">Proposez un thème</a>.</p>
-    <p><a href="/tiers-a-tiers">← Toutes les rencontres</a></p>
+    <p><a href="/savoirs#tiers-a-tiers">← Tous les comptes rendus</a> · <a href="/tiers-a-tiers">Prochaines rencontres</a></p>
   </section>
 </Base>
 

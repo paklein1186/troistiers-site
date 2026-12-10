@@ -79,7 +79,7 @@ if (Astro.request.method === "POST" && ouvert && jeton) {
         const s = e instanceof ErreurEntretien ? e.statut : 0;
         message = s === 429
           ? "Beaucoup de questions en même temps : réessayez dans une minute (cette question n'est pas décomptée)."
-          : "L'assistant n'a pas pu répondre. Réessayez ; cette question n'est pas décomptée.";
+          : "L'agent n'a pas pu répondre. Réessayez ; cette question n'est pas décomptée.";
       }
     }
   }
@@ -95,21 +95,21 @@ if (ouvert && jeton && space2Configure()) {
 }
 const restantes = Math.max(0, quota - questionsUtilisees(u.email));
 ---
-<Base titre="Bibliothèque">
-  <p class="surtitre"><a href="/membre">Espace membres</a> · Bibliothèque</p>
+<Base titre="Agent Space2">
+  <p class="surtitre"><a href="/membre">Espace membres</a> · Agent Space2</p>
   <section class="hero">
-    <h1>Interroger la bibliothèque du réseau</h1>
-    <p class="lead">Posez une question en langage courant : l'assistant du réseau cherche dans ce que les lieux et les membres ont partagé (profils, besoins, bonnes pratiques, études, contributions) et cite ses sources.</p>
+    <h1>Interroger l'agent Space2</h1>
+    <p class="lead">Posez une question en langage courant : l'agent Space2 cherche dans ce que les lieux et les membres ont partagé (profils, besoins, bonnes pratiques, études, contributions) et cite ses sources.</p>
   </section>
 
   {!ouvert ? (
     <section class="panneau bloc">
       <h2>Réservé aux adhérents</h2>
-      <p>La bibliothèque est comprise dans l'adhésion à Trois-Tiers ({quota} questions par mois).</p>
+      <p>L'agent Space2 est compris dans l'adhésion à Trois-Tiers ({quota} questions par mois).</p>
       <div class="rangee"><a class="bouton" href="/adherer">Adhérer</a></div>
     </section>
   ) : !space2Configure() ? (
-    <p class="avertissement">La bibliothèque n'est pas encore branchée.</p>
+    <p class="avertissement">L'agent Space2 n'est pas encore branché.</p>
   ) : !jeton ? (
     <section class="panneau bloc">
       <p>Pour retrouver vos conversations, reconnectez-vous avec ChangeTheGame.</p>
@@ -120,7 +120,7 @@ const restantes = Math.max(0, quota - questionsUtilisees(u.email));
       {essai ? (
         <p class="doux">Question d'essai : <strong>{restantes}</strong> sur {quota} ce mois-ci. L'adhésion en donne {reglagesBibliotheque(c).quota} par mois, et permet de nourrir la bibliothèque. · <a href="/adherer">Adhérer</a></p>
       ) : (
-        <p class="doux">Questions restantes ce mois-ci : <strong>{restantes}</strong> sur {quota}{solde.solde > 0 && <> · questions achetées : <strong>{solde.solde}</strong></>}. · <a href={`${ici}/packs`}>Acheter des questions</a> · <a href={`${ici}/contribuer`}>Nourrir la bibliothèque</a></p>
+        <p class="doux">Questions restantes ce mois-ci : <strong>{restantes}</strong> sur {quota}{solde.solde > 0 && <> · questions achetées : <strong>{solde.solde}</strong></>}. · <a href={`${ici}/packs`}>Acheter des questions</a> · <a href={`${ici}/contribuer`}>Nourrir l'agent Space2</a></p>
       )}
       {message && <p class="avertissement" role="status">{message}{epuise && (essai ? <> <a href="/adherer">Adhérer</a></> : <> <a href={`${ici}/packs`}>Acheter des questions</a></>)}</p>}
 

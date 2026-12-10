@@ -10,7 +10,7 @@ describe("navigation en rubriques et onglets", () => {
     const cas: [string, string | null, string | null][] = [
       ["/carte", "lieux", "/carte"], ["/lieux/presenter", "lieux", "/lieux/presenter"], ["/lieux/abc-123", "lieux", "/carte"],
       ["/observatoire", "lieux", "/observatoire"], ["/projets/1f2e", "trois-tiers", "/projets"], ["/missions", "trois-tiers", "/projets"],
-      ["/association", "trois-tiers", "/association"], ["/agenda/", "evenements", "/agenda"], ["/tiers-a-tiers/x", "evenements", "/tiers-a-tiers"], ["/faire-reseau", "outils", "/faire-reseau"], ["/contact", "contact", "/contact"], ["/accompagner/accompagnants", "trois-tiers", "/accompagner/accompagnants"], ["/ressources", "apprendre", "/savoirs"], ["/savoirs/106", "apprendre", "/savoirs"], ["/instruments", "accompagner", "/instruments"],
+      ["/association", "trois-tiers", "/association"], ["/agenda/", "evenements", "/agenda"], ["/tiers-a-tiers/x", "apprendre", "/savoirs"], ["/faire-reseau", "outils", "/faire-reseau"], ["/contact", "contact", "/contact"], ["/accompagner/accompagnants", "trois-tiers", "/accompagner/accompagnants"], ["/ressources", "apprendre", "/savoirs"], ["/savoirs/106", "apprendre", "/savoirs"], ["/instruments", "accompagner", "/instruments"],
       ["/actualites/cp-20261126-52", "apprendre", "/actualites"], ["/actualites/opportunites", "outils", "/actualites/opportunites"], ["/actualites/capitalisation", "apprendre", "/actualites/capitalisation"],
       ["/", null, null], ["/membre", null, null], ["/adherer", null, null],
     ];
@@ -22,5 +22,9 @@ describe("navigation en rubriques et onglets", () => {
   it("chaque onglet n'appartient qu'à une rubrique", () => {
     const tous = RUBRIQUES.flatMap((r) => r.onglets.map((o) => o.href));
     expect(new Set(tous).size).toBe(tous.length);
+  });
+  it("un compte rendu Tiers à Tiers est rangé dans les Savoirs (H9)", () => {
+    expect(situer("/tiers-a-tiers/jachere")).toMatchObject({ rubrique: { id: "apprendre" }, onglet: "/savoirs" });
+    expect(situer("/tiers-a-tiers")).toMatchObject({ rubrique: { id: "evenements" } });
   });
 });

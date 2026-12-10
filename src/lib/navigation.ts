@@ -9,7 +9,8 @@ export interface Rubrique {
   libelle: string;
   onglets: Onglet[];
   /** Pages rattachées à un onglet sans y figurer (fiches) : préfixe d'adresse → onglet allumé. */
-  rattachees?: { prefixe: string; onglet: string }[];
+  /** avant : la page rattachée l'emporte sur les sous-pages d'un onglet d'une autre rubrique. */
+  rattachees?: { prefixe: string; onglet: string; avant?: boolean }[];
 }
 
 // Ordre du menu (review d'Eveline du 10/12) : Lieux en premier, Adhérer ferme le menu (bouton de Base.astro).
@@ -39,10 +40,13 @@ export const RUBRIQUES: Rubrique[] = [
     onglets: [
       { href: "/communaute", libelle: "Communauté apprenante" },
       { href: "/savoirs", libelle: "Savoirs" },
+      { href: "/agent-space2", libelle: "Agent Space2" },
       { href: "/actualites/capitalisation", libelle: "Capitalisation" },
       { href: "/actualites", libelle: "Actualités" },
     ],
-    rattachees: [{ prefixe: "/actualites/", onglet: "/actualites" }, { prefixe: "/ressources", onglet: "/savoirs" }],
+    rattachees: [{ prefixe: "/actualites/", onglet: "/actualites" }, { prefixe: "/ressources", onglet: "/savoirs" },
+      // Comptes rendus Tiers à Tiers rangés dans les Savoirs (H9, 10/12) ; /tiers-a-tiers seul reste dans Événements.
+      { prefixe: "/tiers-a-tiers/", onglet: "/savoirs", avant: true }],
   },
   {
     id: "outils", libelle: "Outils partagés",
@@ -79,6 +83,7 @@ export const RUBRIQUES: Rubrique[] = [
 export function situer(chemin: string): { rubrique: Rubrique; onglet: string } | null {
   const c = chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin;
   const essais: ((r: Rubrique) => string | undefined)[] = [
+    (r) => (r.rattachees ?? []).find((a) => a.avant && c.startsWith(a.prefixe))?.onglet,
     (r) => r.onglets.find((o) => o.href === c)?.href,
     (r) => r.onglets.find((o) => c.startsWith(`${o.href}/`))?.href,
     (r) => (r.rattachees ?? []).find((a) => c.startsWith(a.prefixe))?.onglet,
