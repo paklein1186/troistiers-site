@@ -10,7 +10,7 @@ export const ONGLET_DE_ANCRE: Record<string, string> = {
 /** Actions sans ancre propre : l'onglet où leur formulaire se trouve. */
 export const ONGLET_DE_ACTION: Record<string, string> = {
   etape: "parametres", deverrouiller: "parametres", diffusion: "parametres", valider: "parametres", refuser: "parametres",
-  type: "parametres", quete_ctg: "parametres", retirer_ctg: "parametres", proposer_ctg: "parametres", statut: "parametres",
+  type: "parametres", statut: "parametres",
 };
 
 /** Lien vers un bloc de la fiche d'un projet, avec l'onglet qui le contient. */

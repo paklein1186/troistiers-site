@@ -1,61 +1,18 @@
 /**
- * Publication automatique des projets en quêtes ChangeTheGame (palier 2, B1 ; décision de PA du 26/11 : écriture
- * « mixte », interrupteur fermé jusqu'à la convention Trois-Tiers × ChangeTheGame).
+ * Écriture vers ChangeTheGame depuis le site : activation d'une quête (référent·e ou coordination), gestes vers une quête
+ * activée, versement du cadre et des liens, rappels du lundi. Tout passe par la fonction CTG guild-quest-sync, avec la
+ * clé du site (CTG_SITE_SYNC_KEY, la même que SITE_SYNC_KEY côté CTG) et, pour ce qui se fait au nom d'une personne,
+ * son jeton CTG.
  *
- * - Création : au nom de la personne de la coordination (son jeton CTG) + clé du site → fonction CTG guild-quest-sync.
- * - Mises à jour : le serveur relit régulièrement la face de chaque projet relié automatiquement et ne l'envoie que si
- *   elle a changé ; une face qui n'est plus publique retire la quête (rien du projet n'est envoyé).
- *
- * Interrupteur : CTG_PUBLICATION_AUTO=true et CTG_SITE_SYNC_KEY (la même clé que SITE_SYNC_KEY côté CTG).
+ * L'ancienne publication automatique (palier 2 : faces relues toutes les 15 minutes, tâches et registre envoyés,
+ * retours relevés, interrupteur CTG_PUBLICATION_AUTO) a été abandonnée le 8/12 (process des chantiers) et retirée le
+ * 10/12 (option 5A de l'audit de l'espace membres) : plus rien ne part vers CTG sans un clic d'une personne.
  */
-import { createHash } from "node:crypto";
 import { ctgConfiguree, urlFonctionsCtg } from "./ctg";
-import { baseConfiguree, facesASynchroniser, fusionnerBesoinsCtg, noterBesoinsPousses, noterNouvellePubliee, noterSynchroCtg, nouvellesAPublier,
-  projetsBesoinsASynchroniser, releverQuetesCtg, projetsACreerAuto, enregistrerCreationAuto, appliquerDecisionCtg,
-  noterAttentePublication, projetsContenuCtg, contenuCtg, noterContenuCtg, curseurCtg, noterCurseurCtg, integrerRetoursCtg, type ACreerAuto, type ContenuCtg, type FaceCtg } from "./base";
-import { quetesProches, type QueteCtg } from "./quetes-ctg";
-import { noterEvolutionCtg, rappelsAValider, type DecisionEvolution, type RappelAValider } from "./base";
+import { baseConfiguree, noterBesoinsPousses, noterEvolutionCtg, rappelsAValider, type DecisionEvolution, type RappelAValider } from "./base";
 import { estBacASable } from "./bac-a-sable";
 
 const env = (k: string) => { const v = import.meta.env?.[k] ?? process.env[k]; return v === undefined || v === "" ? undefined : String(v); };
-
-// Jamais dans le bac à sable (docs/pilote/bac-a-sable.md), même si c'est réglé.
-export const publicationAutoActive = () => !estBacASable() &&
-  // Vite peut lire « true » comme un booléen : on compare le texte.
-  String(env("CTG_PUBLICATION_AUTO")) === "true" && (env("CTG_SITE_SYNC_KEY")?.length ?? 0) >= 32 && ctgConfiguree() && baseConfiguree();
-
-/**
- * Visibilité de la quête, déduite par la base du gradient du site (docs/quetes/visibilite.md) : public, ou réservée
- * aux membres à partir de N2 ou N3 ; null = pas de quête (projet sensible ou réservé à l'équipe). Jamais « cache ».
- */
-export type Visibilite = { mode: "public" } | { mode: "membres"; niveau_minimum: "N2" | "N3" };
-export const visibiliteDe = (f: FaceCtg | null | undefined): Visibilite | null => (f?.visibilite as Visibilite | null | undefined) ?? null;
-
-/**
- * Une face peut devenir (ou rester) une quête : publiable et avec une visibilité. Une quête réservée aux membres
- * n'est publiée que si ChangeTheGame a confirmé que sa base empêche vraiment de la lire (`protegee`).
- */
-export const publiableAuto = (f: FaceCtg | null | undefined, protegee = false) => {
-  const v = visibiliteDe(f);
-  return Boolean(f?.publiable && v && (v.mode === "public" || protegee));
-};
-/** Projet qui deviendrait une quête réservée, en attente de la protection de ChangeTheGame. */
-export const attendProtection = (f: FaceCtg | null | undefined, protegee: boolean) =>
-  Boolean(f?.publiable && visibiliteDe(f)?.mode === "membres" && !protegee);
-
-/** Ce qui part chez CTG, et rien d'autre. */
-export function faceEnvoyee(f: FaceCtg) {
-  return {
-    titre: f.titre, resume: f.resume, besoins: f.besoins, nature: f.nature, statut: f.statut,
-    etiquettes: f.etiquettes ?? [], lien_retour: f.lien_retour, audience: f.audience,
-  };
-}
-/** Empreinte de ce qui serait envoyé, visibilité comprise (« retrait » quand le projet ne doit plus être une quête). */
-export const empreinte = (f: FaceCtg) =>
-  // Non validée (salle d'attente, gardée privée) : la quête reste brouillon côté CTG.
-  f?.publiable && visibiliteDe(f) && f.validee_le
-    ? createHash("sha256").update(JSON.stringify({ ...faceEnvoyee(f), visibilite: visibiliteDe(f) })).digest("hex").slice(0, 32)
-    : "retrait";
 
 export class ErreurPublication extends Error {
   constructor(public statut: number, message: string, public code?: string) { super(message); }
@@ -67,7 +24,7 @@ export const derniereProtection = () => protection?.valeur ?? null;
 /** Pour les tests : oublier la dernière protection lue. */
 export const oublierProtection = () => { protection = null; };
 
-type Reponse = { quest_id?: string; update_id?: string; besoins?: unknown[]; propositions?: unknown[]; [k: string]: unknown };
+type Reponse = { quest_id?: string; update_id?: string; besoins?: unknown[]; [k: string]: unknown };
 async function appeler(corps: Record<string, unknown>, jeton?: string, f: typeof fetch = fetch): Promise<Reponse> {
   const r = await f(`${urlFonctionsCtg()}/guild-quest-sync`, {
     method: "POST",
@@ -106,241 +63,9 @@ export async function protectionCtg(fx: typeof fetch = fetch): Promise<boolean> 
   return protection?.valeur ?? false;
 }
 
-/** Crée la quête au nom de la personne. Renvoie l'identifiant de la quête (celle qui existe déjà si le projet en a une). */
-export async function publierSurCtg(jeton: string, projet: string, f: FaceCtg, fx: typeof fetch = fetch): Promise<string> {
-  const v = visibiliteDe(f);
-  if (!f?.publiable || !v) throw new ErreurPublication(422, "Ce projet ne peut pas devenir une quête (sensible ou réservé à l'équipe).");
-  // Garde-fou : une quête réservée n'est envoyée qu'après avoir lu la protection de CTG.
-  if (v.mode === "membres" && !(await protectionCtg(fx))) {
-    throw new ErreurPublication(422, "ChangeTheGame ne protège pas encore les quêtes réservées aux membres : rien n'a été publié.", "visibility_not_enforced");
-  }
-  const r = await appeler({ action: "create", projet_id: projet, face: faceEnvoyee(f), visibilite: v }, jeton, fx);
-  return r.quest_id!;
-}
-
-/** Envoie les faces qui ont changé depuis le dernier envoi. Renvoie le bilan. */
-export async function synchroniserQuetes(fx: typeof fetch = fetch): Promise<{ envoyees: number; inchangees: number; erreurs: number; en_attente: number }> {
-  const bilan = { envoyees: 0, inchangees: 0, erreurs: 0, en_attente: 0 };
-  if (!publicationAutoActive()) return bilan;
-  const faces = await facesASynchroniser();
-  const protegee = faces.some(({ face }) => visibiliteDe(face)?.mode === "membres") ? await protectionCtg(fx) : false;
-  for (const { projet, quete, empreinte: avant, face } of faces) {
-    if (!face) continue;
-    const e = empreinte(face);
-    if (e === avant) { bilan.inchangees++; continue; }
-    const v = visibiliteDe(face);
-    // Réservée aux membres mais CTG ne le garantit pas encore : on n'envoie rien, on le signale.
-    if (face.publiable && face.validee_le && v?.mode === "membres" && !protegee) {
-      await noterSynchroCtg(projet, avant ?? "", "en attente : ChangeTheGame ne protège pas encore les quêtes réservées").catch(() => {});
-      bilan.en_attente++;
-      continue;
-    }
-    try {
-      await appeler(face.publiable && v && face.validee_le
-        ? { action: "update", projet_id: projet, quest_id: quete, face: faceEnvoyee(face), visibilite: v, validee: true }
-        : { action: "withdraw", projet_id: projet, quest_id: quete, prive: !face.validee_le }, undefined, fx);
-      await noterSynchroCtg(projet, e, null);
-      bilan.envoyees++;
-    } catch (err) {
-      await noterSynchroCtg(projet, e, err instanceof Error ? err.message : String(err)).catch(() => {});
-      bilan.erreurs++;
-    }
-  }
-  return bilan;
-}
-
-/**
- * Palier 2, B3 : envoie les nouvelles validées (une étape du projet, texte relu par le référent) sur leur quête.
- * CTG ne publie qu'une fois chaque nouvelle (son identifiant du site) ; l'auteur est la personne qui l'a validée.
- */
-export async function publierNouvelles(fx: typeof fetch = fetch): Promise<{ envoyees: number; erreurs: number }> {
-  const bilan = { envoyees: 0, erreurs: 0 };
-  if (!publicationAutoActive()) return bilan;
-  for (const n of await nouvellesAPublier()) {
-    try {
-      const r = await appeler({ action: "news", projet_id: n.projet, quest_id: n.quete,
-        nouvelle: { id: n.id, titre: n.titre, texte: n.texte }, ...(n.auteur ? { auteur: n.auteur } : {}) }, undefined, fx);
-      await noterNouvellePubliee(n.id, r.update_id ?? null, null);
-      bilan.envoyees++;
-    } catch (err) {
-      await noterNouvellePubliee(n.id, null, err instanceof Error ? err.message : String(err)).catch(() => {});
-      bilan.erreurs++;
-    }
-  }
-  return bilan;
-}
-
-/**
- * Palier 2, B4 : besoins d'un projet ↔ besoins de sa quête. On lit ceux de CTG, la base fusionne (la dernière
- * modification l'emporte ; un besoin né sur CTG est repris), puis on envoie à CTG ce que la base a retenu.
- */
-export async function synchroniserBesoinsProjet(projet: string, quete: string, fx: typeof fetch = fetch): Promise<number> {
-  const ctg = await appeler({ action: "needs", projet_id: projet, quest_id: quete }, undefined, fx);
-  const envoi = await fusionnerBesoinsCtg(projet, ctg);
-  if (!envoi.length) return 0;
-  const r = await appeler({ action: "needs_push", projet_id: projet, quest_id: quete, besoins: envoi }, undefined, fx);
-  await noterBesoinsPousses(projet, envoi, r.besoins ?? []);
-  return envoi.length;
-}
-export async function synchroniserBesoins(fx: typeof fetch = fetch): Promise<{ envoyes: number; erreurs: number }> {
-  const bilan = { envoyes: 0, erreurs: 0 };
-  if (!publicationAutoActive()) return bilan;
-  for (const { projet, quete } of await projetsBesoinsASynchroniser()) {
-    try { bilan.envoyes += await synchroniserBesoinsProjet(projet, quete, fx); }
-    catch (e) { console.error(`Besoins CTG (${projet}) :`, e); bilan.erreurs++; }
-  }
-  return bilan;
-}
-
-/** Proposition d'aide faite sur CTG, lue en direct pour le référent : jamais enregistrée par le site. */
-export interface PropositionAide {
-  id: string; need_id: string | null; titre: string; description: string | null; nom: string | null; profil_id: string | null;
-  demande_credits: number; demande_euros: number; cree_le: string;
-}
-export async function propositionsAide(projet: string, quete: string, fx: typeof fetch = fetch): Promise<PropositionAide[]> {
-  if (!publicationAutoActive()) return [];
-  return ((await appeler({ action: "proposals", projet_id: projet, quest_id: quete }, undefined, fx)).propositions ?? []) as PropositionAide[];
-}
-/**
- * Accepter ou refuser sur CTG, par la même fonction que l'écran de la quête (decide_quest_proposal : crédits demandés
- * versés, XP, notification ; euros réglés à part), puis relire les compteurs.
- */
-export async function deciderProposition(projet: string, quete: string, proposition: string, decision: "accept" | "reject",
-  auteur: string, fx: typeof fetch = fetch) {
-  if (!publicationAutoActive()) throw new ErreurPublication(503, "La liaison automatique avec ChangeTheGame n'est pas ouverte.");
-  const r = await appeler({ action: "proposal_decide", projet_id: projet, quest_id: quete, proposal_id: proposition, decision, auteur }, undefined, fx);
-  await synchroniserBesoinsProjet(projet, quete, fx).catch((e) => console.error("Besoins CTG :", e));
-  return r;
-}
-
-/**
- * Palier 2, B5 : relève les quêtes de la guilde (clé du site) et range dans la file « à classer » celles qui ne sont
- * reliées à aucun projet ni écartées. Rien n'est adopté : la coordination décide (/membre/quetes/liaison).
- * Renvoie le nombre de quêtes nouvellement repérées.
- */
-export async function releverQuetesAClasser(fx: typeof fetch = fetch): Promise<number> {
-  if (!publicationAutoActive()) return 0;
-  const r = await appeler({ action: "guild_quests" }, undefined, fx);
-  if (!Array.isArray(r.quests)) throw new ErreurPublication(502, "Réponse inattendue de ChangeTheGame (guild_quests).");
-  // Salle d'attente : une décision prise sur ChangeTheGame (onglet Travail) est reprise par la base (sans effet si
-  // la mission n'est plus en attente).
-  for (const q of r.quests as { id: string; projet_id?: string | null; decision?: string | null }[]) {
-    if (q.projet_id && (q.decision === "validated" || q.decision === "private")) {
-      await appliquerDecisionCtg(q.id, q.decision).catch((e) => console.error("Décision CTG :", e));
-    }
-  }
-  return releverQuetesCtg(r.quests);
-}
-
-/**
- * Création automatique des quêtes (décisions de PA du 28/11), clé du site (action CTG create_auto) :
- *  - transparent → quête publique (option C) ;
- *  - semi-sensible validé par la coordination → quête réservée aux membres ;
- *  - semi-sensible nouveau → quête BROUILLON en attente, notifiée aux admins sur CTG (salle d'attente des deux côtés).
- * Une quête réservée n'est créée que si CTG protège vraiment la visibilité. Anti-doublon : si une quête libre de la
- * guilde ressemble au projet (score ≥ 0,5), rien n'est créé ; le projet attend la coordination (/membre/quetes/a-publier).
- */
-export const SEUIL_DOUBLON = 0.5;
-// Abandonné le 8/12 (process des chantiers : « le Pilote capte, les humains décident ») : une quête ne naît plus que
-// d'une activation explicite par le référent ou la coordination. ChangeTheGame répond 410 à create_auto (changethegame#93).
-// Le site n'appelle donc plus create_auto, même si CTG_PUBLICATION_AUTO est ouvert.
-export async function publierAuto(_a: ACreerAuto, _fx: typeof fetch = fetch): Promise<string> {
-  throw new ErreurPublication(410, "La création automatique des quêtes est abandonnée (8/12) : une quête naît d'une activation.");
-}
-export async function publierAutomatiques(_fx: typeof fetch = fetch): Promise<{ publiees: number; en_attente: number; erreurs: number }> {
-  return { publiees: 0, en_attente: 0, erreurs: 0 };
-}
-
-/** Empreinte de ce qui part vers la quête (classe, tâches, registre, retraits). */
-export const empreinteContenu = (c: ContenuCtg) =>
-  createHash("sha256").update(JSON.stringify([c.classe, c.taches, c.taches_retirees, c.registre, c.retires])).digest("hex").slice(0, 32);
-
-/**
- * Perméabilité, étape 3 (décision de PA du 4/12) : ce qui a bougé sur les quêtes reliées depuis la dernière lecture
- * (tâches prises ou cochées, heures, décisions, nouvelles, messages) entre dans la base AVANT tout envoi : sinon l'envoi
- * suivant défairait sur ChangeTheGame ce qui vient d'y être fait. Le curseur n'avance que si la lecture a réussi.
- */
-export async function releverRetours(fx: typeof fetch = fetch): Promise<{ quetes: number; erreurs: number }> {
-  const bilan = { quetes: 0, erreurs: 0 };
-  if (!publicationAutoActive()) return bilan;
-  const debut = new Date();
-  const plusTot = debut.getTime() - 91 * 86400_000;    // CTG ne remonte pas au-delà de 92 jours
-  const lu = await curseurCtg("retours");
-  const depuis = new Date(Math.max(plusTot, lu ? Date.parse(lu) : debut.getTime() - 7 * 86400_000)).toISOString();
-  const r = await appeler({ action: "changes", depuis }, undefined, fx) as { quetes?: { projet_id?: string | null; quest_id?: string }[] };
-  for (const q of r.quetes ?? []) {
-    if (!q.projet_id || !q.quest_id) continue;
-    try { await integrerRetoursCtg(q.projet_id, q.quest_id, q); bilan.quetes++; }
-    catch (e) { bilan.erreurs++; console.error(`Retours CTG (${q.projet_id}) :`, e); }
-  }
-  // Une quête en erreur est relue au tour suivant (tout est idempotent côté base).
-  if (!bilan.erreurs) await noterCurseurCtg("retours", debut.toISOString());
-  return bilan;
-}
-
-/**
- * Perméabilité, étape 2 (décision de PA du 4/12) : classe, tâches et registre de chaque projet relié à une quête,
- * envoyés seulement s'ils ont changé. La base décide de ce qui peut partir (contenu_ctg : jamais un projet dont la face
- * ne peut pas être une quête, jamais les notes, rien de ce qui vient de ChangeTheGame).
- */
-export async function envoyerContenus(fx: typeof fetch = fetch): Promise<{ envoyes: number; inchanges: number; erreurs: number }> {
-  const bilan = { envoyes: 0, inchanges: 0, erreurs: 0 };
-  if (!publicationAutoActive()) return bilan;
-  for (const projet of await projetsContenuCtg()) {
-    const c = await contenuCtg(projet).catch(() => null);
-    if (!c) continue;
-    const e = empreinteContenu(c);
-    if (e === c.empreinte) { bilan.inchanges++; continue; }
-    try {
-      const commun = { projet_id: c.projet, quest_id: c.quete };
-      // Contrat de guild-quest-sync (changethegame, main) : une tâche retirée est signalée par `supprime` ; une personne
-      // sortie du registre, par `niveau: null` ; la classe part avec le registre.
-      const taches = [...c.taches, ...c.taches_retirees.map((id) => ({ id, supprime: true }))];
-      await appeler({ action: "tasks_push", ...commun, taches }, undefined, fx);
-      const personnes = [...c.registre, ...c.retires.map((profil_id) => ({ profil_id, niveau: null }))];
-      await appeler({ action: "register_push", ...commun, personnes, classe: c.classe }, undefined, fx);
-      await noterContenuCtg(c.projet, e, c.registre.map((r) => r.profil_id), c.taches.map((t) => t.id));
-      bilan.envoyes++;
-    } catch (err) {
-      await noterContenuCtg(c.projet, e, null, null, err instanceof Error ? err.message : String(err)).catch(() => {});
-      bilan.erreurs++;
-    }
-  }
-  return bilan;
-}
-
-export function demarrerSynchroQuetes() {
-  const g = globalThis as { __synchroQuetes?: boolean };
-  if (g.__synchroQuetes || !publicationAutoActive()) return;
-  g.__synchroQuetes = true;
-  const minutes = Math.max(5, Number(env("CTG_SYNCHRO_MIN") ?? 15) || 15);
-  // Chaque étape a sa chance même si la précédente échoue. Les nouvelles après les faces : une quête retirée ne reçoit
-  // plus rien (nouvelles_a_publier vérifie la visibilité).
-  const etape = async <T>(nom: string, f: () => Promise<T>, bilan: (r: T) => string | null) => {
-    try { const m = bilan(await f()); if (m) console.log(`${nom} : ${m}`); }
-    catch (e) { console.error(`${nom} :`, e); }
-  };
-  const tour = async () => {
-    // Décisions prises sur ChangeTheGame d'abord : une validation faite là-bas n'est jamais défaite par la synchro.
-    await etape("Quêtes CTG", () => releverQuetesAClasser(), (n) => n ? `${n} nouvelle(s) à classer.` : null);
-    await etape("Synchro quêtes CTG", () => synchroniserQuetes(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} envoyée(s), ${b.erreurs} erreur(s).` : null);
-    await etape("Nouvelles de quête CTG", () => publierNouvelles(), (b) => b.envoyees || b.erreurs ? `${b.envoyees} publiée(s), ${b.erreurs} erreur(s).` : null);
-    // Les retours d'abord ; s'ils n'ont pas pu être lus, rien n'est envoyé ce tour-ci (rien ne serait défait sur CTG).
-    let retoursLus = false;
-    await etape("Retours CTG", async () => { const b = await releverRetours(); retoursLus = !b.erreurs; return b; },
-      (b) => b.quetes || b.erreurs ? `${b.quetes} quête(s) relue(s), ${b.erreurs} erreur(s).` : null);
-    if (retoursLus) await etape("Tâches et registre CTG", () => envoyerContenus(),
-      (b) => b.envoyes || b.erreurs ? `${b.envoyes} projet(s) envoyé(s), ${b.erreurs} erreur(s).` : null);
-    await etape("Besoins CTG", () => synchroniserBesoins(), (b) => b.envoyes || b.erreurs ? `${b.envoyes} envoyé(s), ${b.erreurs} erreur(s).` : null);
-  };
-  setTimeout(tour, 45_000).unref?.();
-  setInterval(tour, minutes * 60_000).unref?.();
-  console.log(`Synchro quêtes CTG : faces relues toutes les ${minutes} minutes.`);
-}
-
 /*
  * Activation d'une quête par la coordination (décision de PA du 8/12, soir : création réelle réservée à la coordination).
- * Indépendante de CTG_PUBLICATION_AUTO, qui reste fermé : rien d'automatique, une création à la fois, relue sur l'écran
+ * Rien d'automatique : une création à la fois, relue sur l'écran
  * pré-rempli (le « pont intermédiaire »), au nom de la personne (admin de la guilde). Il suffit de la clé du site.
  */
 export const activationOuverte = () => !estBacASable() && (env("CTG_SITE_SYNC_KEY")?.length ?? 0) >= 32 && ctgConfiguree() && baseConfiguree();

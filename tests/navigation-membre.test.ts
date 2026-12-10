@@ -28,15 +28,15 @@ describe("barre latérale de l'espace membre", () => {
     expect(sectionsMembre({ ...tout, coordination: false }).some((x) => x.id === "coordination")).toBe(false);
   });
 
-  it("l'équipe sans badge Coordination garde revue, brouillons et Pilote sous Projets", () => {
+  it("l'équipe sans badge Coordination garde brouillons et Pilote sous Projets", () => {
     const s = sectionsMembre({ ...tout, coordination: false, equipe: true });
     const projets = s.find((x) => x.id === "projets")!;
-    expect(projets.sous!.map((l) => l.href)).toEqual(expect.arrayContaining(["/membre/revue", "/membre/projets/brouillons", "/membre/pilotes/pilote-33"]));
+    expect(projets.sous!.map((l) => l.href)).toEqual(expect.arrayContaining(["/membre/projets/brouillons", "/membre/pilotes/pilote-33"]));
     expect(sectionActive(s, "/membre/pilotes/pilote-33", null)).toBe("projets");
-    expect(sectionActive(s, "/membre/revue", null)).toBe("projets");
+    expect(projets.sous!.some((l) => l.href === "/membre/revue")).toBe(false);   // l'ancienne Revue est retirée (5A)
     expect(sectionActive(s, "/membre/quetes/liaison", null)).toBeNull();
     // La coordination ne les a pas dans l'espace membre : ils sont dans son espace.
-    expect(sectionsMembre({ ...tout, equipe: true }).find((x) => x.id === "projets")!.sous!.some((l) => l.href === "/membre/revue")).toBe(false);
+    expect(sectionsMembre({ ...tout, equipe: true }).find((x) => x.id === "projets")!.sous!.some((l) => l.href === "/membre/projets/brouillons")).toBe(false);
   });
 
   it("allume la sous-page", () => {
@@ -54,7 +54,6 @@ describe("espace coordination", () => {
   it("reconnaît ses pages", () => {
     expect(estPageCoordination("/membre/coordination")).toBe(true);
     expect(estPageCoordination("/membre/coordination/identites/")).toBe(true);
-    expect(estPageCoordination("/membre/quetes/salle-attente")).toBe(true);
     expect(estPageCoordination("/membre/projets/brouillons")).toBe(true);
     expect(estPageCoordination("/membre/pilotes/pilote-33/retours")).toBe(false);   // le Pilote reste dans l'espace membre
     expect(estPageCoordination("/membre/projets/abc")).toBe(false);
@@ -71,28 +70,21 @@ describe("espace coordination", () => {
     expect(sectionActive(s, "/membre/coordination/champs", null)).toBe("a-traiter");
     expect(sectionActive(s, "/membre/coordination/a-valider", null)).toBe("a-traiter");
     expect(sectionActive(s, "/membre/projets/brouillons", null)).toBe("a-traiter");
-    expect(sectionActive(s, "/membre/revue", null)).toBe("a-traiter");
     expect(s.map((x) => x.id)).toEqual(["membre", "tableau", "messages", "a-traiter", "identites"]);
     expect(s.every((x) => !x.aide)).toBe(true);
   });
   it("pose un nombre par file et leur total sur « À traiter »", () => {
-    const files = { "/membre/projets/brouillons": "brouillons", "/membre/coordination/champs": "champs", "/membre/revue": "revue",
+    const files = { "/membre/projets/brouillons": "brouillons", "/membre/coordination/champs": "champs",
       "/membre/coordination/messages": "messages" };
-    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, champs: 1, revue: 0, messages: 2 }, files);
+    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, champs: 1, messages: 2 }, files);
     const t = s.find((x) => x.id === "a-traiter")!;
     expect(t.n).toBe(4);
     expect(t.sous!.find((l) => l.href === "/membre/projets/brouillons")!.n).toBe(3);
     expect(s.find((x) => x.id === "messages")!.n).toBe(2);
     expect(s.find((x) => x.id === "identites")!.n).toBeUndefined();
   });
-  it("l'ancienne Revue ne se montre que s'il y reste quelque chose", () => {
-    const files = { "/membre/revue": "revue" };
-    const vide = avecCompteursCoordination(sectionsCoordination(), { revue: 0 }, files);
-    expect(vide.find((x) => x.id === "a-traiter")!.sous!.some((l) => l.href === "/membre/revue")).toBe(false);
-    const pleine = avecCompteursCoordination(sectionsCoordination(), { revue: 2 }, files);
-    expect(pleine.find((x) => x.id === "a-traiter")!.sous!.some((l) => l.href === "/membre/revue")).toBe(true);
-    expect(avecCompteursCoordination(sectionsCoordination(), null, files).find((x) => x.id === "a-traiter")!.sous!
-      .some((l) => l.href === "/membre/revue")).toBe(false);
+  it("l'ancienne Revue n'apparaît plus (5A)", () => {
+    expect(sectionsCoordination().find((x) => x.id === "a-traiter")!.sous!.some((l) => l.href === "/membre/revue")).toBe(false);
   });
 });
 

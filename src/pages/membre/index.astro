@@ -7,7 +7,7 @@ import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
 import { chargerEnquetes, type Enquete } from "../../lib/space2";
-import { baseConfiguree, etapes, maRevue, mesDemandesATraiter, mesEvolutionsAValider, mesQuetes, mesTaches, type DemandeATraiter, adresseQueteCtg, type MaQuete, projetsVisibles, sujetDuJeton, type ProjetVu } from "../../lib/base";
+import { baseConfiguree, mesDemandesATraiter, mesEvolutionsAValider, mesQuetes, mesTaches, type DemandeATraiter, adresseQueteCtg, type MaQuete, sujetDuJeton } from "../../lib/base";
 import { compteursMenu } from "../../lib/compteurs-coordination";
 import { estCoordination } from "../../lib/coordination";
 import { aLeBadge } from "../../lib/acces";
@@ -15,7 +15,6 @@ import { fichesDesLieux, libelleAppartenance, lienEntite } from "../../lib/appar
 import { origineSite, urlPortailCotisation, urlRejoindre } from "../../lib/rejoindre";
 import { oppActive } from "../../lib/actualites";
 import { opportunitesVisibles } from "../../lib/base";
-import VignettesProjets from "../../components/VignettesProjets.astro";
 import { chargerContenu } from "../../lib/contenu";
 
 const u = Astro.locals.utilisateur;
@@ -60,8 +59,6 @@ const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" 
 const ouverts = new Set([
   "accueil",
   nourrir && "lieu",
-  bibliotheque && "bibliotheque",
-  baseConfiguree() && "projets",
   outils.length > 0 && "outils",
   "compte",
 ].filter(Boolean) as string[]);
@@ -70,7 +67,6 @@ const onglet = demande === "codes" ? "compte" : ouverts.has(demande) ? demande :
 
 // Compteurs : ce qui attend la personne. Les files de la coordination vivent dans l'espace coordination (8/12) :
 // l'accueil n'en montre que le total, sur le lien de passage.
-let aExaminer = 0;
 let aTraiterCoordination = 0;
 let tachesOuvertes: number | null = null;
 let appels = 0;
@@ -80,23 +76,8 @@ let demandes: DemandeATraiter[] = [];
 let evolutions: { projet: string; titre: string; n: number }[] = [];
 // « Mes quêtes » (perméabilité, étape 4) : projets reliés à une quête où la personne est au registre.
 let quetes: MaQuete[] = [];
-let projets: ProjetVu[] = [];
-let libellesEtapes: Record<string, string> = {};
-let erreurProjets = false;
 const acteur = jetons && baseConfiguree() ? sujetDuJeton(jetons.acces) : null;
 const coordination = await estCoordination(acteur, aLeBadge(u, "equipe") || aLeBadge(u, "administrateur"));
-if (onglet === "projets") {
-  try {
-    [projets, libellesEtapes] = await Promise.all([
-      projetsVisibles(acteur),
-      etapes().then((l) => Object.fromEntries(l.map((e) => [e.code, e.libelle]))),
-    ]);
-    projets.sort((a, b) => (a.famille?.ordre ?? 99) - (b.famille?.ordre ?? 99) || a.titre.localeCompare(b.titre, "fr"));
-  } catch (e) {
-    console.error("Base Trois-Tiers (liste) :", e);
-    erreurProjets = true;
-  }
-}
 if (onglet === "accueil" && oppActive()) {
   appels = await opportunitesVisibles(acteur).then((o) => (o.acces ? o.liste.length : 0)).catch(() => 0);
 }
@@ -110,14 +91,12 @@ if (acteur && onglet === "accueil") {
 // Un seul projet concerné : la tuile mène droit à sa fiche ; sinon à « Mes projets ».
 const projetsDemandes = [...new Set(demandes.map((d) => d.projet).filter(Boolean))] as string[];
 const lienDemandes = projetsDemandes.length === 1 ? lienFiche(projetsDemandes[0], "cadre") : "/membre/projets?mes=1";
-if (acteur && (onglet === "projets" || onglet === "accueil")) {
-  [aExaminer, aTraiterCoordination, tachesOuvertes] = await Promise.all([
-    // La coordination voit toute la revue : elle la trouve dans son espace, pas ici.
-    coordination ? Promise.resolve(0) : maRevue(acteur).then((l) => l.length).catch((e) => { console.error("Base Trois-Tiers (revue) :", e); return 0; }),
-    coordination && onglet === "accueil"
+if (acteur && onglet === "accueil") {
+  [aTraiterCoordination, tachesOuvertes] = await Promise.all([
+    coordination
       ? compteursMenu(acteur).then((c) => (c ? Object.values(c).reduce((t, n) => t + n, 0) : 0)).catch(() => 0)
       : Promise.resolve(0),
-    onglet === "accueil" ? mesTaches(acteur).then((l) => l.filter((t) => t.statut !== "fait").length).catch(() => null) : Promise.resolve(null),
+    mesTaches(acteur).then((l) => l.filter((t) => t.statut !== "fait").length).catch(() => null),
   ]);
 }
 
@@ -202,12 +181,6 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
               <span>{evolutions.reduce((t, x) => t + x.n, 0) > 1 ? "nouveautés du Pilote" : "nouveauté du Pilote"} à valider {evolutions.length > 1 ? "dans vos projets" : `dans « ${evolutions[0].titre} »`}</span>
             </a>
           )}
-          {aExaminer > 0 && (
-            <a class="cellule tuile" href="/membre/revue">
-              <span class="nombre">{aExaminer}</span>
-              <span>{aExaminer > 1 ? "propositions" : "proposition"} à examiner</span>
-            </a>
-          )}
           {appels > 0 && (
             <a class="cellule tuile" href="/actualites/opportunites">
               <span class="nombre">{appels}</span>
@@ -221,7 +194,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             </a>
           )}
         </div>
-        {tachesOuvertes === null && aExaminer + codes.length + appels + demandes.length + evolutions.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+        {tachesOuvertes === null && codes.length + appels + demandes.length + evolutions.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
 
       {quetes.length > 0 && (
@@ -294,38 +267,6 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           )}
         </div>
       </div>
-    </section>
-  )}
-
-  {onglet === "bibliotheque" && (
-    <section class="panneau-onglet" id="panneau-bibliotheque" aria-labelledby="titre-bibliotheque">
-      <h1 id="titre-bibliotheque">Bibliothèque</h1>
-      <p>Posez vos questions à l'assistant de Space2 (en léger, moyen ou profond) : il cherche dans ce que les lieux et les membres du réseau ont partagé et cite ses sources. Vos conversations sont gardées.</p>
-      <div class="rangee">
-        <a class="bouton" href="/membre/bibliotheque">Interroger la bibliothèque</a>
-        <a class="bouton creux" href="/membre/bibliotheque/contribuer">Nourrir la bibliothèque</a>
-        <a class="bouton creux" href="/membre/bibliotheque/packs">Acheter des questions</a>
-      </div>
-    </section>
-  )}
-
-  {onglet === "projets" && (
-    <section class="panneau-onglet" id="panneau-projets" aria-labelledby="titre-projets">
-      <h1 id="titre-projets">Projets et missions</h1>
-      <p>Les projets du réseau que vous pouvez voir selon votre adhésion et vos rôles. Proposez-en un, ou rejoignez une équipe depuis sa vignette.</p>
-      <div class="rangee">
-        <a class="bouton creux" href="/membre/taches">Mes tâches</a>
-        {aExaminer > 0 && <a class="bouton creux" href="/membre/revue">File de revue ({aExaminer})</a>}
-        <a class="bouton" href="/membre/projets?proposer=1#proposer">Proposer un projet</a>
-        <a class="bouton creux" href="/membre/projets">Filtres et liste</a>
-      </div>
-      {erreurProjets ? (
-        <p class="avertissement" role="alert">Les projets n'ont pas pu être chargés. Rechargez la page dans un instant.</p>
-      ) : projets.length === 0 ? (
-        <p class="doux">Aucun projet visible pour l'instant.</p>
-      ) : (
-        <div class="liste-projets"><VignettesProjets projets={projets} libellesEtapes={libellesEtapes} /></div>
-      )}
     </section>
   )}
 
