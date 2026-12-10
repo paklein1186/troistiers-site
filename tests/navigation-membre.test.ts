@@ -67,16 +67,32 @@ describe("espace coordination", () => {
     expect(sectionActive(s, "/membre/coordination", null)).toBe("tableau");
     expect(sectionActive(s, "/membre/coordination/messages", null)).toBe("messages");
     expect(sectionActive(s, "/membre/coordination/identites", null)).toBe("identites");
-    expect(sectionActive(s, "/membre/coordination/champs", null)).toBe("champs");
-    expect(s.map((x) => x.id)).toEqual(["membre", "tableau", "messages", "champs", "revue", "brouillons", "demandes", "a-valider", "identites"]);
+    // « À traiter » (option 3A de l'audit du 10/12) : une entrée, une file par onglet.
+    expect(sectionActive(s, "/membre/coordination/champs", null)).toBe("a-traiter");
+    expect(sectionActive(s, "/membre/coordination/a-valider", null)).toBe("a-traiter");
+    expect(sectionActive(s, "/membre/projets/brouillons", null)).toBe("a-traiter");
+    expect(sectionActive(s, "/membre/revue", null)).toBe("a-traiter");
+    expect(s.map((x) => x.id)).toEqual(["membre", "tableau", "messages", "a-traiter", "identites"]);
     expect(s.every((x) => !x.aide)).toBe(true);
   });
-  it("pose un nombre par file", () => {
-    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, champs: 1 },
-      { "/membre/projets/brouillons": "brouillons", "/membre/coordination/champs": "champs" });
-    expect(s.find((x) => x.id === "brouillons")!.n).toBe(3);
-    expect(s.find((x) => x.id === "champs")!.n).toBe(1);
+  it("pose un nombre par file et leur total sur « À traiter »", () => {
+    const files = { "/membre/projets/brouillons": "brouillons", "/membre/coordination/champs": "champs", "/membre/revue": "revue",
+      "/membre/coordination/messages": "messages" };
+    const s = avecCompteursCoordination(sectionsCoordination(), { brouillons: 3, champs: 1, revue: 0, messages: 2 }, files);
+    const t = s.find((x) => x.id === "a-traiter")!;
+    expect(t.n).toBe(4);
+    expect(t.sous!.find((l) => l.href === "/membre/projets/brouillons")!.n).toBe(3);
+    expect(s.find((x) => x.id === "messages")!.n).toBe(2);
     expect(s.find((x) => x.id === "identites")!.n).toBeUndefined();
+  });
+  it("l'ancienne Revue ne se montre que s'il y reste quelque chose", () => {
+    const files = { "/membre/revue": "revue" };
+    const vide = avecCompteursCoordination(sectionsCoordination(), { revue: 0 }, files);
+    expect(vide.find((x) => x.id === "a-traiter")!.sous!.some((l) => l.href === "/membre/revue")).toBe(false);
+    const pleine = avecCompteursCoordination(sectionsCoordination(), { revue: 2 }, files);
+    expect(pleine.find((x) => x.id === "a-traiter")!.sous!.some((l) => l.href === "/membre/revue")).toBe(true);
+    expect(avecCompteursCoordination(sectionsCoordination(), null, files).find((x) => x.id === "a-traiter")!.sous!
+      .some((l) => l.href === "/membre/revue")).toBe(false);
   });
 });
 

@@ -1,0 +1,16 @@
+---
+import { acteurConnecte } from "../../../lib/acteur";
+import { baseConfiguree } from "../../../lib/base";
+import { compteursFrais, FILES_COORDINATION } from "../../../lib/compteurs-coordination";
+import { FILES_A_TRAITER } from "../../../lib/navigation-membre";
+
+// « À traiter » (option 3A de l'audit du 10/12) : ouvre la première file où quelque chose attend, sinon les champs.
+// Chaque file garde sa page et ses propres vérifications d'accès.
+const u = Astro.locals.utilisateur;
+const ici = "/membre/coordination/a-traiter";
+if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
+const acteur = baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
+const c = acteur ? await compteursFrais(acteur).catch(() => null) : null;
+const premiere = c && FILES_A_TRAITER.find((f) => (c[FILES_COORDINATION[f.href]] ?? 0) > 0);
+return Astro.redirect(premiere ? premiere.href : FILES_A_TRAITER[0].href, 303);
+---

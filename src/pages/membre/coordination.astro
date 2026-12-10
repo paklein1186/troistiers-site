@@ -4,7 +4,7 @@ import { acteurConnecte } from "../../lib/acteur";
 import { aLeBadge } from "../../lib/acces";
 import { baseConfiguree, pilotesVisibles, type PiloteVisible } from "../../lib/base";
 import { compteursFrais, FILES_COORDINATION } from "../../lib/compteurs-coordination";
-import { ETAPES_COORDINATION, libelleEtape, sectionsCoordination, type EtapeCoordination } from "../../lib/navigation-membre";
+import { ETAPES_COORDINATION, FILES_A_TRAITER, libelleEtape, sectionsCoordination, type EtapeCoordination } from "../../lib/navigation-membre";
 import { estCoordination } from "../../lib/coordination";
 import { publicationAutoActive } from "../../lib/publication-ctg";
 
@@ -26,7 +26,11 @@ const [c, pilotes] = acteur
   : [null, [] as PiloteVisible[]];
 // Même liste que le menu (src/lib/navigation-membre.ts), rangée par étape : Champs → Projets → Quêtes.
 const nombre = (href: string) => (c && FILES_COORDINATION[href] ? c[FILES_COORDINATION[href]] : 0);
-const files = sectionsCoordination().filter((x) => x.etape).map((x) => ({ ...x, n: nombre(x.href), compte: Boolean(FILES_COORDINATION[x.href]) }));
+// Les files de « À traiter » (option 3A de l'audit du 10/12) gardent leur tuile, rangée par étape ; l'ancienne Revue
+// n'apparaît que s'il y reste quelque chose.
+const files = [...sectionsCoordination().filter((x) => x.etape), ...FILES_A_TRAITER]
+  .map((x) => ({ aide: "", ancien: false, ...x, n: nombre(x.href), compte: Boolean(FILES_COORDINATION[x.href]) }))
+  .filter((x) => !("siNonVide" in x && x.siNonVide) || x.n > 0);
 const ORDRE: EtapeCoordination[] = ["champs", "projets", "quetes", "boite", "pont"];
 const groupes = ORDRE.map((e) => ({ etape: e, ...ETAPES_COORDINATION[e], files: files.filter((f) => f.etape === e) }))
   .filter((g) => g.files.length > 0 || g.etape === "quetes");

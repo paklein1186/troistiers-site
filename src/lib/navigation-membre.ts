@@ -23,6 +23,10 @@ export interface LienMembre {
   libelle: string;
   /** Nombre d'éléments qui attendent dans cette file (coordination), affiché à côté du libellé. */
   n?: number;
+  /** Affiché seulement quand quelque chose y attend (ancienne file, gardée le temps de la vider). */
+  siNonVide?: boolean;
+  /** Étape du parcours de la coordination (tableau de bord). */
+  etape?: EtapeCoordination;
 }
 export interface SectionMembre extends LienMembre {
   id: string;
@@ -71,6 +75,20 @@ export const estPageCoordination = (chemin: string) => {
   return PREFIXES_COORDINATION.some((p) => c === p || c.startsWith(`${p}/`));
 };
 
+/**
+ * « À traiter » (option 3A de l'audit du 10/12, décision de PA) : une seule entrée du menu pour tout ce qui attend une
+ * décision de la coordination, une file par onglet. Les pages gardent leurs adresses. L'ancienne « Revue » (palier 1
+ * des quêtes, candidatures du lot 2) quitte le menu : elle n'apparaît que s'il y reste quelque chose à trancher.
+ */
+export const A_TRAITER_ACCUEIL = "/membre/coordination/a-traiter";
+export const FILES_A_TRAITER: LienMembre[] = [
+  { href: "/membre/coordination/champs", libelle: "Nouveaux champs", etape: "champs" },
+  { href: "/membre/projets/brouillons", libelle: "Textes à valider", etape: "projets" },
+  { href: "/membre/coordination/a-valider", libelle: "Évolutions du Pilote", etape: "projets" },
+  { href: "/membre/coordination/demandes", libelle: "Personnes qui veulent rejoindre", etape: "projets" },
+  { href: "/membre/revue", libelle: "Anciennes propositions", etape: "projets", siNonVide: true },
+];
+
 export function sectionsCoordination(): SectionMembre[] {
   const s = (id: string, href: string, libelle: string, etape: EtapeCoordination | undefined, aide: string,
     prefixes = [href], ancien = false): SectionMembre => ({ id, href, libelle, etape, aide, prefixes, ancien });
@@ -81,19 +99,23 @@ export function sectionsCoordination(): SectionMembre[] {
     { id: "membre", href: "/membre", libelle: "← Espace membre", passage: true },
     s("tableau", "/membre/coordination", "Tableau de bord", undefined, ""),
     s("messages", "/membre/coordination/messages", "Messages reçus", "boite", ""),
-    s("champs", "/membre/coordination/champs", "Salle d'attente", "champs", ""),
-    s("revue", "/membre/revue", "Revue", "projets", ""),
-    s("brouillons", "/membre/projets/brouillons", "Vitrine à valider", "projets", ""),
-    s("demandes", "/membre/coordination/demandes", "Demandes pour rejoindre", "projets", ""),
-    s("a-valider", "/membre/coordination/a-valider", "Nouveautés du Pilote à valider", "projets", ""),
+    { ...s("a-traiter", "/membre/coordination/a-traiter", "À traiter", undefined, "", [A_TRAITER_ACCUEIL, ...FILES_A_TRAITER.map((f) => f.href)]),
+      sous: FILES_A_TRAITER },
     s("identites", "/membre/coordination/identites", "Identités", "pont", ""),
   ];
 }
 
 /** Compteurs de l'espace coordination : un nombre par file. */
 export function avecCompteursCoordination(sections: SectionMembre[], compteurs: Record<string, number> | null, files: Record<string, string>): SectionMembre[] {
-  if (!compteurs) return sections;
-  return sections.map((s) => (files[s.href] ? { ...s, n: compteurs[files[s.href]] ?? 0 } : s));
+  return sections.map((s) => {
+    if (s.sous) {
+      // Une file « siNonVide » ne se montre que si on sait qu'elle n'est pas vide.
+      const sous = s.sous.map((l) => (compteurs && files[l.href] ? { ...l, n: compteurs[files[l.href]] ?? 0 } : l))
+        .filter((l) => !l.siNonVide || (l.n ?? 0) > 0);
+      return compteurs ? { ...s, sous, n: sous.reduce((t, l) => t + (l.n ?? 0), 0) } : { ...s, sous };
+    }
+    return compteurs && files[s.href] ? { ...s, n: compteurs[files[s.href]] ?? 0 } : s;
+  });
 }
 
 /** Pose le total de ce qui attend la coordination sur le lien vers son espace (rien quand il est inconnu). */
