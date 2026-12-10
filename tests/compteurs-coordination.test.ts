@@ -6,7 +6,7 @@ vi.mock("../src/lib/base", () => {
   const l = (k: number) => () => new Promise<unknown[]>((ok) => setTimeout(() => ok(Array(k).fill({})), lent.attente));
   return {
     nbMessagesNouveaux: n(1), nbChamps: vi.fn(() => Promise.reject(new Error("base"))), nbSalleAttente: n(2), nbQuetesAClasser: vi.fn(() => Promise.reject(new Error("base"))),
-    maRevue: l(3), projetsAPublier: l(0), brouillonsAValider: l(4), nbDemandesRejoindre: n(5), nbEvolutionsAValider: n(6),
+    projetsAPublier: l(0), brouillonsAValider: l(4), nbDemandesRejoindre: n(5), nbEvolutionsAValider: n(6),
   };
 });
 const { compteursMenu, oublierCompteurs } = await import("../src/lib/compteurs-coordination");
@@ -14,7 +14,7 @@ const { compteursMenu, oublierCompteurs } = await import("../src/lib/compteurs-c
 describe("compteurs de la coordination", () => {
   beforeEach(() => { oublierCompteurs(); lent.attente = 0; vi.spyOn(console, "error").mockImplementation(() => {}); });
   it("compte chaque file ; une file en erreur compte 0", async () => {
-    expect(await compteursMenu("a")).toEqual({ messages: 1, champs: 0, revue: 3, brouillons: 4, demandes: 5, evolutions: 6 });
+    expect(await compteursMenu("a")).toEqual({ messages: 1, champs: 0, brouillons: 4, demandes: 5, evolutions: 6 });
   });
   it("n'attend pas une base lente, et sert le résultat à la page suivante", async () => {
     lent.attente = 100;

@@ -14,7 +14,7 @@ export interface DroitsMembre {
   outils: boolean;
   /** Badge « Coordination » de la base Trois-Tiers (N5) : ouvre l'espace coordination. */
   coordination: boolean;
-  /** Badge equipe ou administrateur (CTG) sans être de la coordination : revue, brouillons et Pilote 3/3 sous Projets. */
+  /** Badge equipe ou administrateur (CTG) sans être de la coordination : brouillons et Pilote 3/3 sous Projets. */
   equipe?: boolean;
   /** Proposer un projet : réservé aux membres qui cotisent. */
   proposer?: boolean;
@@ -71,7 +71,7 @@ export const libelleEtape = (e: EtapeCoordination) => {
  * Espace coordination (demande de PA du 8/12) : une expérience à part, réservée au badge « Coordination » de la base.
  * Ses pages gardent leurs adresses ; pour la coordination, elles s'affichent avec leur propre barre latérale.
  */
-export const PREFIXES_COORDINATION = ["/membre/coordination", "/membre/quetes", "/membre/revue", "/membre/projets/brouillons"];
+export const PREFIXES_COORDINATION = ["/membre/coordination", "/membre/projets/brouillons"];
 export const estPageCoordination = (chemin: string) => {
   const c = chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin;
   return PREFIXES_COORDINATION.some((p) => c === p || c.startsWith(`${p}/`));
@@ -80,7 +80,7 @@ export const estPageCoordination = (chemin: string) => {
 /**
  * « À traiter » (option 3A de l'audit du 10/12, décision de PA) : une seule entrée du menu pour tout ce qui attend une
  * décision de la coordination, une file par onglet. Les pages gardent leurs adresses. L'ancienne « Revue » (palier 1
- * des quêtes, candidatures du lot 2) quitte le menu : elle n'apparaît que s'il y reste quelque chose à trancher.
+ * des quêtes, candidatures du lot 2) a été retirée le 10/12 (option 5A de l'audit de l'espace membres).
  */
 export const A_TRAITER_ACCUEIL = "/membre/coordination/a-traiter";
 export const FILES_A_TRAITER: LienMembre[] = [
@@ -88,7 +88,6 @@ export const FILES_A_TRAITER: LienMembre[] = [
   { href: "/membre/projets/brouillons", libelle: "Textes à valider", etape: "projets" },
   { href: "/membre/coordination/a-valider", libelle: "Évolutions du Pilote", etape: "projets" },
   { href: "/membre/coordination/demandes", libelle: "Personnes qui veulent rejoindre", etape: "projets" },
-  { href: "/membre/revue", libelle: "Anciennes propositions", etape: "projets", siNonVide: true },
 ];
 
 export function sectionsCoordination(): SectionMembre[] {
@@ -139,13 +138,12 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
     },
     d.projets && {
       id: "projets", href: "/membre/projets", libelle: "Projets",
-      prefixes: ["/membre/projets", "/membre/taches", ...(d.equipe && !d.coordination ? ["/membre/revue", "/membre/pilotes"] : [])],
+      prefixes: ["/membre/projets", "/membre/taches", ...(d.equipe && !d.coordination ? ["/membre/pilotes"] : [])],
       sous: [
         { href: "/membre/projets", libelle: "Tous les projets" },
         { href: "/membre/taches", libelle: "Mes tâches" },
         ...(d.proposer !== false ? [{ href: "/membre/projets?proposer=1#proposer", libelle: "Proposer un projet" }] : []),
         ...(d.equipe && !d.coordination ? [
-          { href: "/membre/revue", libelle: "Revue" },
           { href: "/membre/projets/brouillons", libelle: "Brouillons" },
           { href: "/membre/pilotes/pilote-33", libelle: "Pilote 3/3" },
         ] : []),

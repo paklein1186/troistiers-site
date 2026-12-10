@@ -35,7 +35,7 @@ const filtres = projets;
         ))}</p>
       )}
       {p.niveau < 4 && !["clos", "abandonne", "capitalisation_confirmee"].includes(p.etape ?? "") && (
-        <p class="rejoindre"><a href={`${ici}/${encodeURIComponent(p.id)}#rejoindre`}>Rejoindre l'équipe →</a></p>
+        <p class="rejoindre"><a href={`${ici}/${encodeURIComponent(p.id)}?onglet=cadre#cadre`}>Rejoindre l'équipe →</a></p>
       )}
     </li>
   ))}
