@@ -13,7 +13,7 @@ describe("outils de l'espace membres", () => {
   it("le grand public n'en voit aucun", () => {
     expect(outils(null)).toEqual([]);
   });
-  it("observateur et adhérent·e n'ont pas d'Atelier des professionnels (option B du 10/12)", () => {
+  it("observateur et adhérent·e n'ont pas la rubrique Accompagnants (option B du 10/12)", () => {
     expect(outils(qui("observateur"))).toEqual([]);
     expect(outils(qui("adherent", ["adherent"]))).toEqual([]);
   });

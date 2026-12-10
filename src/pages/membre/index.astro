@@ -54,7 +54,7 @@ const nbLibres = codes.filter((x) => !x.used).length;
 
 // « Nourrir votre lieu » : entretien Space2 et enquêtes en cours (espace nourrir_lieu de communaute.yaml).
 const nourrir = niveauAcces(c, u, "nourrir_lieu") !== "aucun";
-const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Atelier des professionnels", pilote: "Pilotes (coordination)" };
+const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Accompagnants", pilote: "Pilotes (coordination)" };
 // Outils ouverts à cette personne, d'après communaute.yaml (groupe « outil »).
 // Un « outil » qui renvoie vers un onglet de l'espace membre (Mon lieu, Bibliothèque) est déjà dans le menu : pas de tuile en double.
 const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" && e.lien && !e.lien.startsWith("/membre"));
@@ -277,7 +277,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 
   {onglet === "outils" && (
     <section class="panneau-onglet" id="panneau-outils" aria-labelledby="titre-outils">
-      <h1 id="titre-outils">Atelier des professionnels</h1>
+      <h1 id="titre-outils">Accompagnants</h1>
       <p class="doux">Les outils des accompagnant·es et de l'équipe : ils s'ouvrent avec la carte Accompagnant ou le badge équipe.</p>
       <div class="t3">
         {outils.map((o) => (
