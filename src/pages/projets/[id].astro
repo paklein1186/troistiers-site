@@ -1,8 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { acteurConnecte } from "../../lib/acteur";
-import { adresseQueteCtg, apercuProjet, baseConfiguree, besoinsDuProjet, CATEGORIES_BESOIN, etapes, NATURES, profilCtg, queteDuProjet, type BesoinProjet, type ProjetVu } from "../../lib/base";
+import { adresseQueteCtg, apercuProjet, baseConfiguree, projetsVisibles, besoinsDuProjet, CATEGORIES_BESOIN, etapes, NATURES, profilCtg, queteDuProjet, type BesoinProjet, type ProjetVu } from "../../lib/base";
 import { chargerContenu } from "../../lib/contenu";
+import { enVitrine } from "../../lib/projets-publics";
 import DiscussionQuete from "../../components/DiscussionQuete.astro";
 import BesoinsLieux from "../../components/BesoinsLieux.astro";
 import { besoinsDesLieux, type BesoinsLieu } from "../../lib/besoins-lieux";
@@ -40,6 +41,7 @@ if (Astro.request.method === "POST" && acteur) {
 let p: ProjetVu | null = null;
 let libelles: Record<string, string> = {};
 let erreur = false;
+let horsVitrine = false;
 // Quête CTG reliée, seulement à partir de son niveau minimum (en dessous, CTG répond qu'elle n'existe pas).
 let quete: Awaited<ReturnType<typeof queteDuProjet>> = null;
 // Besoins ouverts visibles à ce niveau (palier 2, B4) : la porte d'entrée de l'extérieur.
@@ -49,9 +51,13 @@ let erreurDiscussion = false;
 // Besoins exprimés par les lieux reliés (Space2, déjà publics dans son annuaire ; option A de PA du 8/12).
 let besoinsLieux: BesoinsLieu[] = [];
 try {
-  const [vu, l, q, b] = await Promise.all([apercuProjet(id, acteur), etapes(), queteDuProjet(id, acteur).catch(() => null),
-    besoinsDuProjet(id, acteur).catch(() => null)]);
-  quete = q;
+  const [vu, l, q, b, liste] = await Promise.all([apercuProjet(id, acteur), etapes(), queteDuProjet(id, acteur).catch(() => null),
+    besoinsDuProjet(id, acteur).catch(() => null), projetsVisibles(acteur)]);
+  // Vitrine (décision de PA du 9/12) : un projet que la coordination n'a pas encore validé, ou du socle, n'a pas de
+  // fiche publique, même par son adresse directe. Ses membres le retrouvent dans l'espace membre.
+  const ligne = liste.find((x) => x.id === id);
+  horsVitrine = !!vu && (!ligne || !enVitrine(ligne));
+  quete = horsVitrine ? null : q;
   besoins = (b?.besoins ?? []).filter((x) => x.statut === "OPEN");
   if (quete && discussionActive()) {
     discussion = await lireDiscussion(quete.quete, u ? await jetonDe(Astro.cookies) : null).catch((e) => {
@@ -60,7 +66,7 @@ try {
       return null;
     });
   }
-  p = vu;
+  p = horsVitrine ? null : vu;
   if (p) besoinsLieux = await besoinsDesLieux(id).catch((e) => { console.error("Besoins des lieux :", e); return []; });
   libelles = Object.fromEntries(l.map((e) => [e.code, e.libelle]));
 } catch (e) {
@@ -83,7 +89,8 @@ const profil = (pid: string | null | undefined) => (pid ? profilCtg(pid, k.liens
     <section class="hero">
       <h1>Projet réservé</h1>
       <p class="lead">Ce projet n'est pas visible {u ? "à votre niveau d'adhésion" : "publiquement"}.
-        {!u && <> Si vous êtes membre de Trois-Tiers, <a href={`/connexion?suite=${encodeURIComponent(ici)}`}>connectez-vous</a> pour le voir.</>}</p>
+        {!u && <> Si vous êtes membre de Trois-Tiers, <a href={`/connexion?suite=${encodeURIComponent(`/membre/projets/${id}`)}`}>connectez-vous</a> pour le voir.</>}
+        {u && horsVitrine && <> Il n'est pas encore présenté sur le site ; s'il vous est ouvert, retrouvez-le dans <a href={`/membre/projets/${encodeURIComponent(id)}`}>votre espace membre</a>.</>}</p>
       <p><a href="/projets">Voir les projets du réseau</a></p>
     </section>
   ) : (
