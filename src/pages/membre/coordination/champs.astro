@@ -9,6 +9,7 @@ import {
 import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import { lireQuetesGuilde } from "../../../lib/quetes-ctg";
+import { rapprocherChamps } from "../../../lib/rapprochement-champs";
 
 // Salle d'attente des Champs (parcours Champs → Projets → Quêtes, décision de PA du 8/12). Un champ est ce que le Pilote
 // détecte : chaque mission de sa copie qui n'a pas encore de projet, et les signaux (comptes rendus, apports « Nourrir le
@@ -139,6 +140,10 @@ for (const c of salle?.champs ?? []) {
   groupes.set(cle, [...(groupes.get(cle) ?? []), c]);
 }
 const date = (s: string) => new Date(s).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
+// Rapprochement des doublons (le pont, point 3) : projet existant le plus proche et champs jumeaux, calculés à l'affichage.
+const proches = rapprocherChamps(salle?.champs ?? [], salle?.projets ?? []);
+const pourcent = (x: number) => `${Math.round(x * 100)} %`;
+const ORIGINE: Record<string, string> = { ctg: "quête ChangeTheGame", pilote: "mission du Pilote", proposition: "proposition d'un membre" };
 const fait = FAITS[Astro.url.searchParams.get("fait") ?? ""];
 const pFiche = Astro.url.searchParams.get("p") ?? "";
 const lienFiche = /^[0-9a-f-]{36}$/i.test(pFiche) && ["projet", "manuel"].includes(Astro.url.searchParams.get("fait") ?? "") ? pFiche : null;
@@ -206,6 +211,12 @@ const lienFiche = /^[0-9a-f-]{36}$/i.test(pFiche) && ["projet", "manuel"].includ
                 {c.provenance === "ctg" && <p class="doux">{c.proposition?.brouillon ? "Brouillon sur ChangeTheGame · " : ""}En faire un projet le relie à cette quête ; rien n'est modifié sur ChangeTheGame.</p>}
                 {c.mission_existe === false && <p class="avertissement">Cette mission n'est plus dans la copie du Pilote (réinitialisation ou suppression). Écartez-la si elle ne sert plus.</p>}
                 {c.suggestion_titre && <p class="doux">Le Pilote suggère : <strong>{c.suggestion_titre}</strong>{c.confiance != null ? ` (${Math.round(c.confiance * 100)} %)` : ""}</p>}
+                {proches.get(c.id)?.projet && (() => { const s = proches.get(c.id)!.projet!; return (
+                  <p class="ressemble">Ressemble au projet <strong>{s.cible.titre}</strong> ({pourcent(s.score)} : {s.raisons.join(", ")}). Si c'est le même, choisissez « Fusionner » ci-dessous : il est déjà présélectionné.</p>
+                ); })()}
+                {(proches.get(c.id)?.jumeaux.length ?? 0) > 0 && (
+                  <p class="ressemble">Sans doute le même sujet que {proches.get(c.id)!.jumeaux.map((j, i) => <>{i > 0 && ", "}« {j.cible.titre} »{j.cible.provenance && ORIGINE[j.cible.provenance] ? ` (${ORIGINE[j.cible.provenance]})` : ""} <span class="doux">{pourcent(j.score)}</span></>)}. Traitez-en un, puis fusionnez l'autre dans le projet créé.</p>
+                )}
                 {c.contenu && (
                   <details>
                     <summary>Ce que dit le Pilote</summary>
@@ -242,7 +253,7 @@ const lienFiche = /^[0-9a-f-]{36}$/i.test(pFiche) && ["projet", "manuel"].includ
                     <label class="sr" for={`p-${c.id}`}>Le projet existe déjà</label>
                     <select id={`p-${c.id}`} name="projet" required>
                       <option value="">Le projet existe déjà…</option>
-                      {salle!.projets.map((p) => <option value={p.id} selected={p.id === c.suggestion}>{p.titre}</option>)}
+                      {salle!.projets.map((p) => <option value={p.id} selected={p.id === (c.suggestion ?? proches.get(c.id)?.projet?.cible.id)}>{p.titre}</option>)}
                     </select>
                     <button class="bouton creux">Fusionner</button>
                   </form>
@@ -287,6 +298,7 @@ const lienFiche = /^[0-9a-f-]{36}$/i.test(pFiche) && ["projet", "manuel"].includ
   .champs > .panneau { min-width: 0; }
   .champs h3 { margin: 0 0 .25rem; }
   .contenu { white-space: pre-line; }
+  .ressemble { border-left: 3px solid var(--accent); padding-left: .6rem; margin: .4rem 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   form.projet { display: grid; gap: .5rem; margin-top: .75rem; }
   form.projet label { display: grid; gap: .2rem; }
