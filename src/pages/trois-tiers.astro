@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 ---
-<Base titre="Trois-Tiers asbl">
+<Base titre="Trois-Tiers asbl" description="La mission de Trois-Tiers : faire des lieux à haute valeur ajoutée territoriale une infrastructure dont les territoires ne peuvent plus se passer.">
   <section class="hero">
     <p class="surtitre">Trois-Tiers asbl</p>
     <h1>Les lieux comme infrastructure critique</h1>
@@ -25,17 +25,13 @@ import Base from "../layouts/Base.astro";
   </section>
 
   <section class="bloc">
-    <h2>Gouvernance</h2>
-    <ul class="simple">
-      <li>Un organe d'administration de quatre à neuf membres, élus pour trois ans parmi les membres effectifs.</li>
-      <li>Un équilibre de genre inscrit dans les statuts.</li>
-      <li>L'équipe opérationnelle y occupe entre un quart et la moitié des sièges.</li>
-      <li>Un siège reste symboliquement vide, pour les générations futures.</li>
-    </ul>
-  </section>
-
-  <section class="bloc">
-    <h2>L'équipe</h2>
-    <p>Les personnes qui font vivre l'association : <a href="/association">l'équipe et l'organe d'administration</a>.</p>
+    <div class="panneau">
+      <h2>Qui porte ce projet</h2>
+      <p>L'équipe, l'organe d'administration et la façon dont l'association se gouverne : <a href="/association">Équipe et gouvernance</a>.</p>
+      <div class="rangee">
+        <a class="bouton" href="/adherer">Adhérer à Trois-Tiers</a>
+        <a class="bouton creux" href="/partenaires">Nos partenaires</a>
+      </div>
+    </div>
   </section>
 </Base>
