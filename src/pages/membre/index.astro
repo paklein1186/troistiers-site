@@ -341,16 +341,17 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           {pageRejoindre && <p class="doux">Déclarer votre lieu ou votre organisation : <a href={pageRejoindre} rel="noopener">sur ChangeTheGame</a>.</p>}
         </div>
       )}
-      {(!aLeBadge(u, "accompagnant") || (aLeBadge(u, "adherent") && !aLeBadge(u, "effectif"))) && (
-        <div class="panneau">
-          <h2 style="font-size:1.05rem;margin:0">Aller plus loin</h2>
-          <ul class="simple">
-            {!aLeBadge(u, "adherent") && <li><a href="/membre/demander/reprise">J'ai déjà cotisé sur l'ancien système</a><span class="doux"> · pour vous ou pour une structure ; l'équipe retrouve le paiement</span></li>}
-            {!aLeBadge(u, "accompagnant") && <li><a href="/membre/demander/carte-accompagnant">Demander la carte Accompagnant</a><span class="doux"> · ouvre les outils du bureau AMO ; validée par son lead</span></li>}
-            {aLeBadge(u, "adherent") && !aLeBadge(u, "effectif") && <li><a href="/membre/demander/effectif">Demander à devenir effectif</a><span class="doux"> · vote à l'assemblée générale ; actée par elle</span></li>}
-          </ul>
-        </div>
-      )}
+      <div class="panneau">
+        <h2 style="font-size:1.05rem;margin:0">Aller plus loin</h2>
+        <ul class="simple">
+          {/* Reprise Odoo : visible aussi des adhérent·es, qui peuvent faire valoir les sièges d'une structure. */}
+          {aLeBadge(u, "adherent")
+            ? <li><a href="/membre/demander/reprise">Une structure a déjà cotisé sur l'ancien système</a><span class="doux"> · faire valoir ses sièges ; l'équipe retrouve le paiement</span></li>
+            : <li><a href="/membre/demander/reprise">J'ai déjà cotisé sur l'ancien système</a><span class="doux"> · pour vous ou pour une structure ; l'équipe retrouve le paiement</span></li>}
+          {!aLeBadge(u, "accompagnant") && <li><a href="/membre/demander/carte-accompagnant">Demander la carte Accompagnant</a><span class="doux"> · ouvre les outils du bureau AMO ; validée par son lead</span></li>}
+          {aLeBadge(u, "adherent") && !aLeBadge(u, "effectif") && <li><a href="/membre/demander/effectif">Demander à devenir effectif</a><span class="doux"> · vote à l'assemblée générale ; actée par elle</span></li>}
+        </ul>
+      </div>
       {/* Audit du 10/12 : d'abord ce qui est ouvert, en clair ; le tableau complet (noms internes) replié. */}
       <h2>Ce que votre adhésion vous ouvre</h2>
       {accesOuverts.length === 0 ? <p class="doux">La partie publique du site et les annonces de la communauté.</p> : (
