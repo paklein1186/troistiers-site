@@ -3,7 +3,7 @@ import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import { aLeBadge } from "../../../lib/acces";
 import { baseConfiguree, cotisationsOdoo, marquerCotisationReprise, messagesSite, traiterMessage, type MessageSite } from "../../../lib/base";
-import { encoreValable, rapprocher, type CotisationOdoo } from "../../../lib/reprise-odoo";
+import { encoreValable, rapprocher, siegesCouverts, type CotisationOdoo } from "../../../lib/reprise-odoo";
 import { urlGuilde } from "../../../lib/rejoindre";
 import { FORMULAIRES, LIBELLE_TYPE } from "../../../lib/formulaires";
 
@@ -118,7 +118,7 @@ const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
                     <ul class="simple">
                       {rapprocher(m, odoo).slice(0, 4).map(({ cotisation: c, raisons }) => (
                         <li>
-                          <strong>{c.client}</strong> · {c.reference} · {c.montant ?? "?"} € {c.plan && `(${c.plan})`}
+                          <strong>{c.client}</strong> · {c.reference} · {c.montant ?? "?"} € {c.plan && `(${c.plan})`} · <strong>{siegesCouverts(c)} {siegesCouverts(c) > 1 ? "sièges" : "siège"}</strong>
                           <span class="doux"> · {raisons.join(", ")} · échéance {jour(c.prochaine_facture ?? c.fin)}{!encoreValable(c) && " (dépassée)"}</span>
                           {c.repris_le ? (
                             <form method="post" class="enligne">
@@ -136,7 +136,7 @@ const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
                       ))}
                     </ul>
                   )}
-                  <p class="doux petit">Une fois la ligne retrouvée : donnez l'adhésion (ou les sièges de la structure) jusqu'à l'échéance{guilde ? <> sur <a href={guilde} rel="noopener">la guilde ChangeTheGame</a></> : " sur la guilde ChangeTheGame"}, notez-le ici, puis marquez la demande « Traité ».</p>
+                  <p class="doux petit">Une fois la ligne retrouvée : donnez l'adhésion (ou les sièges de la structure : 100 € pour la première personne, 50 € par personne supplémentaire) jusqu'à l'échéance{guilde ? <> sur <a href={guilde} rel="noopener">la guilde ChangeTheGame</a></> : " sur la guilde ChangeTheGame"}, notez-le ici, puis marquez la demande « Traité ».</p>
                 </div>
               )}
               {m.note && <p class="doux">Note : {m.note}{m.traite_par && ` (${m.traite_par})`}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encoreValable, lireClient, mots, rapprocher, type CotisationOdoo } from "../src/lib/reprise-odoo";
+import { encoreValable, lireClient, siegesCouverts, mots, rapprocher, type CotisationOdoo } from "../src/lib/reprise-odoo";
 import { FORMULAIRES, demandeDeSegment } from "../src/lib/formulaires";
 
 const ligne = (reference: string, client: string, prochaine_facture = "2027-06-01"): CotisationOdoo => ({
@@ -36,6 +36,10 @@ describe("reprise des cotisations Odoo", () => {
   it("échéance passée", () => {
     expect(encoreValable(ligne("S1", "X", "2026-01-01"), new Date("2026-12-10"))).toBe(false);
     expect(encoreValable(ligne("S1", "X", "2027-01-01"), new Date("2026-12-10"))).toBe(true);
+  });
+  it("sièges : 100 € + 50 € par personne supplémentaire", () => {
+    const m = (montant: number, plan = "Annuel") => siegesCouverts({ ...ligne("S", "X"), montant, plan });
+    expect([m(60), m(100), m(120), m(150), m(200), m(5, "Mensuel")]).toEqual([1, 1, 1, 2, 3, 1]);
   });
   it("le formulaire est déclaré", () => {
     expect(demandeDeSegment("reprise")).toBe("reprise_odoo");

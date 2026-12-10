@@ -61,6 +61,22 @@ export function rapprocher(
   return sortie.sort((a, b) => b.score - a.score);
 }
 
+/** Montant par an (un plan mensuel est multiplié par 12). */
+export function montantAnnuel(c: CotisationOdoo): number | null {
+  if (c.montant === null) return null;
+  return /mensuel|mois|month/i.test(c.plan ?? "") ? c.montant * 12 : c.montant;
+}
+
+/**
+ * Sièges couverts, selon la règle de l'ancien système (PA, 10/12) : 100 € pour la première personne, 50 € par personne
+ * supplémentaire (200 € = 3 personnes). En dessous de 100 € (tarif réduit) : une personne.
+ */
+export function siegesCouverts(c: CotisationOdoo): number {
+  const m = montantAnnuel(c);
+  if (m === null || m < 100) return 1;
+  return 1 + Math.floor((m - 100 + 0.001) / 50);
+}
+
 /** Toujours valable à la date donnée (échéance = prochaine facture, sinon date de fin). */
 export function encoreValable(c: CotisationOdoo, aujourdHui = new Date()): boolean {
   const fin = c.prochaine_facture ?? c.fin;
