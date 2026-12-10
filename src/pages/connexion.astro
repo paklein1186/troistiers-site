@@ -4,7 +4,7 @@ import { chargerCommunaute } from "../lib/config";
 import { ctgConfiguree } from "../lib/ctg";
 
 const c = chargerCommunaute();
-const demo = (import.meta.env.MODE_DEMO ?? process.env.MODE_DEMO) === "true";
+const demo = String(import.meta.env.MODE_DEMO ?? process.env.MODE_DEMO) === "true";
 const erreur = Astro.url.searchParams.get("erreur");
 // Page où revenir après connexion (chemin du site seulement, vérifié par /auth/ctg).
 const suite = Astro.url.searchParams.get("suite");
