@@ -153,6 +153,62 @@ export async function posterBesoin(projet: string, quete: string, besoin: { id: 
     besoins: [{ id: besoin.id, titre: besoin.titre.slice(0, 200), description: besoin.description, categorie: "GENERAL", statut: "OPEN" }] }, undefined, fx);
 }
 
+/**
+ * Réunions et décisions (point 3, changethegame#100) : écrites sur la quête avec le jeton CTG de la personne, la base de
+ * CTG vérifie qu'elle en est responsable (référent·e, lead) ou de sa coordination. `ref` vient du formulaire : renvoyer
+ * deux fois le même formulaire ne crée rien de plus (« deja_creee »).
+ */
+export interface Reunion { titre: string; description?: string | null; debut: string; duree_minutes?: number; lien_visio?: string | null }
+export interface DecisionQuete { titre: string; description?: string | null; options?: string[] | null; echeance?: string | null; choix_multiple?: boolean }
+export const REF_GESTE = /^[0-9A-Za-z_.:-]{1,120}$/;
+export type EtatGeste = "creee" | "deja_creee";
+
+async function gesteAuNom(action: "meeting" | "decision", projet: string, quete: string, jeton: string | null, ref: string,
+  contenu: Record<string, unknown>, fx: typeof fetch): Promise<EtatGeste> {
+  if (!activationOuverte()) throw new ErreurPublication(503, "Les gestes vers la quête ne sont pas encore ouverts (clé du site absente).");
+  if (!jeton) throw new ErreurPublication(401, "Reconnectez-vous avec ChangeTheGame pour agir sur la quête.");
+  if (!REF_GESTE.test(ref)) throw new ErreurPublication(422, "Formulaire périmé : rechargez la page.");
+  const r = await appeler({ action, projet_id: projet, quest_id: quete, ref, [action === "meeting" ? "reunion" : "decision"]: contenu }, jeton, fx);
+  return r.etat === "deja_creee" ? "deja_creee" : "creee";
+}
+export const planifierReunion = (projet: string, quete: string, jeton: string | null, ref: string, reunion: Reunion, fx: typeof fetch = fetch) =>
+  gesteAuNom("meeting", projet, quete, jeton, ref, { ...reunion }, fx);
+export const lancerDecision = (projet: string, quete: string, jeton: string | null, ref: string, decision: DecisionQuete, fx: typeof fetch = fetch) =>
+  gesteAuNom("decision", projet, quete, jeton, ref, { ...decision }, fx);
+
+/** Refus de ChangeTheGame dits en clair. */
+export function messageGesteQuete(e: unknown): string {
+  if (!(e instanceof ErreurPublication)) return "ChangeTheGame n'a pas répondu. Réessayez dans un instant.";
+  if (e.statut === 401) return "ChangeTheGame ne vous reconnaît plus : reconnectez-vous, puis réessayez.";
+  if (e.statut === 403) return "ChangeTheGame refuse : seul·e le ou la référent·e de la quête ou la coordination peut le faire (ou la quête est en lecture seule).";
+  if (e.statut === 410) return "La quête a été supprimée sur ChangeTheGame.";
+  if (e.statut === 409) return "Ce projet n'est plus relié à cette quête.";
+  if (e.statut === 422) return `ChangeTheGame refuse ce contenu : ${e.message}`;
+  if (e.statut === 503) return e.message;
+  return `ChangeTheGame : ${e.message}`;
+}
+
+/** « 2026-12-15T14:00 » saisi à Bruxelles → ISO (UTC), heure d'été comprise. null si la saisie est vide ou invalide. */
+export function heureBruxelles(local: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
+  if (!m) return null;
+  const [an, mois, jour, h, min] = m.slice(1).map(Number);
+  const brut = Date.UTC(an, mois - 1, jour, h, min);
+  if (new Date(brut).getUTCDate() !== jour) return null;
+  // Décalage de Bruxelles à cet instant (deux passes pour les jours de changement d'heure).
+  const decalage = (t: number) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Brussels", hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t;
+  };
+  let t = brut - decalage(brut);
+  t = brut - decalage(t);
+  return new Date(t).toISOString();
+}
+
+/** Options d'une décision, une par ligne ; vide = Pour / Contre / Abstention (choisi par CTG). */
+export const optionsDecision = (texte: string) => texte.split(/\r?\n/).map((o) => o.trim()).filter(Boolean);
+
 /** Proposition validée → geste sur la quête. Renvoie null si tout est parti, sinon le message d'erreur (noté dans la base). */
 export async function envoyerEvolution(d: DecisionEvolution, evolution: string, auteur: string, fx: typeof fetch = fetch): Promise<string | null> {
   if (!d.quete) return null;

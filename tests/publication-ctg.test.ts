@@ -228,3 +228,50 @@ describe("activation complète : cadre, intentions, territoires et entités (cha
     expect(m.bilanVersement(r)[0]).toMatch(/déjà un cadre/);
   });
 });
+
+describe("réunions et décisions sur la quête (changethegame#100)", () => {
+  beforeEach(() => { process.env.CTG_SITE_SYNC_KEY = "k".repeat(40); delete process.env.BAC_A_SABLE; });
+
+  it("réunion : au nom de la personne (son jeton), avec la clé du site et le ref du formulaire", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { quest_id: "q1", ref: "reunion-1", etat: "creee" } }));
+    const etat = await m.planifierReunion("p1", "q1", "jeton-perso", "reunion-1",
+      { titre: "Point mensuel", debut: "2027-01-15T13:00:00.000Z", duree_minutes: 60, lien_visio: null }, fx as never);
+    expect(etat).toBe("creee");
+    expect(appels[0]).toMatchObject({ jeton: "Bearer jeton-perso", cle: "k".repeat(40),
+      corps: { action: "meeting", projet_id: "p1", quest_id: "q1", ref: "reunion-1", reunion: { titre: "Point mensuel", duree_minutes: 60 } } });
+  });
+
+  it("décision rejouée : « deja_creee » ; sans options, CTG met Pour / Contre / Abstention", async () => {
+    const { fx, appels } = fauxCtg(true, () => ({ status: 200, body: { quest_id: "q1", etat: "deja_creee", decision_id: "d1" } }));
+    expect(await m.lancerDecision("p1", "q1", "j", "decision-1", { titre: "Choix", options: null }, fx as never)).toBe("deja_creee");
+    expect(appels[0].corps).toMatchObject({ action: "decision", decision: { titre: "Choix", options: null } });
+  });
+
+  it("sans jeton ou avec un ref invalide : rien ne part", async () => {
+    const { fx, appels } = fauxCtg(true);
+    await expect(m.lancerDecision("p1", "q1", null, "decision-1", { titre: "x" }, fx as never)).rejects.toMatchObject({ statut: 401 });
+    await expect(m.lancerDecision("p1", "q1", "j", "pas bon !", { titre: "x" }, fx as never)).rejects.toMatchObject({ statut: 422 });
+    expect(appels).toHaveLength(0);
+  });
+
+  it("refus de CTG dits en clair", async () => {
+    for (const [status, attendu] of [[403, /référent/], [410, /supprimée/], [401, /reconnectez/], [422, /refuse ce contenu : titre/]] as const) {
+      const { fx } = fauxCtg(true, () => ({ status, body: { error: "x", detail: "titre de 1 à 200 caractères" } }));
+      const e = await m.planifierReunion("p1", "q1", "j", "r", { titre: "t", debut: "2027-01-01T10:00:00Z" }, fx as never).catch((x) => x);
+      expect(m.messageGesteQuete(e)).toMatch(attendu);
+    }
+  });
+
+  it("heure de Bruxelles : hiver UTC+1, été UTC+2, saisie invalide refusée", () => {
+    expect(m.heureBruxelles("2027-01-15T14:00")).toBe("2027-01-15T13:00:00.000Z");
+    expect(m.heureBruxelles("2027-07-15T14:00")).toBe("2027-07-15T12:00:00.000Z");
+    expect(m.heureBruxelles("2027-03-28T12:00")).toBe("2027-03-28T10:00:00.000Z");
+    expect(m.heureBruxelles("2027-02-30T10:00")).toBeNull();
+    expect(m.heureBruxelles("demain")).toBeNull();
+  });
+
+  it("options : une par ligne, lignes vides ignorées", () => {
+    expect(m.optionsDecision("  Mardi 14 h \r\n\nJeudi 10 h\n")).toEqual(["Mardi 14 h", "Jeudi 10 h"]);
+    expect(m.optionsDecision("")).toEqual([]);
+  });
+});

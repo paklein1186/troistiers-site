@@ -23,7 +23,8 @@ import { accepterCadre, cadreProjet, deciderDemande, modifierIntention, publierC
 import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
 import { randomUUID } from "node:crypto";
-import { activationOuverte, envoyerEvolution, posterBesoin, posterNouvelle, besoinsDeLaQuete, type BesoinQuete } from "../../../lib/publication-ctg";
+import { activationOuverte, envoyerEvolution, posterBesoin, posterNouvelle, besoinsDeLaQuete, type BesoinQuete,
+  planifierReunion, lancerDecision, heureBruxelles, optionsDecision, messageGesteQuete, ErreurPublication } from "../../../lib/publication-ctg";
 import { ONGLET_DE_ACTION, ONGLET_DE_ANCRE } from "../../../lib/fiche-projet";
 
 // Fiche d'un projet : ce que la personne en voit (filtré par la base), et les actions permises
@@ -182,6 +183,44 @@ if (Astro.request.method === "POST" && acteur) {
       if (type === "mise_a_jour") await posterNouvelle(id, quete, { id: `maj-${randomUUID()}`, titre, texte }, acteur);
       else await posterBesoin(id, quete, { id: randomUUID(), titre, description: texte || null }, acteur);
       return Astro.redirect(`${ici}?${ongletDe("a-valider")}fait=${action}#a-valider`, 303);
+    } else if (action === "geste_reunion" || action === "geste_decision") {
+      // Réunion ou décision sur la quête (point 3, changethegame#100) : au nom de la personne, avec son jeton CTG.
+      // La base du site vérifie d'abord les droits et garde la trace ; CTG vérifie ensuite de son côté.
+      const titre = String(f.get("titre") ?? "").trim();
+      const description = String(f.get("texte") ?? "").trim().slice(0, 5000) || null;
+      const ref = String(f.get("ref") ?? "");
+      const refus = (m: string) => Object.assign(new Error(m), { code: "23514" });
+      let contenu: Parameters<typeof planifierReunion>[4] | Parameters<typeof lancerDecision>[4];
+      if (action === "geste_reunion") {
+        const debut = heureBruxelles(String(f.get("debut") ?? ""));
+        const duree = Number(f.get("duree") ?? 60);
+        const visio = String(f.get("visio") ?? "").trim();
+        if (!titre || titre.length > 200) throw refus("titre de la réunion : 1 à 200 caractères");
+        if (!debut || Date.parse(debut) <= Date.now()) throw refus("la réunion doit avoir une date à venir");
+        if (!Number.isInteger(duree) || duree < 15 || duree > 720) throw refus("durée : de 15 minutes à 12 heures");
+        if (visio && !/^https:\/\/\S+$/.test(visio)) throw refus("le lien de visio doit commencer par https://");
+        contenu = { titre, description, debut, duree_minutes: duree, lien_visio: visio || null };
+      } else {
+        const options = optionsDecision(String(f.get("options") ?? ""));
+        const echeanceSaisie = String(f.get("echeance") ?? "");
+        const echeance = echeanceSaisie ? heureBruxelles(echeanceSaisie) : null;
+        if (!titre || titre.length > 300) throw refus("titre de la décision : 1 à 300 caractères");
+        if (options.length === 1 || options.length > 10 || options.some((o) => o.length > 200)) throw refus("options : de 2 à 10, une par ligne (200 caractères au plus), ou aucune pour Pour / Contre / Abstention");
+        if (echeanceSaisie && (!echeance || Date.parse(echeance) <= Date.now())) throw refus("l'échéance doit être à venir");
+        contenu = { titre, description, options: options.length ? options : null, echeance, choix_multiple: options.length > 0 && f.get("multiple") === "on" };
+      }
+      const type = action === "geste_reunion" ? "reunion" : "decision";
+      const quete = await gesteQuete(acteur, id, type, `${titre}${description ? `\n${description}` : ""}`);
+      const jeton = await jetonDe(Astro.cookies);
+      try {
+        const etat = type === "reunion"
+          ? await planifierReunion(id, quete, jeton, ref, contenu as Parameters<typeof planifierReunion>[4])
+          : await lancerDecision(id, quete, jeton, ref, contenu as Parameters<typeof lancerDecision>[4]);
+        return Astro.redirect(`${ici}?${ongletDe("a-valider")}fait=${action}${etat === "deja_creee" ? "_deja" : ""}#a-valider`, 303);
+      } catch (e) {
+        if (e instanceof ErreurPublication) throw refus(messageGesteQuete(e));
+        throw e;
+      }
     } else if (action === "evolution_commenter") {
       await commenterEvolution(acteur, String(f.get("evolution") ?? ""), String(f.get("commentaire") ?? "").slice(0, 2000));
       return Astro.redirect(`${ici}?${ongletDe("a-valider")}fait=evolution_commenter#a-valider`, 303);
@@ -306,6 +345,10 @@ const FAITS: Record<string, string> = {
   evolution_personne_quete: "Personne ajoutée à l'équipe et inscrite sur la quête.",
   evolution_quete_erreur: "Validé ici, mais l'envoi vers la quête a échoué (détail sous « Décisions récentes »).",
   geste_mise_a_jour: "Mise à jour publiée sur la quête.",
+  geste_reunion: "Réunion planifiée sur la quête, à votre nom.",
+  geste_reunion_deja: "Cette réunion était déjà sur la quête : rien n'a été ajouté.",
+  geste_decision: "Décision ouverte au vote sur la quête, à votre nom.",
+  geste_decision_deja: "Cette décision était déjà sur la quête : rien n'a été ajouté.",
   geste_besoin: "Besoin ajouté sur la quête.",
   evolution_ecarter: "Proposition écartée.",
   evolution_commenter: "Commentaire ajouté.",

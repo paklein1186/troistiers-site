@@ -58,3 +58,8 @@ SELECT pg_temp.ok('envoi noté, besoin versé',
   || (SELECT (verse_ctg_le IS NOT NULL)::text FROM public.besoins_projet WHERE id = (SELECT (v::jsonb ->> 'besoin')::uuid FROM n WHERE k = 'd')), 'true,true');
 SELECT pg_temp.ok('écarter ne renvoie pas de quête',
   (SELECT COALESCE(public.decider_evolution(id, 'ecarter', NULL, :ref) ->> 'quete', '∅') FROM public.evolutions_projet WHERE projet_id = :p AND statut = 'en_attente' LIMIT 1), '∅');
+-- Réunions et décisions (point 3) : tracées, mêmes droits.
+SELECT pg_temp.ok('référente : réunion tracée', public.geste_quete(:p, 'reunion', 'Point mensuel', :ref)::text, '22222222-2222-2222-2222-222222222222');
+SELECT pg_temp.ok('référente : décision tracée', public.geste_quete(:p, 'decision', 'Choix du lieu', :ref)::text, '22222222-2222-2222-2222-222222222222');
+SELECT pg_temp.ok('adhérente : pas de réunion', pg_temp.essai(format('SELECT public.geste_quete(%L, %L, %L, %L)::text', (SELECT v FROM n WHERE k = 'p'), 'reunion', 'x', :adh)), 'refusé');
+SELECT pg_temp.ok('geste inconnu refusé', pg_temp.essai(format('SELECT public.geste_quete(%L, %L, %L, %L)::text', (SELECT v FROM n WHERE k = 'p'), 'vote', 'x', :ref)), 'refusé');

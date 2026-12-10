@@ -621,7 +621,9 @@ site (`quete_active_du_projet`), une proposition validée peut partir sur la qu�
 quête », cochée par défaut) : synthèse → mise à jour (`news`, identifiant `evolution-<id>`), besoin → besoin de la quête
 (`needs_push`), personne → registre (`register_push`, niveau équipe) ; trace `ctg_envoye_le` / `ctg_erreur`. Bloc « Agir sur la
 quête » : poster une mise à jour ou un besoin (`geste_quete` vérifie les droits et garde la trace) ; réunions et décisions :
-lien vers la quête (pas d'API chez CTG). Rappels : le lundi après 9 h (Bruxelles), `rappels_a_valider()` → action `notify` de
+**branchées le 10/12** (changethegame#100, actions `meeting` / `decision` au nom de la personne avec son jeton CTG, `ref` tiré à
+l'affichage contre les doublons ; heure saisie à Bruxelles ; trace `geste_quete` types `reunion` / `decision`, migration
+`20261210180000_gestes_reunions_decisions.sql`). Rappels : le lundi après 9 h (Bruxelles), `rappels_a_valider()` → action `notify` de
 `guild-quest-sync` (changethegame#98 ; une notification par personne et par semaine, clé `a-valider:<semaine>:<profil>`) ;
 il faut `CTG_SITE_SYNC_KEY` et `SITE_URL`. Migration `20261210120000_gestes_quete.sql`, tests `supabase/tests/gestes_quete.sql`.
 **Activation par le référent (décision de PA du 8/12 : option B ; branche `quetes/activation-referent`)** : remplace « activation
@@ -641,7 +643,7 @@ les **territoires** (ids `territories`) et les **entités** (lieux : guilde CTG,
 GUILD / COMPANY avec leur rôle ; l'entité donne son accord sur CTG, `en_attente` sinon) ; `register_push` emporte l'intention
 (tagline, CTG ne remplit qu'une intention vide) et la version du cadre acceptée (ne fait que monter). Quête activée avant :
 « Verser dans la quête » (`cadre_push`, `liens_push`, une fois, noté par `noter_versement_ctg`). Ce qui n'a pas de fiche CTG reste
-sur le site (listé à recopier). Point 3 (réunions, décisions : actions `meeting` / `decision` au nom de la personne) : PR CTG à venir.
+sur le site (listé à recopier). Point 3 (réunions, décisions) : changethegame#100, branché sur le site le 10/12.
 Migration `20261210140000_activation_complete.sql`, tests `supabase/tests/activation_complete.sql`.
 **Onglets de la fiche projet (demande de PA du 9/12, branche `projets/onglets-fiche`)** : `/membre/projets/<id>` en quatre onglets,
 **Projet** (contenu, besoins, tâches, À valider, rejoindre, discussion), **Cadre**, **Paramètres** (validation externe, type, étape,

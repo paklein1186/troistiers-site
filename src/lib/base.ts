@@ -782,7 +782,7 @@ export interface Evolution {
   decide_le: string | null; decide_par: string | null; ctg_envoye_le?: string | null; ctg_erreur?: string | null; commentaires: { auteur: string | null; texte: string; le: string }[];
 }
 export interface EvolutionsProjet { quete: string | null; en_attente: Evolution[]; decidees: Evolution[] }
-export const gesteQuete = (acteur: string, projet: string, type: "mise_a_jour" | "besoin", texte: string) =>
+export const gesteQuete = (acteur: string, projet: string, type: "mise_a_jour" | "besoin" | "reunion" | "decision", texte: string) =>
   rpc<string>("geste_quete", { p_projet: projet, p_type: type, p_texte: texte, p_acteur: acteur });
 export const noterEvolutionCtg = (evolution: string, erreur: string | null) =>
   rpc<null>("noter_evolution_ctg", { p_evolution: evolution, p_erreur: erreur });
