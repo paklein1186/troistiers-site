@@ -6,11 +6,11 @@ import { blocsPublies, chargerEquipe, initiales, photoDe } from "../lib/equipe";
 // L'association : équipe et organe d'administration (equipe.yaml). Un bloc non publié n'apparaît pas.
 const blocs = blocsPublies(chargerEquipe());
 ---
-<Base titre="L'association" description="L'équipe et l'organe d'administration de Trois-Tiers asbl.">
+<Base titre="Équipe et gouvernance" description="L'équipe, l'organe d'administration et la gouvernance de Trois-Tiers asbl.">
   <section class="hero">
     <p class="surtitre">Trois-Tiers asbl</p>
-    <h1>L'association</h1>
-    <p class="lead">Les personnes qui font vivre Trois-Tiers au quotidien et celles qui en portent la gouvernance.</p>
+    <h1>Équipe et gouvernance</h1>
+    <p class="lead">Les personnes qui font vivre Trois-Tiers au quotidien, celles qui en portent la gouvernance, et les règles qui l'organisent.</p>
   </section>
 
   {blocs.map((b) => (
@@ -38,13 +38,24 @@ const blocs = blocsPublies(chargerEquipe());
     </section>
   ))}
 
+  <section class="bloc" id="gouvernance">
+    <h2>Gouvernance</h2>
+    <ul class="simple">
+      <li>Un organe d'administration de quatre à neuf membres, élus pour trois ans parmi les membres effectifs.</li>
+      <li>Un équilibre de genre inscrit dans les statuts.</li>
+      <li>L'équipe opérationnelle y occupe entre un quart et la moitié des sièges.</li>
+      <li>Un siège reste symboliquement vide, pour les générations futures.</li>
+    </ul>
+    <p>Trois statuts de membre : observateur (gratuit), adhérent (cotisation annuelle, par personne), effectif (sur demande, acté par l'assemblée générale). <a href="/adherer">Adhérer</a>.</p>
+  </section>
+
   <section class="bloc" id="rejoindre">
     <h2>Rejoindre l'équipe</h2>
     <p>Trois-Tiers publie ici ses offres de poste ou de mission quand elles s'ouvrent. Vous voulez proposer votre aide, une candidature spontanée, ou rejoindre le <a href="/accompagner/accompagnants">réseau d'accompagnant·es</a> ? <a href="/contact">Écrivez-nous</a>.</p>
   </section>
 
   <section class="bloc">
-    <p>Pour en savoir plus sur notre gouvernance et notre cap : <a href="/trois-tiers">Trois-Tiers</a>. Pour nous écrire : <a href="/contact">Contact</a>.</p>
+    <p>Notre mission et notre histoire : <a href="/trois-tiers">Mission</a>. Pour nous écrire : <a href="/contact">Contact</a>.</p>
   </section>
 </Base>
 
