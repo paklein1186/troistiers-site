@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import { chargerContenu } from "../lib/contenu";
 import { aLeBadge } from "../lib/acces";
 import { prixAdhesion } from "../lib/prix-ctg";
-import { origineSite, urlGuilde, urlRejoindre } from "../lib/rejoindre";
+import { origineSite, urlRejoindre } from "../lib/rejoindre";
 
 // Adhésion simplifiée (décision de PA du 3/12/2026 ; point 2 de l'audit du 3/12) : une seule adhésion, la même pour tous ;
 // une entité peut payer des sièges pour plusieurs personnes. La page présente l'adhésion et envoie vers la page
@@ -25,13 +25,13 @@ const adhesion = k.adhesion;
 // sur ChangeTheGame (codes gérés par les admins de la guilde, guild_solidarity_codes).
 const courriel = k.contact?.email && !String(k.contact.email).includes("a_completer") ? String(k.contact.email) : "hello@troistiers.space";
 const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif solidaire pour l'adhésion à Trois-Tiers")}`;
-const guildeCtgUrl = urlGuilde(Astro.locals.langue);
 ---
 <Base titre="Adhérer" description="Adhérer à Trois-Tiers : une seule adhésion par personne et par an, ou des sièges payés par votre organisation.">
   <section class="hero">
     <p class="surtitre">Trois-Tiers</p>
     <h1>Adhérer à Trois-Tiers</h1>
-    <p class="lead">Une seule adhésion, la même pour tous : citoyen, représentant d'un lieu ou salarié d'une organisation. Ce qui change, ce sont les badges d'appartenance que l'on porte en plus.</p>
+    <p class="lead">Vous bénéficiez de :</p>
+    <ul class="avantages">{(adhesion?.avantages ?? []).map((x) => <li>{x}</li>)}</ul>
   </section>
   {message && <p class="avertissement" role="status">{message}</p>}
 
@@ -45,7 +45,7 @@ const guildeCtgUrl = urlGuilde(Astro.locals.langue);
       {rejoindre ? (
         <>
           <p><a class="bouton" href={rejoindre}>{dejaAdherent ? "Payer des sièges sur ChangeTheGame" : "Adhérer sur ChangeTheGame"}</a></p>
-          <p class="doux petit">Sur ChangeTheGame, vous vous connectez (ou vous créez un compte), vous choisissez de payer pour vous seul·e ou au nom d'une entité, combien de sièges, et si l'adhésion se renouvelle d'elle-même. Le paiement passe par Stripe, sur le compte de Trois-Tiers. Vous revenez ensuite ici.</p>
+          <p class="doux petit">Sur ChangeTheGame, vous vous connectez (ou vous créez un compte), vous choisissez de payer pour vous seul·e ou au nom d'une entité, combien de sièges, et si l'adhésion se renouvelle d'elle-même. Paiement en ligne, sur le compte de Trois-Tiers. Vous revenez ensuite ici.</p>
         </>
       ) : (
         <p><a class="bouton" href="/contact">Nous écrire pour adhérer</a></p>
@@ -54,7 +54,7 @@ const guildeCtgUrl = urlGuilde(Astro.locals.langue);
         <div class="solidaire">
           <h3>Tarif solidaire</h3>
           <p>{adhesion?.solidaire ?? "Le montant ne devrait pas être un obstacle : contactez-nous si vous désirez un tarif solidaire. Nous vous envoyons un code solidaire, à saisir au moment du paiement sur ChangeTheGame."}</p>
-          <p class="liens-solidaire"><a href={ecrireSolidaire}>Écrire à {courriel}</a>{guildeCtgUrl && <> · <a href={guildeCtgUrl} rel="noopener">écrire à la guilde sur ChangeTheGame</a></>}</p>
+          <p class="liens-solidaire"><a href={ecrireSolidaire}>Écrire à {courriel}</a></p>
         </div>
       )}
       <p class="petit">Quelqu'un vous a offert un siège ? <a href="/code">J'ai un jeton d'accès</a></p>
@@ -83,6 +83,7 @@ const guildeCtgUrl = urlGuilde(Astro.locals.langue);
 </Base>
 
 <style>
+  .avantages { margin: 0 0 8px 1.2em; font-size: 1.1rem; line-height: 1.6; }
   .rejoindre-tt { display: grid; gap: 12px; max-width: 46rem; }
   .rejoindre-tt h2 { margin: 0; }
   .prix { font-size: 1.15rem; font-weight: 600; margin: 0; }

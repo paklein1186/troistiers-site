@@ -25,6 +25,7 @@ const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_l
     <p class="surtitre">Cartographie</p>
     <h1>Carte des lieux</h1>
     <p class="lead">{lieux.length} lieux en Belgique connus du réseau, dont {points.length} localisés. Cliquez sur un point pour ouvrir la fiche du lieu.</p>
+    <p class="rangee"><a class="bouton" href="/lieux/presenter">Ajouter mon lieu</a><span class="doux">Votre lieu n'est pas encore sur la carte ? Présentez-le en quelques minutes.</span></p>
     <p><a href="/observatoire">Les mêmes lieux en chiffres : l'observatoire →</a></p>
   </section>
   {exemple && <p class="avertissement">Données d'exemple : la base des lieux n'est pas encore branchée.</p>}
