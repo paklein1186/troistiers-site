@@ -10,9 +10,13 @@
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 
-const [fichier, option] = process.argv.slice(2);
+// --a-blanc peut venir avant ou après le nom du fichier.
+const args = process.argv.slice(2);
+const aBlanc = args.includes("--a-blanc");
+const inconnues = args.filter((a) => a.startsWith("--") && a !== "--a-blanc");
+if (inconnues.length) { console.error(`Option inconnue : ${inconnues.join(", ")} (seule --a-blanc existe).`); process.exit(1); }
+const fichier = args.find((a) => !a.startsWith("--"));
 if (!fichier) { console.error("Indiquez le fichier exporté d'Odoo (.xlsx ou .csv)."); process.exit(1); }
-const aBlanc = option === "--a-blanc";
 
 // --- Lecture d'un .xlsx sans dépendance (zip : sharedStrings + première feuille) ---
 function lireZip(buf) {
