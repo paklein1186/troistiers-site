@@ -107,3 +107,18 @@ export function carteDesAcces(c: Communaute, u: Utilisateur | null) {
 
 export const aLeBadge = (u: Utilisateur | null, badge: string) =>
   badgesValides(u).some((b) => b.id === badge);
+
+/**
+ * Ce que l'adhésion ouvrirait à une personne qui n'a pas le badge Adhérent (option 6A de l'audit du 10/12) :
+ * les espaces qu'un·e adhérent·e voit plus largement qu'elle, lus dans communaute.yaml (jamais en dur).
+ */
+export function ceQueAdhesionOuvrirait(c: Communaute, u: Utilisateur | null) {
+  const simule: Utilisateur = {
+    email: u?.email ?? "", profil: "adherent",
+    badges: [...badgesValides(u), { id: "adherent" }],
+  };
+  return carteDesAcces(c, u)
+    .filter((e) => e.groupe !== "public")
+    .map((e) => ({ ...e, ouvert: niveauAcces(c, simule, e.id) }))
+    .filter((e) => rang(e.ouvert) > rang(e.niveau));
+}
