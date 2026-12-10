@@ -2,11 +2,10 @@
 import Base from "../../layouts/Base.astro";
 import { acteurConnecte } from "../../lib/acteur";
 import { aLeBadge } from "../../lib/acces";
-import { baseConfiguree, pilotesVisibles, type PiloteVisible } from "../../lib/base";
+import { baseConfiguree, pilotesVisibles, quetesActivees, type PiloteVisible, type QueteActivee } from "../../lib/base";
 import { compteursFrais, FILES_COORDINATION } from "../../lib/compteurs-coordination";
 import { ETAPES_COORDINATION, FILES_A_TRAITER, libelleEtape, sectionsCoordination, type EtapeCoordination } from "../../lib/navigation-membre";
 import { estCoordination } from "../../lib/coordination";
-import { publicationAutoActive } from "../../lib/publication-ctg";
 
 // Coordination (étape 3 de l'audit) : tout ce qui attend l'équipe, au même endroit, avec les compteurs.
 // Chaque page garde ses propres vérifications ; la base Trois-Tiers décide qui peut trancher.
@@ -21,9 +20,11 @@ const acteur = autorise ? connecte : null;
 
 const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("Coordination :", e); return defaut; });
 // Les mêmes compteurs que le menu latéral (src/lib/compteurs-coordination.ts), relus à chaque visite.
-const [c, pilotes] = acteur
-  ? await Promise.all([compteursFrais(acteur), zero(pilotesVisibles(acteur), [] as PiloteVisible[])])
-  : [null, [] as PiloteVisible[]];
+const [c, pilotes, quetes] = acteur
+  ? await Promise.all([compteursFrais(acteur), zero(pilotesVisibles(acteur), [] as PiloteVisible[]), zero(quetesActivees(acteur), [] as QueteActivee[])])
+  : [null, [] as PiloteVisible[], [] as QueteActivee[]];
+// Quêtes activées (par un·e référent·e ou la coordination) : la coordination garde un veto, sur l'écran d'activation.
+const VETO: Record<string, string> = { suspendue: "suspendue", archivee: "archivée" };
 // Même liste que le menu (src/lib/navigation-membre.ts), rangée par étape : Champs → Projets → Quêtes.
 const nombre = (href: string) => (c && FILES_COORDINATION[href] ? c[FILES_COORDINATION[href]] : 0);
 // Les files de « À traiter » (option 3A de l'audit du 10/12) gardent leur tuile, rangée par étape ; l'ancienne Revue
@@ -52,7 +53,18 @@ const total = files.reduce((s, f) => s + f.n, 0);
         <section class="etape-bloc">
           <h2>{libelleEtape(g.etape)}</h2>
           <p class="doux">{g.explication}</p>
-          {g.etape === "quetes" && <p class="doux">À venir : le formulaire d'activation d'une quête, ouvert au référent quand le cadre est publié.</p>}
+          {g.etape === "quetes" && (quetes.length === 0
+            ? <p class="doux">Aucune quête activée depuis le site pour l'instant. Une quête s'active depuis la fiche d'un projet qualifié, une fois son cadre publié.</p>
+            : (
+              <ul class="simple">
+                {quetes.map((q) => (
+                  <li>
+                    <a href={`/membre/projets/${encodeURIComponent(q.projet)}/activer`}><strong>{q.titre}</strong></a>
+                    <span class="doux"> · activée le {new Date(q.active_le).toLocaleDateString("fr-BE")}{q.active_comme === "referent" ? " par son ou sa référent·e" : q.active_comme === "coordination" ? " par la coordination" : ""}{q.veto && ` · ${VETO[q.veto]}`}</span>
+                  </li>
+                ))}
+              </ul>
+            ))}
           {g.files.length > 0 && (
             <div class="t3">
               {g.files.map((f) => (
@@ -83,7 +95,6 @@ const total = files.reduce((s, f) => s + f.n, 0);
 
       <h2>Réglages</h2>
       <ul class="simple">
-        <li>Publication automatique vers ChangeTheGame : <strong>{publicationAutoActive() ? "ouverte" : "fermée"}</strong> <span class="doux">(interrupteur <code>CTG_PUBLICATION_AUTO</code>)</span></li>
         <li><a href="/admin">Administration du site</a></li>
       </ul>
     </>

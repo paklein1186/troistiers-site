@@ -56,7 +56,7 @@ const fait: Record<string, string> = { traite: "Message marqué traité.", ecart
 const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
 ---
 <Base titre="Messages reçus">
-  <p class="surtitre"><a href="/membre/coordination">Coordination</a></p>
+  <p class="surtitre"><a href="/membre/coordination">Coordination</a> · Messages reçus</p>
   <h1>Messages reçus</h1>
   {!autorise ? (
     <p class="avertissement" role="alert">Cette page est réservée à l'équipe de coordination.</p>

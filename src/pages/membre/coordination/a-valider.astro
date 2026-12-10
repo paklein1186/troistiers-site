@@ -27,6 +27,7 @@ const detail = (t: Partial<Record<TypeEvolution, number>>) =>
   Object.entries(t).map(([k, n]) => `${n} ${LIB[k as TypeEvolution][n! > 1 ? 1 : 0]}`).join(", ");
 ---
 <Base titre="Nouveautés du Pilote à valider">
+  <p class="surtitre"><a href="/membre/coordination">Coordination</a> · <a href="/membre/coordination/a-traiter">À traiter</a> · Évolutions du Pilote</p>
   <section class="hero">
     <h1>Nouveautés du Pilote à valider</h1>
     <p class="lead">Ce que le Pilote a repéré de neuf dans les projets qualifiés : synthèse, besoins, personnes, lieux et organisations, tâches.

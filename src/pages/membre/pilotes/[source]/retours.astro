@@ -47,7 +47,7 @@ const etatDe = (r: RetourPilote) =>
 const aTransmettre = etat ? etat.retours.filter((r) => !r.integre_le).length + etat.candidatures : 0;
 ---
 <Base titre="Journal des retours">
-  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href={`/membre/pilotes/${source}`}>Pilote</a> · Retours</p>
+  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/projets">Projets</a> · <a href={`/membre/pilotes/${source}`}>Pilote</a> · Retours</p>
   <section class="hero">
     <h1>Journal des retours vers l'artefact</h1>
     <p class="lead">Ce que l'équipe a fait sur le site depuis la copie du Pilote : statuts, sous-tâches, commentaires, tâches proposées, et les candidatures en attente. Copiez le journal et collez-le dans l'artefact ; le prochain import vérifiera qu'il a été intégré.</p>

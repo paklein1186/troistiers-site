@@ -5,7 +5,7 @@ import { ouvrirSession } from "../../lib/session";
 
 // Connexion simulée, active seulement si MODE_DEMO=true. À désactiver dès que ChangeTheGame est branché.
 export const POST: APIRoute = async ({ request, cookies, redirect }) => {
-  if ((import.meta.env.MODE_DEMO ?? process.env.MODE_DEMO) !== "true") return new Response("Introuvable", { status: 404 });
+  if (String(import.meta.env.MODE_DEMO ?? process.env.MODE_DEMO) !== "true") return new Response("Introuvable", { status: 404 });
   const c = chargerCommunaute();
   const form = await request.formData();
   const profil = String(form.get("profil") ?? "");

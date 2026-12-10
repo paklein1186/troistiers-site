@@ -12,6 +12,9 @@ const u = Astro.locals.utilisateur;
 const ici = "/membre/projets";
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 const acteur = await acteurConnecte(Astro.cookies);
+// Proposer un projet est réservé aux membres qui cotisent (la base le vérifie aussi) : on ne montre pas le formulaire
+// à un·e observateur, on lui dit pourquoi.
+const peutProposer = u.profil !== "observateur" && u.profil !== "public";
 
 let message = "";
 // Proposer un projet (décision de PA du 8/12, option A) : la proposition entre dans la salle d'attente des Champs ;
@@ -97,7 +100,9 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
   <section class="hero">
     <h1>Projets et missions</h1>
     <p class="lead">Les projets du réseau que vous pouvez voir, selon votre adhésion et votre rôle dans chacun. Ce qui est réservé à une équipe le reste.</p>
-    {acteur && baseConfiguree() && <p><a class="bouton" href={`${ici}?proposer=1#proposer`}>Proposer un projet</a> <span class="doux">· pour rejoindre une équipe, ouvrez son projet</span></p>}
+    {acteur && baseConfiguree() && (peutProposer
+      ? <p><a class="bouton" href={`${ici}?proposer=1#proposer`}>Proposer un projet</a> <span class="doux">· pour rejoindre une équipe, ouvrez son projet</span></p>
+      : <p class="doux">Proposer un projet est réservé aux adhérent·es. <a href="/adherer">Adhérer</a> · pour rejoindre une équipe, ouvrez son projet.</p>)}
     {q.get("propose") === "1" && <p class="pastille" role="status">Merci : votre proposition attend la coordination. Vous verrez ici ce qu'elle devient.</p>}
   </section>
 
@@ -174,7 +179,7 @@ const etiquette = (p: ProjetMembre) => (p.type ? TYPES_PROJET[p.type] : null) ??
         </ul>
       )}
 
-      {acteur && (
+      {acteur && peutProposer && (
         <details class="panneau bloc" id="proposer" open={(!!message && saisie.titre !== "") || q.get("proposer") === "1"}>
           <summary><strong>Proposer un projet</strong></summary>
           <form method="post" class="formulaire">
