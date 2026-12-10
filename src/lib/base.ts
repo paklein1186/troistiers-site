@@ -235,21 +235,14 @@ export interface Droits {
     diffusion_validee: boolean; besoins_publics: boolean; etape_verrouillee: boolean;
   };
 }
-export interface PropositionRevue {
-  id: string; type: string; projet_id: string | null; projet: string | null; objet: Record<string, unknown>;
-  personne: string | null; personne_email: string | null; justification: string | null; propose_par: string; cree_le: string;
-}
 export interface Etape { code: string; ordre: number; libelle: string }
 export interface TypeContenu { code: string; libelle: string; ordre: number }
 
 export const projetsVisibles = (acteur: string | null) => rpc<ProjetVu[]>("projets_visibles", { p_acteur: acteur });
 export const apercuProjet = (projet: string, acteur: string | null) => rpc<ProjetVu | null>("apercu_de", { p_projet: projet, p_acteur: acteur });
 export const mesDroits = (projet: string, acteur: string) => rpc<Droits>("mes_droits", { p_projet: projet, p_acteur: acteur });
-export const maRevue = (acteur: string) => rpc<PropositionRevue[]>("ma_revue", { p_acteur: acteur });
 export const creerProjet = (acteur: string, p: { nature: string; titre: string; theme?: string; territoire?: string }) =>
   rpc<string>("creer_projet", { p_nature: p.nature, p_titre: p.titre, p_theme: p.theme || null, p_territoire: p.territoire || null, p_acteur: acteur });
-export const candidater = (acteur: string, projet: string, role: string, message: string) =>
-  rpc<string>("candidater", { p_projet: projet, p_role: role, p_message: message, p_acteur: acteur });
 export const changerEtape = (acteur: string, projet: string, vers: string, justification: string) =>
   rpc<null>("changer_etape", { p_projet: projet, p_vers: vers, p_justification: justification, p_acteur: acteur });
 export const deverrouillerEtape = (acteur: string, projet: string) => rpc<null>("deverrouiller_etape", { p_projet: projet, p_acteur: acteur });
@@ -261,8 +254,6 @@ export const reglerDiffusion = (acteur: string, projet: string, r: {
 });
 export const validerDiffusion = (acteur: string, projet: string, accord: boolean) =>
   rpc<null>("valider_diffusion", { p_projet: projet, p_accord: accord, p_acteur: acteur });
-export const deciderRevue = (acteur: string, revue: string, decision: "accepter" | "refuser", motif: string, modification?: Record<string, unknown>) =>
-  rpc<string>("decider_revue", { p_revue: revue, p_decision: decision, p_motif: motif || null, p_modification: modification ?? null, p_acteur: acteur });
 export const etapes = () => reglage<Etape>("etapes", "code,ordre,libelle");
 export const typesContenu = () => reglage<TypeContenu>("types_contenu", "code,libelle,ordre");
 
@@ -272,10 +263,6 @@ export const NATURES: Record<string, string> = {
 export const SENSIBILITES: Record<string, string> = {
   transparent: "Transparent", semi_sensible: "Semi-sensible (montants, contacts et documents réservés à l'équipe)",
   sensible: "Sensible (invisible hors équipe, sauf titre si autorisé)",
-};
-export const ROLES_CONTEXTUELS: Record<string, string> = {
-  membre_equipe: "Membre d'équipe", referent_mission: "Référent de mission", representant_lieu: "Représentant du lieu bénéficiaire",
-  animateur_gt: "Animateur de groupe de travail", expert_externe: "Expert externe",
 };
 
 // ---------------------------------------------------------------------------
@@ -497,64 +484,13 @@ export const reglerPresentationQuete = (acteur: string, projet: string, type: st
   rpc<{ type: TypeQuete; taille: number; titre: string }>("regler_presentation_quete",
     { p_projet: projet, p_type: type, p_taille: taille, p_enjeu_court: enjeuCourt, p_acteur: acteur });
 export const publicationCtg = (projet: string, acteur: string) => rpc<FaceCtg | null>("publication_ctg", { p_projet: projet, p_acteur: acteur });
-export const proposerPublicationCtg = (acteur: string, projet: string, message: string) =>
-  rpc<string>("proposer_publication_ctg", { p_projet: projet, p_message: message, p_acteur: acteur });
-export const enregistrerQueteCtg = (acteur: string, projet: string, adresse: string) =>
-  rpc<string | null>("enregistrer_quete_ctg", { p_projet: projet, p_adresse: adresse, p_acteur: acteur });
 export const projetsAPublier = (acteur: string) => rpc<FaceCtg[]>("projets_a_publier", { p_acteur: acteur });
 /** Adresse d'une quête sur ChangeTheGame (même origine que le lien de la guilde). */
 export function adresseQueteCtg(id: string, lienGuilde: string): string | null {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   try { return `${new URL(lienGuilde).origin}/quests/${id}`; } catch { return null; }
 }
-/** Paires projet ↔ quête CTG déjà reliées (pour ne pas montrer deux fois la même chose). Serveur seulement. */
-export const quetesLiees = () => rpc<{ projet: string; quete: string }[]>("quetes_liees", {});
-/** File de liaison des quêtes CTG (coordination, étape A2). */
-export interface EtatLiaison {
-  liees: { quete: string; projet: string; titre: string; auto?: boolean; synchro_le?: string | null; erreur?: string | null }[];
-  ecartees: { quete: string; titre: string | null; motif: string | null; le: string }[];
-  projets: { id: string; titre: string; famille: string | null }[];
-}
-export const etatLiaison = (acteur: string) => rpc<EtatLiaison>("etat_liaison", { p_acteur: acteur });
-export const accueillirQueteCtg = (acteur: string, quete: string, titre: string, description: string | null, nature: string | null) =>
-  rpc<string>("accueillir_quete_ctg", { p_quete: quete, p_titre: titre, p_description: description, p_nature_ctg: nature, p_acteur: acteur });
-export const ecarterQueteCtg = (acteur: string, quete: string, titre: string, motif: string | null, ecarter: boolean) =>
-  rpc<null>("ecarter_quete_ctg", { p_quete: quete, p_titre: titre, p_motif: motif, p_ecarter: ecarter, p_acteur: acteur });
-/** Publication automatique (palier 2, B1). */
-export const enregistrerPublicationAuto = (acteur: string, projet: string, quete: string, empreinte: string) =>
-  rpc<null>("enregistrer_publication_auto", { p_projet: projet, p_quete: quete, p_empreinte: empreinte, p_acteur: acteur });
-export const facesASynchroniser = () =>
-  rpc<{ projet: string; quete: string; empreinte: string | null; face: FaceCtg }[]>("faces_ctg_a_synchroniser", {});
-export const noterSynchroCtg = (projet: string, empreinte: string, erreur: string | null) =>
-  rpc<null>("noter_synchro_ctg", { p_projet: projet, p_empreinte: empreinte, p_erreur: erreur });
-/**
- * Création automatique des quêtes (28/11) : transparent → quête publique (option C) ; semi-sensible validé → quête
- * réservée aux membres ; semi-sensible nouveau → quête brouillon « en attente » (salle d'attente, des deux côtés).
- */
-export interface ACreerAuto { projet: string; titre: string; territoire: string | null; face: FaceCtg; attente: string | null; en_attente: boolean }
-export const projetsACreerAuto = () => rpc<ACreerAuto[]>("projets_a_creer_auto", {});
-export const enregistrerCreationAuto = (projet: string, quete: string, empreinte: string, enAttente: boolean) =>
-  rpc<null>("enregistrer_creation_auto", { p_projet: projet, p_quete: quete, p_empreinte: empreinte, p_en_attente: enAttente });
-export const appliquerDecisionCtg = (quete: string, decision: "validated" | "private") =>
-  rpc<boolean>("appliquer_decision_ctg", { p_quete: quete, p_decision: decision });
-export interface SalleAttente {
-  en_attente: { projet: string; titre: string; resume: string | null; visibilite: FaceCtg["visibilite"]; famille: string | null; quete: string | null; sur_ctg: boolean }[];
-  validees: { projet: string; titre: string; source: string | null; le: string; quete: string | null }[];
-  privees: { projet: string; titre: string; le: string }[];
-}
-export const salleAttente = (acteur: string) => rpc<SalleAttente>("salle_attente_publication", { p_acteur: acteur });
 export const nbSalleAttente = (acteur: string) => rpc<number>("nb_salle_attente", { p_acteur: acteur });
-export const deciderPublication = (acteur: string, projet: string, decision: "valider" | "garder_prive") =>
-  rpc<string>("decider_publication", { p_projet: projet, p_decision: decision, p_acteur: acteur });
-export const noterAttentePublication = (projet: string, raison: string) =>
-  rpc<null>("noter_attente_publication", { p_projet: projet, p_raison: raison });
-/** Palier 2, B5 : quêtes nées sur ChangeTheGame, relevées automatiquement dans la file « à classer ». */
-export interface QueteAClasser {
-  quete: string; titre: string; description: string | null; nature: string | null; statut: string | null;
-  brouillon: boolean; adresse: string | null; reperee_le: string;
-}
-export const releverQuetesCtg = (quetes: unknown[]) => rpc<number>("relever_quetes_ctg", { p_quetes: quetes });
-export const quetesAClasser = (acteur: string) => rpc<QueteAClasser[]>("quetes_a_classer_liste", { p_acteur: acteur });
 export const nbQuetesAClasser = (acteur: string) => rpc<number>("nb_quetes_a_classer", { p_acteur: acteur });
 /** Palier 2, B4 : besoins du projet, partagés avec la quête dans les deux sens. */
 export const CATEGORIES_BESOIN: Record<string, string> = {
@@ -575,21 +511,7 @@ export const ecrireBesoin = (acteur: string, projet: string, besoin: string | nu
   b: { titre?: string; description?: string; categorie?: string; statut?: string; public?: boolean }, retirer = false) =>
   rpc<string>("ecrire_besoin", { p_projet: projet, p_besoin: besoin, p_titre: b.titre ?? null, p_description: b.description ?? null,
     p_categorie: b.categorie ?? null, p_statut: b.statut ?? null, p_public: b.public ?? null, p_retirer: retirer, p_acteur: acteur });
-/** Perméabilité, étape 2 (4/12) : ce que la base laisse partir vers la quête d'un projet (null = rien). */
-export interface ContenuCtg {
-  projet: string; quete: string; classe: string | null; empreinte: string | null;
-  taches: { id: string; titre: string; visibilite: "interne" | "ouverte"; statut: "TODO" | "IN_PROGRESS" | "DONE"; echeance: string | null; ordre: number; assignes: string[] }[];
-  taches_retirees: string[];
-  registre: { profil_id: string; niveau: "suivi" | "contributeur" | "equipe" | "lead"; fin: string | null }[];
-  retires: string[];
-}
-/** Perméabilité, étape 3 : ce qui revient de ChangeTheGame, et jusqu'où on a lu. */
-export const curseurCtg = (nom: string) => rpc<string | null>("curseur_ctg", { p_nom: nom });
-export const noterCurseurCtg = (nom: string, depuis: string) => rpc<null>("noter_curseur_ctg", { p_nom: nom, p_depuis: depuis });
-export const integrerRetoursCtg = (projet: string, quete: string, retours: unknown) =>
-  rpc<{ taches: number; nees_sur_ctg: number; heures: number; ignorees: number; evenements: number }>(
-    "integrer_retours_ctg", { p_projet: projet, p_quete: quete, p: retours });
-/** Perméabilité, étape 4 : résumé des derniers jours d'une quête, filtré par le niveau de la personne. */
+/** Un événement d'une quête relevé sur ChangeTheGame (résumé des 7 derniers jours). */
 export interface EvenementQuete {
   type: "decision" | "nouvelle" | "message" | "reponse" | "tache" | "heures"; titre: string | null; auteur: string | null; quand: string;
   details: { statut?: string; resultat?: string; cloture_le?: string; assignes?: string[] } | null;
@@ -605,17 +527,8 @@ export interface MaQuete {
   nouveautes: number; dernier: string | null;
 }
 export const mesQuetes = (acteur: string) => rpc<MaQuete[]>("mes_quetes", { p_acteur: acteur });
-export const projetsContenuCtg = () => rpc<string[]>("projets_contenu_ctg", {});
-export const contenuCtg = (projet: string) => rpc<ContenuCtg | null>("contenu_ctg", { p_projet: projet });
-export const noterContenuCtg = (projet: string, empreinte: string, envoyes: string[] | null, taches: string[] | null, erreur: string | null = null) =>
-  rpc<null>("noter_contenu_ctg", { p_projet: projet, p_empreinte: empreinte, p_envoyes: envoyes, p_taches: taches, p_erreur: erreur });
-export const projetsBesoinsASynchroniser = () => rpc<{ projet: string; quete: string }[]>("projets_besoins_a_synchroniser", {});
-export const fusionnerBesoinsCtg = (projet: string, ctg: unknown) =>
-  rpc<Record<string, unknown>[]>("fusionner_besoins_ctg", { p_projet: projet, p_ctg: ctg });
 export const noterBesoinsPousses = (projet: string, envoyes: unknown, reponse: unknown) =>
   rpc<null>("noter_besoins_pousses", { p_projet: projet, p_envoyes: envoyes, p_reponse: reponse });
-export const peutDeciderPropositions = (projet: string, acteur: string) =>
-  rpc<{ peut: boolean; quete: string | null } | null>("peut_decider_propositions", { p_projet: projet, p_acteur: acteur });
 /** Palier 2, B3 : nouvelles de quête préparées à chaque étape, validées par le référent ou la coordination. */
 export interface NouvelleQuete {
   id: string; titre: string; texte: string; statut: "brouillon" | "validee" | "publiee" | "ecartee";
@@ -626,10 +539,6 @@ export const nouvellesProjet = (projet: string, acteur: string) =>
   rpc<NouvelleQuete[]>("nouvelles_projet", { p_projet: projet, p_acteur: acteur });
 export const reglerNouvelle = (acteur: string, nouvelle: string, decision: "valider" | "ecarter" | "copiee", titre?: string, texte?: string) =>
   rpc<string>("regler_nouvelle", { p_nouvelle: nouvelle, p_decision: decision, p_titre: titre ?? null, p_texte: texte ?? null, p_acteur: acteur });
-export const nouvellesAPublier = () =>
-  rpc<{ id: string; projet: string; quete: string; titre: string; texte: string; auteur: string | null }[]>("nouvelles_a_publier", {});
-export const noterNouvellePubliee = (nouvelle: string, update: string | null, erreur: string | null) =>
-  rpc<null>("noter_nouvelle_publiee", { p_nouvelle: nouvelle, p_update: update, p_erreur: erreur });
 /** Pilote, étape 4 : retours du site vers l'artefact (la copie reste en lecture seule). */
 export type ActionRetour = "statut_tache" | "sous_tache" | "commentaire" | "proposition";
 export interface RetourAttente { tache: string | null; action: ActionRetour; valeur: Record<string, unknown> | null; rang: number | null; titre: string | null; transmis: boolean; ecart: string | null }
