@@ -144,7 +144,7 @@ espaces:
   # Outils de l'espace membres : chaque outil est un espace comme les autres (lien + règles d'accès).
   # Lien « /outils/… » : copie synchronisée d'un artefact, servie par le site derrière ces mêmes règles
   # (data/artefacts/sources.yaml). Lien claude.ai : ne s'ouvre que pour qui l'artefact est partagé.
-  # Atelier des professionnels (option B du 10/12) : rubrique de l'espace membre réservée à qui a de vrais outils
+  # Rubrique « Accompagnants » (option B du 10/12, nom confirmé par PA le 10/12 après la review d'Eveline) : rubrique de l'espace membre réservée à qui a de vrais outils
   # (accompagnant·es, équipe). La guilde CTG s'affiche sur l'accueil (groupe membre) ; les Pilotes vont dans
   # l'espace coordination (groupe pilote).
   outil_guilde_ctg:

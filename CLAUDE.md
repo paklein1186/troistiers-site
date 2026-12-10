@@ -168,7 +168,7 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
 - Outils de l'espace membres déclarés comme espaces `groupe: outil` dans `communaute.yaml` (lien, description, accès) :
   guilde CTG, Space2, configurateur AMO, référentiel, charte des accompagnants, cadre de coordination, Pilote 3/3,
   Pilote du pivot. Accès proposés (à confirmer par PA) : Pilotes → équipe ; outils AMO → accompagnants + équipe.
-  **Le 10/12 (option B de PA)** : la rubrique devient **« Atelier des professionnels »** (outils AMO, carte Accompagnant et
+  **Le 10/12 (option B de PA)** : la rubrique devient **« Accompagnants »** (d'abord « Atelier des professionnels », renommée le 10/12 après la review d'Eveline) (outils AMO, carte Accompagnant et
   équipe seulement) ; la guilde CTG passe sur l'accueil (`groupe: membre`), les Pilotes dans l'espace coordination
   (`groupe: pilote`), l'entrée Space2 disparaît (doublon du menu).
 
