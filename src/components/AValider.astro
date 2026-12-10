@@ -3,8 +3,10 @@
 // Le mécanique (statut, échéance d'une tâche connue) passe seul ; ici, l'éditorial : on valide (texte corrigeable),
 // on commente ou on écarte. Une proposition remplacée par une plus récente disparaît d'elle-même.
 import type { Evolution, EvolutionsProjet } from "../lib/base";
+import { randomUUID } from "node:crypto";
 // Quête activée depuis le site (8/12, suite) : ce qui est validé peut partir sur la quête (case cochée par défaut), et le
-// référent ou la coordination peut y poster une mise à jour ou un besoin. Réunions et décisions : sur ChangeTheGame.
+// référent ou la coordination peut y poster une mise à jour ou un besoin, planifier une réunion ou lancer une décision
+// (point 3, changethegame#100 : au nom de la personne ; `ref` tiré à l'affichage, renvoyer le formulaire ne crée pas de doublon).
 interface Props { evolutions: EvolutionsProjet; gestes: boolean; lienQuete: string | null }
 const { evolutions, gestes, lienQuete } = Astro.props;
 const quete = Boolean(evolutions.quete);
@@ -18,6 +20,8 @@ const LIB: Record<Evolution["type"], { titre: string; effet: string }> = {
   entite: { titre: "Lieu ou organisation cité", effet: "Valider le garde dans le projet ; la coordination le relie à sa fiche (bloc Lieu, territoire et organisations)." },
   tache: { titre: "Nouvelle tâche", effet: "Valider la retient pour la quête ; elle est déjà dans la copie du Pilote." },
 };
+const refReunion = `reunion-${randomUUID()}`;
+const refDecision = `decision-${randomUUID()}`;
 const corrigeable = (t: Evolution["type"]) => t === "synthese" || t === "besoin";
 const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
 ---
@@ -71,7 +75,37 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("fr-BE");
         <textarea name="texte" rows="2" maxlength="2000" placeholder="Précisions (facultatif)" aria-label="Précisions"></textarea>
         <button type="submit" name="action" value="geste_besoin">Ajouter sur la quête</button>
       </form>
-      {lienQuete && <p class="doux">Proposer une réunion ou lancer une décision : <a href={lienQuete} rel="noopener">sur la quête, dans ChangeTheGame</a>.</p>}
+      <form method="post" class="formulaire">
+        <h3>Planifier une réunion</h3>
+        <input type="hidden" name="ref" value={refReunion} />
+        <input name="titre" maxlength="200" required placeholder="Objet de la réunion" aria-label="Objet de la réunion" />
+        <div class="rangee">
+          <label>Date et heure (Bruxelles) <input type="datetime-local" name="debut" required /></label>
+          <label>Durée
+            <select name="duree">
+              {[[30, "30 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"], [240, "une demi-journée"], [480, "une journée"]].map(([v, l]) =>
+                <option value={v} selected={v === 60}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+        <input name="visio" type="url" maxlength="500" pattern="https://.*" placeholder="Lien de visio, https://… (facultatif)" aria-label="Lien de visio" />
+        <textarea name="texte" rows="2" maxlength="5000" placeholder="Ordre du jour (facultatif)" aria-label="Ordre du jour"></textarea>
+        <p class="doux">Les membres de la quête la voient dans ChangeTheGame. Pour chercher une date ensemble, lancez plutôt une décision dont les options sont les dates.</p>
+        <button type="submit" name="action" value="geste_reunion">Planifier sur la quête</button>
+      </form>
+      <form method="post" class="formulaire">
+        <h3>Lancer une décision</h3>
+        <input type="hidden" name="ref" value={refDecision} />
+        <input name="titre" maxlength="300" required placeholder="Question soumise au vote" aria-label="Question soumise au vote" />
+        <textarea name="texte" rows="2" maxlength="5000" placeholder="Contexte (facultatif)" aria-label="Contexte"></textarea>
+        <textarea name="options" rows="3" placeholder="Options, une par ligne (de 2 à 10). Vide : Pour / Contre / Abstention" aria-label="Options"></textarea>
+        <div class="rangee">
+          <label>Échéance (facultatif) <input type="datetime-local" name="echeance" /></label>
+          <label class="case"><input type="checkbox" name="multiple" /> Plusieurs choix possibles</label>
+        </div>
+        <button type="submit" name="action" value="geste_decision">Ouvrir le vote sur la quête</button>
+      </form>
+      {lienQuete && <p class="doux">Le vote et les réponses se font <a href={lienQuete} rel="noopener">sur la quête, dans ChangeTheGame</a>.</p>}
     </details>
   )}
   {evolutions.decidees.length > 0 && (
