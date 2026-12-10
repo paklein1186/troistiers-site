@@ -2,16 +2,16 @@ import { describe, expect, it } from "vitest";
 import { RUBRIQUES, situer } from "../src/lib/navigation";
 
 describe("navigation en rubriques et onglets", () => {
-  it("six rubriques, Faire réseau en premier dans la rubrique Lieux, puis la carte", () => {
-    expect(RUBRIQUES.map((r) => r.libelle)).toEqual(["Accompagner", "Lieux", "Apprendre", "Projets", "Actualités", "Trois-Tiers"]);
-    expect(RUBRIQUES.find((r) => r.id === "lieux")!.onglets.slice(0, 2).map((o) => o.href)).toEqual(["/faire-reseau", "/carte"]);
+  it("sept rubriques dans l'ordre de la review d'Eveline (10/12), Lieux en premier", () => {
+    expect(RUBRIQUES.map((r) => r.libelle)).toEqual(["Lieux", "Accompagner", "Apprendre", "Outils partagés", "Événements", "Trois-Tiers", "Contact"]);
+    expect(RUBRIQUES[0].onglets.map((o) => o.href)).toEqual(["/carte", "/lieux-a-soutenir", "/lieux/presenter", "/observatoire"]);
   });
   it("situe les pages : onglet exact, sous-page, fiche rattachée", () => {
     const cas: [string, string | null, string | null][] = [
       ["/carte", "lieux", "/carte"], ["/lieux/presenter", "lieux", "/lieux/presenter"], ["/lieux/abc-123", "lieux", "/carte"],
-      ["/observatoire", "lieux", "/observatoire"], ["/projets/1f2e", "projets", "/projets"], ["/missions", "projets", "/projets"],
-      ["/association", "trois-tiers", "/association"], ["/agenda/", "apprendre", "/agenda"], ["/savoirs/106", "apprendre", "/savoirs"], ["/instruments", "accompagner", "/instruments"],
-      ["/actualites/cp-20261126-52", "actualites", "/actualites"], ["/actualites/opportunites", "actualites", "/actualites/opportunites"],
+      ["/observatoire", "lieux", "/observatoire"], ["/projets/1f2e", "trois-tiers", "/projets"], ["/missions", "trois-tiers", "/projets"],
+      ["/association", "trois-tiers", "/association"], ["/agenda/", "evenements", "/agenda"], ["/tiers-a-tiers/x", "evenements", "/tiers-a-tiers"], ["/faire-reseau", "outils", "/faire-reseau"], ["/contact", "contact", "/contact"], ["/accompagner/accompagnants", "trois-tiers", "/accompagner/accompagnants"], ["/ressources", "apprendre", "/savoirs"], ["/savoirs/106", "apprendre", "/savoirs"], ["/instruments", "accompagner", "/instruments"],
+      ["/actualites/cp-20261126-52", "apprendre", "/actualites"], ["/actualites/opportunites", "outils", "/actualites/opportunites"], ["/actualites/capitalisation", "apprendre", "/actualites/capitalisation"],
       ["/", null, null], ["/membre", null, null], ["/adherer", null, null],
     ];
     for (const [chemin, rubrique, onglet] of cas) {

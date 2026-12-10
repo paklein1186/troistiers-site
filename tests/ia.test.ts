@@ -45,7 +45,7 @@ describe("lisibilité par les IA (llms.txt, pages .md)", () => {
   it("sommaire llms.txt et robots.txt", () => {
     const s = sommaireLlms([{ titre: "Jachère", chemin: "/tiers-a-tiers/jachere", description: "Repos", groupe: "Articles Tiers à Tiers" }]);
     expect(s.startsWith("# Trois-Tiers\n\n> ")).toBe(true);
-    expect(s).toContain("- [Le 360°](https://troistiers.space/accompagner/360.md)");
+    expect(s).toContain("- [Parcours en 10 étapes](https://troistiers.space/accompagner/360.md)");
     expect(s).toContain("## Articles Tiers à Tiers\n\n- [Jachère](https://troistiers.space/tiers-a-tiers/jachere.md): Repos");
     expect(robots()).toContain("Disallow: /\n");
   });
