@@ -413,6 +413,10 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
       )}
 
       <div class="onglet-projet" data-onglet={"projet"} hidden={onglets.length > 1 && ongletActif !== "projet"}>
+      {/* Ce qui attend une décision passe en tête (option 4A de l'audit du 10/12). */}
+      {evolutions && evolutions.en_attente.length > 0 && (
+        <AValider evolutions={evolutions} gestes={activationOuverte()} lienQuete={evolutions.quete ? adresseQueteCtg(evolutions.quete, chargerContenu().liens.changethegame_guilde) : null} />
+      )}
       {p.elements.length > 0 && (
         <section class="bloc">
           <h2>Contenu</h2>
@@ -432,7 +436,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         <p class="rangee"><a class="bouton" href={`/membre/projets/${encodeURIComponent(id)}/pilote`}>Ouvrir le Pilote</a> <span class="doux">tableau par couloirs et planning, comme l'artefact</span></p>
       )}
 
-      {evolutions && (evolutions.en_attente.length > 0 || evolutions.decidees.length > 0 || evolutions.quete) && (
+      {evolutions && evolutions.en_attente.length === 0 && ( (evolutions.decidees.length > 0 || evolutions.quete)) && (
         <AValider evolutions={evolutions} gestes={activationOuverte()} lienQuete={evolutions.quete ? adresseQueteCtg(evolutions.quete, chargerContenu().liens.changethegame_guilde) : null} />
       )}
 
@@ -497,8 +501,8 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
       <BesoinsLieux lieux={besoinsLieux} reprendre={Boolean(vb.equipe && vb.peut_ecrire)} deja={vb.besoins.map((b) => b.titre)} />
 
       {taches.length > 0 && (
-        <section class="bloc" id="taches">
-          <h2>Tâches <span class="doux" style="font-size:1rem">({taches.filter((t) => t.statut === "fait").length}/{taches.filter((t) => !t.absence).length} faites)</span></h2>
+        <details class="bloc replie" id="taches" open={taches.filter((t) => !t.absence && t.statut !== "fait").length <= 6}>
+          <summary><h2>Tâches <span class="doux" style="font-size:1rem">({taches.filter((t) => t.statut === "fait").length}/{taches.filter((t) => !t.absence).length} faites)</span></h2></summary>
           {retours?.peut && (
             <p class="doux">Ce projet est une copie du Pilote : vos changements partent à l'artefact et s'appliquent ici au prochain import.</p>
           )}
@@ -533,7 +537,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
               )}
             </details>
           )}
-        </section>
+        </details>
       )}
 
       {quete && adresseQueteCtg(quete.quete, chargerContenu().liens.changethegame_guilde) && droits && droits.niveau < 4 && (
@@ -880,12 +884,16 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         <form method="post" class="panneau bloc formulaire">
           <h2>Diffusion hors de l'équipe</h2>
           <input type="hidden" name="action" value="diffusion" />
-          <fieldset>
-            <legend>Sensibilité</legend>
-            {Object.entries(SENSIBILITES).map(([c, l]) => (
-              <label class="option"><input type="radio" name="sensibilite" value={c} checked={droits!.reglages!.sensibilite === c} /> {l}</label>
-            ))}
-          </fieldset>
+          <input type="hidden" name="sensibilite" value={droits.reglages.sensibilite} />
+          {(() => {
+            const tg = cadre?.cadre?.modalites.type_groupe;
+            return (
+              <p>Visibilité : <strong>{SENSIBILITES[droits.reglages!.sensibilite] ?? droits.reglages!.sensibilite}</strong>.{" "}
+                <span class="doux">{tg
+                  ? <>Elle suit le type de groupe du cadre (« {TYPE_GROUPE[tg]} ») ; pour la changer, publiez une nouvelle version du <a href={`?onglet=cadre#cadre`}>cadre</a>.</>
+                  : <>Elle sera réglée par le type de groupe, à la publication du <a href={`?onglet=cadre#cadre`}>cadre</a> (transparent = public, semi-transparent = membres, fermé = l'équipe seule).</>}</span></p>
+            );
+          })()}
           <label class="option"><input type="checkbox" name="titre_public" checked={droits.reglages.titre_public_autorise} /> Projet sensible : montrer le titre et une phrase hors équipe</label>
           <label for="phrase">Phrase publique (projet sensible)</label>
           <input id="phrase" name="phrase" maxlength="300" value={droits.reglages.phrase_publique ?? ""} />
@@ -1025,6 +1033,8 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
 </Base>
 
 <style>
+  .replie > summary { cursor: pointer; list-style-position: outside; }
+  .replie > summary h2 { display: inline; }
   .onglets-projet { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 4px 0 18px; border-radius: 12px;
     background: var(--fond-doux, #f1ece6); width: fit-content; max-width: 100%; }
   .onglets-projet a { padding: 7px 14px; border-radius: 9px; text-decoration: none; color: var(--doux); font-weight: 500; }
