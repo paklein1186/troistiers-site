@@ -8,7 +8,7 @@
 chiffres:
   - { fort: Depuis 2024, texte: prestataire de la Région wallonne }
   - { fort: Des dizaines de, texte: lieux sur la carte, source: lieux_carte }
-  - { fort: Des dizaines de, texte: membres de la communauté, source: membres_guilde }
+  - { fort: "51", texte: membres de la communauté, source: membres_guilde }   # décompte du 10/12, si la guilde ne répond pas
   - { fort: 10 étapes, texte: de parcours d'accompagnement }
 
 # Accueil : « Qui êtes-vous ? ». Chaque profil propose trois directions et une action.
@@ -18,9 +18,9 @@ profils_accueil:
     titre: Vous portez un projet de lieu
     texte: Une idée, un collectif, parfois déjà un bâtiment. La première étape consiste à savoir si le projet tient, pour qui, et avec quel argent.
     directions:
-      - { titre: Le parcours d'accompagnement, texte: "De l'amorce au lancement, en dix étapes dont on n'active que l'utile.", lien: /accompagner/360#etapes }
-      - { titre: Rencontrer des pairs, texte: "D'autres porteurs sont passés par là. Les rendez-vous Tiers à Tiers servent à ça.", lien: /tiers-a-tiers }
-      - { titre: Financer et sécuriser, texte: "Subsides, coopérateurs, foncière : les pistes pour votre montage.", lien: /instruments#fonds }
+      - { titre: Le parcours d'accompagnement, texte: "Être outillés en 10 étapes activables séparément.", lien: /accompagner/360#etapes }
+      - { titre: Rencontrer des pairs, texte: "Échanger des expériences avec des pairs qui sont passés par là. Les rendez-vous Tiers à Tiers servent à ça.", lien: /tiers-a-tiers }
+      - { titre: Financer et sécuriser, texte: "Trouver des pistes et outils pour votre montage financier.", lien: /instruments#fonds }
     action: { texte: Démarrer mon projet, lien: /accompagner }
   - id: lieu
     libelle: Représentant d'un lieu
@@ -213,10 +213,17 @@ adhesion:
     - { nom: Observateur, texte: "Rejoindre la guilde Trois-Tiers sur ChangeTheGame, gratuitement : la vitrine, la carte, une première rencontre Tiers à Tiers, une question par mois à la bibliothèque." }
     - { nom: Adhérent·e, texte: "Payer son adhésion, ou occuper un siège offert : l'espace membre, la bibliothèque, les rencontres et les projets, pendant 12 mois." }
     - { nom: Effectif, texte: "Être adhérent·e et en faire la demande ; l'assemblée générale l'acte : vote en assemblée générale, éligibilité à l'organe d'administration." }
+  # Avantages membres (review d'Eveline du 10/12, H1 et H7) : liste affichée sous « Vous bénéficiez de : » sur /adherer.
+  avantages:
+    - Accès au partage d'expérience (bibliothèque)
+    - Mise en réseau
+    - Tarif réduit de 20 % aux événements et expéditions
+    - Rejoindre ou initier des groupes de travail thématiques
+    - Accès à l'outil IA de partage d'expérience (50 questions par mois)
   sieges: "Une entité (entreprise, lieu, GAL, fondation, commune, ONG, réseau) peut payer pour plusieurs personnes : elle achète des sièges, et chaque siège donne un jeton d'accès à transmettre. Le référent commande au nom de l'entité et occupe lui-même un siège, sauf s'il est déjà adhérent à titre personnel."
   # Questions fréquentes : reprises du handbook.
   faq:
-    - { q: "Je n'ai pas les moyens de payer 100 €. Que faire ?", r: "Écrivez-nous (hello@troistiers.space ou la messagerie de la guilde sur ChangeTheGame) : nous vous envoyons un code solidaire, qui réduit le montant au moment du paiement sur ChangeTheGame." }
+    - { q: "Je n'ai pas les moyens de payer 100 €. Que faire ?", r: "Écrivez-nous (hello@troistiers.space) : nous vous envoyons un code solidaire, qui réduit le montant au moment du paiement sur ChangeTheGame." }
     - { q: "Puis-je partager mon accès avec un collègue ?", r: "Non. Chacun a son compte, et ce qu'il fait dans les groupes est à son nom. Pour un collègue, on achète un siège et on le lui envoie." }
     - { q: "Qui me retire d'un groupe quand je ne cotise plus ?", r: "Personne : l'expiration de l'adhésion ferme les accès, et un paiement les rouvre." }
     - { q: "Puis-je voir un projet sans y participer ?", r: "Oui, en tant qu'adhérent : la liste de tous les projets en cours, avec leurs enjeux et leur étape. Le détail se demande au lead du projet." }
@@ -224,11 +231,10 @@ adhesion:
     - { q: "Je représente un lieu et une organisation : je paie deux fois ?", r: "Non. Une personne, une adhésion : soit vous la payez, soit l'une de vos entités paie votre siège. Vous portez ensuite le badge de chacune des entités auxquelles vous appartenez." }
     - { q: "Pourquoi offrir un siège à quelqu'un ?", r: "Peu importe : un GAL pour ses lieux, une organisation pour ses salariés, une personne pour un ami. Trois-Tiers ne demande pas la raison." }
     - { q: "Un lieu doit-il adhérer pour faire son entretien de présentation ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
-    - { q: "Les services sont-ils compris dans l'adhésion ?", r: "Non. L'adhésion ouvre la communauté ; les diagnostics, scans et accompagnements sont une offre à part, que l'on peut prépayer ou offrir sous forme de bons." }
-    - { q: "Quelle différence entre « Lieux à soutenir » et le portfolio ?", r: "« Lieux à soutenir » montre les lieux adhérents et leurs besoins. Le portfolio est une sélection faite à la carte par Trois-Tiers pour présenter des lieux aux bailleurs ; y figurer n'est pas automatique." }
+    - { q: "Quels services sont inclus dans l'adhésion ?", r: "Le partage d'expérience (bibliothèque), la mise en réseau, 20 % de réduction aux événements et expéditions, rejoindre ou initier des groupes de travail thématiques, et l'outil IA de partage d'expérience (50 questions par mois). Les services d'accompagnement (diagnostics, scans, accompagnements) sont payants, à part ; on peut les prépayer ou les offrir sous forme de bons." }
     - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Non : elles sont proposées aux adhérents à tarif membre." }
     - { q: "Je ne suis pas encore adhérent : puis-je essayer ?", r: "Oui : une première rencontre Tiers à Tiers gratuite, une question par mois à la bibliothèque, et la moitié des ressources en accès libre." }
-    - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande ; le lead du bureau AMO valide." }
+    - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande depuis votre espace membre ; l'équipe de Trois-Tiers la valide." }
     - { q: "La cotisation est-elle soumise à la TVA ?", r: "Non, elle en est exonérée." }
     - { q: "Où vont mes données ?", r: "Elles appartiennent à Trois-Tiers, sont hébergées en Europe, et ne sont jamais revendues. Les profils sur ChangeTheGame restent à leurs auteurs." }
 
@@ -239,5 +245,5 @@ services:
   - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: a_completer }
   - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: a_completer }
   - { titre: Accompagnement, pour: "Un lieu ou un projet, sur la durée", prix: Sur devis, lien: /accompagner/sur-mesure }
-  - { titre: Expéditions, pour: "Les adhérents, à tarif membre", prix: Selon l'expédition }
-  - { titre: Questions supplémentaires à la bibliothèque, pour: "Les adhérents au-delà de 50 questions par mois", prix: "5 € les 50, 15 € les 200, sans échéance", lien: /membre/bibliotheque/packs }
+  - { titre: Événements et expéditions, pour: "Les adhérents, à tarif membre (20 % de réduction)", prix: Selon l'événement }
+  - { titre: IA partage d'expérience, pour: "Les adhérents au-delà des 50 questions incluses chaque mois", prix: "5 € les 50, 15 € les 200, sans échéance", lien: /membre/bibliotheque/packs }
