@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
-import { altPhoto, chargerAccompagnement, initialesNom, lienProfilCtg, photoAccompagnant } from "../../lib/accompagnement";
+import { altPhoto, chargerAccompagnement, initialesNom, lienProfilCtg, photoAccompagnant, spheresDe } from "../../lib/accompagnement";
 import { chargerContenu } from "../../lib/contenu";
 
 // Accompagner › Accompagnant·es : le réseau (ancienne page « Accompagnateur·ice·s »), data/accompagnement.yaml.
@@ -42,10 +42,10 @@ const groupes = [
               </span>
               <div class="fiche">
                 <h3>{a.nom}</h3>
-                {(a.structure || a.sphere) && (
+                {(a.structure || spheresDe(a).length > 0) && (
                   <p class="meta">
                     {a.structure && <span>{a.structure}</span>}
-                    {a.sphere && <span class={`sph sph-${a.sphere}`}>{NOM_SPHERE[a.sphere]}</span>}
+                    {spheresDe(a).map((s) => <span class={`sph sph-${s}`}>{NOM_SPHERE[s]}</span>)}
                   </p>
                 )}
                 {a.role && <p class="role">{a.role}</p>}

@@ -18,10 +18,15 @@ export interface Accompagnant {
    * (réglage « public_visibility = public » de la personne sur ChangeTheGame). Jamais d'e-mail.
    */
   ctg_profil?: string;
-  sphere?: "generaliste" | "sociosphere" | "technosphere" | "biosphere";
+  /** Une sphère, ou plusieurs (review d'Eveline du 10/12, C14) : `sphere: [biosphere, technosphere]`. */
+  sphere?: NomSphere | NomSphere[];
   /** reseau : membre du réseau ; expert : expert·e mobilisé·e ponctuellement. */
   groupe?: "reseau" | "expert";
 }
+export type NomSphere = "generaliste" | "sociosphere" | "technosphere" | "biosphere";
+/** Sphères d'un·e accompagnant·e, toujours en liste. */
+export const spheresDe = (a: { sphere?: NomSphere | NomSphere[] }): NomSphere[] =>
+  a.sphere === undefined ? [] : Array.isArray(a.sphere) ? a.sphere : [a.sphere];
 export interface Volet { titre: string; points: string[] }
 export interface Portefeuille { titre: string; sphere: string; texte: string; volets: Volet[] }
 export interface Sphere { id: string; titre: string; texte: string }

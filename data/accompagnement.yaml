@@ -11,14 +11,13 @@
 
 sur_mesure:
   pourquoi: >-
-    Votre projet de lieu présente des caractéristiques uniques ou des défis spécifiques que des formations générales
-    ne suffisent pas à résoudre. Affiner une idée, surmonter des obstacles de lancement, traverser une phase de croissance :
+    Votre projet de lieu présente des caractéristiques uniques ou des défis spécifiques. Affiner une idée, surmonter des obstacles de lancement, traverser une phase de croissance :
     l'accompagnement personnalisé prend en compte le contexte local, vos objectifs et les complexités propres à votre
     initiative, en respectant vos valeurs et votre vision.
   etapes:
     - "Un premier contact avec Trois-Tiers pour prendre connaissance de votre situation."
-    - "Votre situation est présentée lors d'une réunion du réseau d'accompagnant·es, pour former l'équipe la plus à même de vous soutenir."
-    - "Cette équipe vous contacte pour élaborer un plan d'accompagnement qui répond à vos objectifs."
+    - "Nous composons pour vous une équipe avec le bon mix de compétences pour répondre au mieux à vos besoins."
+    - "Nous vous contactons pour élaborer un plan d'accompagnement qui répond à vos besoins."
     - "Une offre de prix détaillée vous est transmise."
     - "Si vous l'acceptez, la mission commence."
   formes:
@@ -28,8 +27,8 @@ sur_mesure:
     - "Soutien opérationnel à la mise en œuvre."
   approche: >-
     Les processus de mise en œuvre de ces lieux sont complexes, mouvants, et demandent souvent une approche expérimentale.
-    Nous considérons les équipes accompagnées comme des partenaires d'exploration plutôt que comme des clients : pas
-    d'expertise « descendante » et ponctuelle, mais une co-construction évolutive au départ de la réalité du terrain.
+    Nous considérons les équipes accompagnées comme des partenaires d'exploration plutôt que comme des clients : une
+    construction évolutive au départ de la réalité du terrain, selon vos besoins.
     Le programme peut être adapté en cours de route, et il vise l'autonomie des équipes.
   wallonie: >-
     Reconnue pour son expertise, Trois-Tiers a été choisie comme prestataire officielle pour accompagner les 22 lieux lauréats
@@ -52,7 +51,7 @@ spheres:
       titre: Technosphère
       texte: >-
         Les montages juridiques et financiers, les modèles économiques hybrides et circulaires, la gestion administrative et
-        comptable, mais aussi l'urbanisme et le foncier, l'architecture, l'éco-construction et l'éco-rénovation.
+        comptable, l'urbanisme et le foncier, l'architecture, l'éco-construction et l'éco-rénovation.
     - id: biosphere
       titre: Biosphère
       texte: >-
@@ -281,11 +280,12 @@ etapes_projet:
   - id: P4
     nom: Modéliser
     verbe: Modéliser
-    resume: Modèle économique, plan financier, blocs marchands.
+    resume: Modèle économique et plan financier.
     competences:
     - nom: Modèle économique
-      contenu: Business Model Canvas, hybridation marchand / non marchand, scénarios
-      livrable: BMC, note de scénarios
+      contenu: Business Model Canvas, hybridation marchand / non marchand, besoins des publics cibles, bloc revenus et coûts,
+        scénarios
+      livrable: Rapport BMC, rapport de scénarios
       sphere: technosphere
     - nom: Plan financier & viabilité
       contenu: Compte d'exploitation, plan d'investissement, point mort, scénarios sur 5 ans
@@ -344,13 +344,13 @@ etapes_projet:
   - id: P7
     nom: Aménager
     verbe: Aménager
-    resume: Programme architectural, AMO, éco-rénovation, chantiers.
+    resume: Programme architectural, assistance à maîtrise d'ouvrage, éco-rénovation, chantiers.
     competences:
     - nom: Programme architectural
       contenu: Cahier des charges architectural et programmatique pour l'auteur de projet
       livrable: Cahier des charges
       sphere: technosphere
-    - nom: AMO architecturale
+    - nom: Assistance à maîtrise d'ouvrage architecturale
       contenu: Dialogue avec l'architecte, scénarios d'aménagement, priorisation, permis
       livrable: Scénarios, arbitrages
       sphere: technosphere
@@ -382,7 +382,7 @@ etapes_projet:
     - nom: Référencement numérique
       contenu: 'Outil de coopération territoriale (Space2 et ChangeTheGame) : talents, ressources, documentation, capitalisation, pratiques
         inspirantes'
-      livrable: Fiche du lieu, base partagée
+      livrable: Accès à la plateforme, fiche du lieu, base partagée
       sphere: technosphere
     - nom: Activation territoriale & événements
       contenu: Portes ouvertes, festival, marché, programmation test
@@ -497,9 +497,9 @@ pour_qui:
   formats:
     titre: Trois formats d'intervention
     liste:
-    - L'accompagnement complet (AMO), de la première rencontre au déploiement.
-    - L'accompagnement de la communauté et de la gouvernance, par blocs d'un trimestre (de 6 mois à 2 ans).
-    - 'Une étude ciblée : diagnostic, programmation, modèle économique, montage juridique ou stratégie de financement.'
+    - Mise en place et déploiement complet du projet.
+    - Mise en capacité complète de la communauté.
+    - Par blocs trimestriels (de 6 mois à 2 ans).
 
 # Accompagnant·es affiché·es (mis à jour le 1er décembre 2026 d'après les choix de PA dans la liste « Accompagnant·es à
 # afficher », construite depuis le Drive du réseau d'accompagnement). groupe : reseau (membres du réseau) ou expert
@@ -595,7 +595,7 @@ accompagnants:
 - nom: Eveline Lambertz
   photo: eveline-lambertz.jpg
   role: Chargée de projet, experte en alimentation durable
-  sphere: biosphere
+  sphere: [biosphere, technosphere]
   groupe: reseau
   bio: Ingénieure de Gestion, Eveline est chargée de projet chez Groupe One depuis cinq ans, avec une expertise en gestion de projets
     en alimentation durable et zéro déchet. Avant Groupe One, elle a travaillé 6,5 ans comme Product Manager chez bpost et 3 ans en
