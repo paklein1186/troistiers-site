@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import AFaire from "../components/AFaire.astro";
-import { chargerContenu } from "../lib/contenu";
+import { chargerContenu, prixService } from "../lib/contenu";
 
 // Offre de services (adhésion simplifiée du 3/12) : séparée de l'adhésion, lue dans data/contenu.yaml (services).
 // Prix encore inconnus : « à préciser ». Pas de paiement sur le site pour l'instant ; les bons se demandent à la coordination.
@@ -24,7 +24,7 @@ const services = chargerContenu().services ?? [];
             <tr>
               <td>{x.lien ? <a href={x.lien}>{x.titre}</a> : x.titre}</td>
               <td>{x.pour}</td>
-              <td><AFaire v={x.prix} quoi="à préciser" /></td>
+              <td><AFaire v={prixService(x)} quoi="à préciser" /></td>
             </tr>
           ))}
         </tbody>

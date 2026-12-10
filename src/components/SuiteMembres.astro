@@ -1,0 +1,20 @@
+---
+// Fin d'un extrait réservé (review d'Eveline, H9) : le texte complet est pour les membres qui cotisent.
+const u = Astro.locals.utilisateur;
+const ici = Astro.url.pathname;
+---
+<aside class="panneau suite-membres">
+  <p class="floute" aria-hidden="true">La suite de cet article, ses exemples et ses outils sont réservés aux membres de Trois-Tiers.</p>
+  <h2>La suite est réservée aux membres</h2>
+  <p>L'adhésion (100 € par an) ouvre le texte complet des savoirs et des rencontres Tiers à Tiers, et 50 questions par mois à <a href="/agent-space2">l'agent Space2</a>.</p>
+  <div class="rangee">
+    <a class="bouton" href="/adherer">Adhérer</a>
+    {!u && <a class="bouton creux" href={`/connexion?suite=${encodeURIComponent(ici)}`}>Déjà membre ? Se connecter</a>}
+  </div>
+</aside>
+
+<style>
+  .suite-membres { display: grid; gap: 8px; margin-block: 16px; }
+  .suite-membres h2 { margin: 0; font-size: 1.15rem; }
+  .floute { filter: blur(4px); user-select: none; color: var(--doux); margin: 0; }
+</style>

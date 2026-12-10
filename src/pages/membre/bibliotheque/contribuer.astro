@@ -10,7 +10,7 @@ import {
   type Contribution, type NouvelleContribution,
 } from "../../../lib/space2";
 
-// Nourrir la bibliothèque (décision du 20/11 : ouvert à tous les adhérents, cherchable tout de suite) :
+// Nourrir l'agent Space2 (décision du 20/11 : ouvert à tous les adhérents, cherchable tout de suite) :
 // une note, un lien ou un document versé dans la base de connaissances de Space2, et la liste de
 // ses propres contributions, que l'on peut retirer.
 const u = Astro.locals.utilisateur;
@@ -94,16 +94,16 @@ if (space2Configure()) {
   }
 }
 ---
-<Base titre="Nourrir la bibliothèque">
-  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/bibliotheque">Bibliothèque</a> · Nourrir</p>
+<Base titre="Nourrir l'agent Space2">
+  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/bibliotheque">Agent Space2</a> · Nourrir</p>
   <section class="hero">
-    <h1>Nourrir la bibliothèque</h1>
-    <p class="lead">Partagez une expérience, un lien ou un document : l'assistant s'en servira tout de suite pour répondre à tous les membres, ici et dans l'application de l'assistant.</p>
-    <p class="avertissement">Ce que vous ajoutez devient lisible par l'assistant pour l'ensemble du réseau. N'y mettez rien de confidentiel ni de données personnelles (noms, coordonnées, situations privées). Vous pouvez retirer vos contributions à tout moment.</p>
+    <h1>Nourrir l'agent Space2</h1>
+    <p class="lead">Partagez une expérience, un lien ou un document : l'agent Space2 s'en servira tout de suite pour répondre à tous les membres, ici et dans l'application de l'assistant.</p>
+    <p class="avertissement">Ce que vous ajoutez devient lisible par l'agent Space2 pour l'ensemble du réseau. N'y mettez rien de confidentiel ni de données personnelles (noms, coordonnées, situations privées). Vous pouvez retirer vos contributions à tout moment.</p>
   </section>
 
   {message && <p class="avertissement" role="alert">{message}</p>}
-  {ok === "ajoutee" && <p class="pastille" role="status">Ajouté à la bibliothèque.</p>}
+  {ok === "ajoutee" && <p class="pastille" role="status">Ajouté aux savoirs de l'agent.</p>}
   {ok === "retiree" && <p class="pastille" role="status">Contribution retirée.</p>}
 
   <nav class="onglets" aria-label="Type de contribution">
@@ -135,7 +135,7 @@ if (space2Configure()) {
       </>
     )}
     <div class="rangee">
-      <button type="submit" id="envoyer">Ajouter à la bibliothèque</button>
+      <button type="submit" id="envoyer">Ajouter aux savoirs de l'agent</button>
       <span class="doux" id="attente" hidden>Lecture et classement en cours…</span>
     </div>
   </form>
@@ -143,7 +143,7 @@ if (space2Configure()) {
   <section class="bloc" id="mes">
     <h2>Vos contributions</h2>
     {contributions.length === 0 ? (
-      <p class="doux">Vous n'avez encore rien ajouté. Depuis une conversation, « + Ajouter à la bibliothèque » verse aussi un échange utile.</p>
+      <p class="doux">Vous n'avez encore rien ajouté. Depuis une conversation, « + Ajouter aux savoirs de l'agent » verse aussi un échange utile.</p>
     ) : (
       <ul class="contributions">
         {contributions.map((ct) => (
@@ -152,7 +152,7 @@ if (space2Configure()) {
               <b>{ct.titre || "Sans titre"}</b> <span class="etiquette">{NATURES[ct.nature] ?? ct.nature}</span>
               <p class="doux">{dateCourte(ct.ajoute_le)}{ct.apercu ? ` · ${ct.apercu.replace(/\s+/g, " ").slice(0, 160)}…` : ""}</p>
             </div>
-            <form method="post" data-confirmer="Retirer cette contribution de la bibliothèque ?">
+            <form method="post" data-confirmer="Retirer cette contribution des savoirs de l'agent ?">
               <input type="hidden" name="retirer" value={ct.id} />
               <button type="submit" class="bouton creux">Retirer</button>
             </form>

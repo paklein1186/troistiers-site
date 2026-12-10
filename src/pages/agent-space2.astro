@@ -1,0 +1,79 @@
+---
+import Base from "../layouts/Base.astro";
+import { chargerCommunaute } from "../lib/config";
+import { niveauAcces } from "../lib/acces";
+import { reglagesBibliotheque } from "../lib/bibliotheque";
+import { chargerSavoirs } from "../lib/savoirs";
+import { chargerTiersATiers } from "../lib/accompagnement";
+import { chargerLieux, dansLesPays } from "../lib/space2";
+import { chargerContenu } from "../lib/contenu";
+
+// Page publique de l'agent Space2 (review d'Eveline, H9, décision de PA du 10/12) : ce qu'il contient, des exemples de
+// questions, et une question d'essai (compte gratuit) pour donner envie d'adhérer. L'agent lui-même est
+// /membre/bibliotheque (espace « bibliotheque » de communaute.yaml).
+const c = chargerCommunaute();
+const u = Astro.locals.utilisateur;
+const niveau = niveauAcces(c, u, "bibliotheque");
+const inclus = reglagesBibliotheque(c).quota;
+const essai = reglagesBibliotheque(c, "resume").quota;
+const nbSavoirs = chargerSavoirs().articles.length + chargerTiersATiers().rencontres.filter((r) => r.article).length;
+let nbLieux: number | null = null;
+try {
+  const { lieux, exemple } = await Promise.race([
+    chargerLieux(),
+    new Promise<never>((_, non) => setTimeout(() => non(new Error("lent")), 3000)),
+  ]);
+  if (!exemple) nbLieux = lieux.filter((l) => dansLesPays(l, chargerContenu().carte?.pays ?? ["Belgique"])).length;
+} catch { /* chiffre facultatif */ }
+const exemples = [
+  "Comment d'autres lieux ont-ils financé la rénovation de leur bâtiment ?",
+  "Quels lieux en Wallonie ont un projet nourricier, et avec quels partenaires ?",
+  "Quelle forme juridique choisir pour un lieu porté par un collectif citoyen ?",
+  "Comment animer une gouvernance partagée quand l'équipe s'agrandit ?",
+];
+---
+<Base titre="Agent Space2" description="L'agent Space2 répond à vos questions à partir de ce que les lieux et les membres de Trois-Tiers ont partagé, et cite ses sources.">
+  <section class="hero">
+    <p class="surtitre">Apprendre</p>
+    <h1>L'agent Space2</h1>
+    <p class="lead">Posez une question en langage courant. L'agent cherche dans tout ce que les lieux et les membres du réseau ont partagé, et vous répond en citant ses sources.</p>
+    <div class="rangee">
+      {niveau === "complet" ? (
+        <a class="bouton" href="/membre/bibliotheque">Poser une question</a>
+      ) : niveau === "resume" ? (
+        <><a class="bouton" href="/membre/bibliotheque">Essayer une question</a><a class="bouton creux" href="/adherer">Adhérer</a></>
+      ) : u ? (
+        <a class="bouton" href="/adherer">Adhérer pour l'interroger</a>
+      ) : (
+        <><a class="bouton" href={`/connexion?suite=${encodeURIComponent("/membre/bibliotheque")}`}>Essayer une question gratuitement</a><a class="bouton creux" href="/adherer">Adhérer</a></>
+      )}
+    </div>
+    {!u && <p class="doux">Il suffit d'un compte gratuit : {essai} question{essai > 1 ? "s" : ""} d'essai par mois.</p>}
+  </section>
+
+  <section class="bloc">
+    <h2>Ce qu'il connaît</h2>
+    <div class="t3">
+      <div class="cellule"><h3>{nbLieux ? `${nbLieux} lieux` : "Les lieux du réseau"}</h3><p>Leurs profils, leurs activités, leurs besoins et ce qu'ils peuvent apporter, racontés lors de leur <a href="/lieux/presenter">entretien de présentation</a>.</p></div>
+      <div class="cellule"><h3>{nbSavoirs} savoirs</h3><p>Fiches de capitalisation, comptes rendus des rencontres Tiers à Tiers, boîte à outils, notes de lecture : <a href="/savoirs">les savoirs de Trois-Tiers</a>.</p></div>
+      <div class="cellule"><h3>Les contributions</h3><p>Les membres y versent leurs expériences, liens et documents ; l'agent s'en sert tout de suite. Rien de confidentiel n'est cherché.</p></div>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Des exemples de questions</h2>
+    <ul class="exemples">{exemples.map((q) => <li>« {q} »</li>)}</ul>
+  </section>
+
+  <section class="bloc">
+    <div class="panneau">
+      <h2>Avec l'adhésion</h2>
+      <p>{inclus} questions par mois sont comprises dans l'adhésion (100 € par an), avec trois profondeurs de réponse. Au-delà, des questions supplémentaires s'achètent à part. Les membres peuvent aussi nourrir l'agent avec leurs propres expériences.</p>
+      <div class="rangee"><a class="bouton" href="/adherer">Adhérer à Trois-Tiers</a></div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .exemples { display: grid; gap: 8px; padding-left: 1.2rem; font-style: italic; }
+</style>

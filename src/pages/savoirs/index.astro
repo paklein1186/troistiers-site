@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import CarteSavoir from "../../components/CarteSavoir.astro";
 import Liste from "../../components/Liste.astro";
 import { chargerContenu } from "../../lib/contenu";
+import { chargerTiersATiers } from "../../lib/accompagnement";
 import { chargerSavoirs, chercherSavoirs, descendants, enfants, lienSavoir, sections } from "../../lib/savoirs";
 
 // Apprendre › Savoirs : la bibliothèque ouverte reprise de l'ancien site (data/savoirs/, scripts/importer-odoo-savoirs.mjs).
@@ -11,6 +12,8 @@ const q = (Astro.url.searchParams.get("q") ?? "").slice(0, 120).trim();
 const trouvailles = q ? chercherSavoirs(arbre, q) : [];
 const liste = sections(arbre);
 const total = arbre.articles.length;
+// Tiers à Tiers intégrés aux Savoirs (review d'Eveline, H9, 10/12).
+const rencontres = chargerTiersATiers().rencontres.filter((r) => r.article);
 const fil = (id: number) => {
   const chemin: string[] = [];
   let p = arbre.articles.find((a) => a.id === id)?.parent;
@@ -21,8 +24,9 @@ const fil = (id: number) => {
 <Base titre="Savoirs" description="La bibliothèque ouverte de Trois-Tiers : fiches de capitalisation, boîte à outils, notes de lecture, publications et retours d'expérience sur les lieux à haute valeur ajoutée territoriale.">
   <section class="hero">
     <p class="surtitre">Apprendre</p>
-    <h1>Bibliothèque ouverte</h1>
-    <p class="lead">Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, journées collectives, boîte à outils, notes de lecture et publications. {total} articles en libre accès.</p>
+    <h1>Savoirs</h1>
+    <p class="lead">Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, rencontres Tiers à Tiers, journées collectives, boîte à outils, notes de lecture et publications. {total + rencontres.length} articles : le début de chacun en libre accès, le texte complet pour les membres.</p>
+    <p><a href="/agent-space2">Une question ? L'agent Space2 cherche pour vous dans tous ces savoirs →</a></p>
     <form class="recherche" method="get" action="/savoirs" role="search">
       <label class="visuellement-cache" for="q">Chercher dans les savoirs</label>
       <input id="q" name="q" type="search" value={q} placeholder="Gouvernance, financement, jachère…" />
@@ -65,6 +69,14 @@ const fil = (id: number) => {
         );
       })}
     </div>
+  </section>
+
+  <section class="bloc" id="tiers-a-tiers">
+    <h2>Les rencontres Tiers à Tiers</h2>
+    <p>Des lieux partagent ce qu'ils ont appris, en ligne. Les rencontres sont ouvertes à tous (<a href="/tiers-a-tiers">prochaines dates</a>) ; leurs comptes rendus sont rangés ici.</p>
+    <ul class="simple">
+      {rencontres.map((r) => <li><a href={`/tiers-a-tiers/${r.id}`}>{r.titre}</a>{r.invite && <span class="doux"> · avec {r.invite}</span>}<br /><span class="doux">{r.resume}</span></li>)}
+    </ul>
   </section>
 
   {/* Ressources fusionnées dans Savoirs (review d'Eveline du 10/12) : /ressources renvoie ici. */}

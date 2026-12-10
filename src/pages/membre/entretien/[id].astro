@@ -5,6 +5,7 @@ import { niveauAcces } from "../../../lib/acces";
 import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import { markdownEnHtml } from "../../../lib/artefacts";
+import EtEnsuite from "../../../components/EtEnsuite.astro";
 import {
   ErreurEntretien, lireEntretien, repondreChoix, repondreEntretien, ROLES_ENTRETIEN, SOURCE_EXTENSIONS, SOURCE_MAX_OCTETS,
   transmettreSource, valeurChoix, type Entretien, type SourceEntretien,
@@ -221,6 +222,7 @@ try {
           <a class="doux" href="/membre#nourrir" style="margin-left:auto">Arrêter pour l'instant</a>
         </div>
       </form>
+      {!e.campagne_id && <EtEnsuite avancement={e.completion?.pourcentage ?? null} />}
     </>
   )}
 </Base>

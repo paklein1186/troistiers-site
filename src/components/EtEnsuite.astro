@@ -1,0 +1,26 @@
+---
+import { aLeBadge } from "../lib/acces";
+
+// Parcours intégré (review d'Eveline, L12, accord de PA du 10/12) : on part de « Présenter mon lieu », puis le site
+// propose les étapes suivantes au fil de l'entretien, au lieu de trois étapes à suivre seul.
+interface Props { avancement?: number | null }
+const { avancement = null } = Astro.props;
+const u = Astro.locals.utilisateur;
+const adherent = aLeBadge(u, "adherent");
+const fait = (avancement ?? 0) >= 60;
+---
+<aside class="panneau et-ensuite" aria-labelledby="titre-ensuite">
+  <h2 id="titre-ensuite">{fait ? "Votre lieu est presque prêt. Et ensuite ?" : "Et ensuite ?"}</h2>
+  <ol class="suite">
+    <li class={fait ? "fait" : ""}><b>Votre lieu sur la carte</b><span>Une fois la fiche relue par l'équipe, votre lieu apparaît sur <a href="/carte">la carte</a> et ses besoins dans <a href="/lieux-a-soutenir">Lieux à soutenir</a>.</span></li>
+    {!adherent && <li><b>Devenir membre</b><span>Accès au partage d'expérience, à l'agent Space2, aux groupes de travail et 20 % de réduction sur les événements. <a href="/adherer">Adhérer</a></span></li>}
+    <li><b>Rencontrer les autres lieux</b><span>Les rendez-vous <a href="/tiers-a-tiers">Tiers à Tiers</a> et <a href="/agenda">les événements</a> du réseau sont ouverts à tous.</span></li>
+  </ol>
+</aside>
+
+<style>
+  .et-ensuite h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  .suite { display: grid; gap: 10px; margin: 0; padding-left: 1.2rem; }
+  .suite li { display: grid; gap: 2px; }
+  .suite li.fait b::after { content: " ✓"; color: var(--lier); }
+</style>

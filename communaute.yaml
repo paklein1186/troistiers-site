@@ -105,6 +105,12 @@ espaces:
     groupe: public
     # Handbook du 3/12 : tout public, mais à moitié floutées (« resume ») ; le texte entier et les liens pour les adhérents.
     acces: { tous: resume, badges: { adherent: complet, equipe: complet, actif: complet } }
+  savoirs:
+    libelle: Savoirs et Tiers à Tiers (texte complet)
+    groupe: public
+    # Review d'Eveline, H9 (décision de PA du 10/12) : tout public voit le début de chaque article (20 %), le texte
+    # entier est réservé aux membres qui cotisent. Les rencontres Tiers à Tiers elles-mêmes sont ouvertes à tous.
+    acces: { tous: resume, badges: { adherent: complet, equipe: complet, actif: complet } }
   commun:
     libelle: Ressources réservées aux membres
     groupe: membre
@@ -121,7 +127,7 @@ espaces:
     source: space2
     acces: { badges: { adherent: complet, equipe: complet, actif: complet }, profils: { observateur: complet } }
   bibliotheque:
-    libelle: Bibliothèque (questions à l'assistant du réseau)
+    libelle: Agent Space2 (questions sur ce que les lieux et les membres ont partagé)
     groupe: membre
     source: space2
     # Observateur : « resume » = question d'essai (Handbook du 3/12), nombre dans assistants.observateur.
