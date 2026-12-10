@@ -11,7 +11,7 @@ const type = demandeDeSegment(Astro.params.type ?? "");
 if (!type) return new Response("Page introuvable", { status: 404 });
 const u = Astro.locals.utilisateur;
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(Astro.url.pathname)}`);
-const dejaLa = aLeBadge(u, type === "effectif" ? "effectif" : "accompagnant");
+const dejaLa = type === "reprise_odoo" ? false : aLeBadge(u, type === "effectif" ? "effectif" : "accompagnant");
 const etat = dejaLa ? null : await traiterEnvoi(Astro, type);
 if (etat instanceof Response) return etat;
 const f = FORMULAIRES[type];

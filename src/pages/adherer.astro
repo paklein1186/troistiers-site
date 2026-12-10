@@ -50,6 +50,7 @@ const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif 
       ) : (
         <p><a class="bouton" href="/contact">Nous écrire pour adhérer</a></p>
       )}
+      {!dejaAdherent && <p class="doux petit">Vous avez déjà cotisé avant l'arrivée de ce site, pour vous ou pour une structure ? <a href="/membre/demander/reprise">Faites valoir votre cotisation</a> : elle reste valable jusqu'à son échéance.</p>}
       {!dejaAdherent && (
         <div class="solidaire">
           <h3>Tarif solidaire</h3>
