@@ -2,7 +2,7 @@
 import { lienFiche } from "../../lib/fiche-projet";
 import Base from "../../layouts/Base.astro";
 import { chargerCommunaute } from "../../lib/config";
-import { badgesValides, carteDesAcces } from "../../lib/acces";
+import { badgesValides, carteDesAcces, ceQueAdhesionOuvrirait } from "../../lib/acces";
 import { jetonsValides, listerCodes, type CodeAchete } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
 import { niveauAcces } from "../../lib/acces";
@@ -25,6 +25,10 @@ const acces = carteDesAcces(c, u);
 // Espaces ouverts au-delà de la partie publique (que tout le monde voit) : la liste courte de « Mon adhésion ».
 const accesOuverts = acces.filter((e) => e.niveau !== "aucun" && e.groupe !== "public");
 const badges = badgesValides(u);
+// Observateur·rice (ni adhérent·e ni équipe) : ce que l'adhésion lui ouvrirait (option 6A de l'audit du 10/12).
+const observateur = !aLeBadge(u, "adherent") && u.profil !== "equipe";
+// Un « outil » qui renvoie vers une page de l'espace membre la double : on ne le liste pas deux fois.
+const ouvrirait = observateur ? ceQueAdhesionOuvrirait(c, u).filter((e) => !(e.groupe === "outil" && e.lien?.startsWith("/membre"))) : [];
 const libelles: Record<string, string> = {
   aucun: "Fermé", resume: "Résumé", agrege: "Vues agrégées", filtre: "Filtré (vos missions, votre territoire)", complet: "Complet",
 };
@@ -48,7 +52,6 @@ const nbLibres = codes.filter((x) => !x.used).length;
 
 // « Nourrir votre lieu » : entretien Space2 et enquêtes en cours (espace nourrir_lieu de communaute.yaml).
 const nourrir = niveauAcces(c, u, "nourrir_lieu") !== "aucun";
-const bibliotheque = niveauAcces(c, u, "bibliotheque") !== "aucun";
 const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Outils" };
 // Outils ouverts à cette personne, d'après communaute.yaml (groupe « outil »).
 // Un « outil » qui renvoie vers un onglet de l'espace membre (Mon lieu, Bibliothèque) est déjà dans le menu : pas de tuile en double.
@@ -156,17 +159,17 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       </p>
     )}
 
-    {!badges.some((b) => b.id === "adherent") && u.profil !== "equipe" && (
+    {observateur && ouvrirait.length === 0 && (
       <p><a class="bouton" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
     )}
 
       <section class="panneau-onglet" aria-labelledby="titre-attend">
         <h2 id="titre-attend">Ce qui vous attend</h2>
         <div class="t3">
-          {tachesOuvertes !== null && (
+          {(tachesOuvertes ?? 0) > 0 && (
             <a class="cellule tuile" href="/membre/taches">
               <span class="nombre">{tachesOuvertes}</span>
-              <span>{tachesOuvertes > 1 ? "tâches ouvertes" : "tâche ouverte"} à votre nom</span>
+              <span>{(tachesOuvertes ?? 0) > 1 ? "tâches ouvertes" : "tâche ouverte"} à votre nom</span>
             </a>
           )}
           {demandes.length > 0 && (
@@ -194,7 +197,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
             </a>
           )}
         </div>
-        {tachesOuvertes === null && codes.length + appels + demandes.length + evolutions.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
+        {(tachesOuvertes ?? 0) === 0 && codes.length + appels + demandes.length + evolutions.length === 0 && <p class="doux">Rien ne vous attend pour l'instant.</p>}
       </section>
 
       {quetes.length > 0 && (
@@ -216,27 +219,23 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
         </section>
       )}
 
-      <section class="panneau-onglet" aria-labelledby="titre-acces">
-        <h2 id="titre-acces">Vos espaces</h2>
-        <div class="t3">
-          {nourrir && (
-            <a class="cellule tuile" href="/membre?onglet=lieu"><strong>Mon lieu</strong><span class="doux">Présenter ou mettre à jour votre lieu, répondre aux enquêtes.</span></a>
-          )}
-          {ouverts.has("projets") && (
-            <a class="cellule tuile" href="/membre/projets"><strong>Projets</strong><span class="doux">Les projets et missions du réseau, rejoindre une équipe, proposer un projet.</span></a>
-          )}
-          {bibliotheque && (
-            <a class="cellule tuile" href="/membre/bibliotheque"><strong>Bibliothèque</strong><span class="doux">Interroger ce que les lieux et les membres ont partagé, et la nourrir.</span></a>
-          )}
-          {outils.length > 0 && (
-            <a class="cellule tuile" href="/membre?onglet=outils"><strong>Outils</strong><span class="doux">{outils.length} {outils.length > 1 ? "outils ouverts" : "outil ouvert"} pour vous.</span></a>
-          )}
-          <a class="cellule tuile" href="/membre?onglet=compte"><strong>Mon adhésion</strong><span class="doux">Vos badges, vos accès{codes.length > 0 || sieges.length > 0 ? ", vos sièges" : ""}.</span></a>
-          {coordination && (
-            <a class="cellule tuile passage-coordination" href="/membre/coordination"><strong>Espace coordination →</strong><span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}Champs, projets, quêtes : ce qui attend la coordination, étape par étape.</span></a>
-          )}
-        </div>
-      </section>
+      {coordination && (
+        <p><a class="bouton" href="/membre/coordination">Espace coordination →</a>
+          <span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}champs, projets, quêtes : ce qui attend la coordination.</span></p>
+      )}
+
+      {ouvrirait.length > 0 && (
+        <section class="panneau-onglet" aria-labelledby="titre-ouvrirait">
+          <h2 id="titre-ouvrirait">Ce que l'adhésion vous ouvrirait</h2>
+          <p class="doux">Vous êtes observateur·rice : vous voyez la partie publique et les annonces de la communauté. Avec l'adhésion (une seule formule, par personne et par an) :</p>
+          <ul class="simple">
+            {ouvrirait.map((e) => (
+              <li><strong>{e.libelle}</strong>{e.ouvert !== "complet" && <span class="doux"> · {libelles[e.ouvert]}</span>}{e.description && <><br /><span class="doux">{e.description}</span></>}</li>
+            ))}
+          </ul>
+          <p><a class="bouton" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
+        </section>
+      )}
     </>
   )}
 

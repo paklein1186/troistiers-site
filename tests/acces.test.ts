@@ -119,3 +119,17 @@ describe("traduction du profil ChangeTheGame", () => {
     expect(u.badges).toEqual([]);
   });
 });
+
+import { ceQueAdhesionOuvrirait } from "../src/lib/acces";
+describe("ce que l'adhésion ouvrirait (6A)", () => {
+  const c = chargerCommunaute();
+  it("un·e observateur·rice voit ce qu'un·e adhérent·e a de plus", () => {
+    const l = ceQueAdhesionOuvrirait(c, { email: "o@test", profil: "observateur", badges: [] });
+    expect(l.length).toBeGreaterThan(0);
+    expect(l.every((e) => e.groupe !== "public")).toBe(true);
+    expect(l.some((e) => e.id === "bibliotheque")).toBe(true);
+  });
+  it("rien de plus pour un·e adhérent·e", () => {
+    expect(ceQueAdhesionOuvrirait(c, { email: "a@test", profil: "adherent", badges: [{ id: "adherent" }] })).toEqual([]);
+  });
+});
