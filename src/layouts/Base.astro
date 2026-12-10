@@ -68,6 +68,7 @@ if (espaceMembre && u) {
     outils: carteDesAcces(c, u).some((e) => e.groupe === "outil" && e.niveau !== "aucun" && e.lien),
     coordination,
     equipe,
+    proposer: u.profil !== "observateur",
   });
   sectionIci = sectionActive(sections, chemin, Astro.url.searchParams.get("onglet"));
   // Nombre à traiter à côté de chaque file (demande de PA du 4/12) ; frais sur les pages de la coordination.

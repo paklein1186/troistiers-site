@@ -25,12 +25,15 @@ import { estCoordination } from "../../../lib/coordination";
 import { ficheChoisie, fichesLocales, lieuDuTitre, type Fiche } from "../../../lib/identites";
 import { randomUUID } from "node:crypto";
 import { activationOuverte, envoyerEvolution, posterBesoin, posterNouvelle, besoinsDeLaQuete, deciderProposition, propositionsAide, publicationAutoActive, type BesoinQuete, type PropositionAide } from "../../../lib/publication-ctg";
+import { ONGLET_DE_ACTION, ONGLET_DE_ANCRE } from "../../../lib/fiche-projet";
 
 // Fiche d'un projet : ce que la personne en voit (filtré par la base), et les actions permises
 // (candidater, régler la diffusion, changer l'étape, valider la diffusion, aperçu en tant que).
 const u = Astro.locals.utilisateur;
 const id = Astro.params.id ?? "";
 const ici = `/membre/projets/${encodeURIComponent(id)}`;
+// Retour d'un formulaire : l'onglet qui contient le bloc visé, pour que la page s'ouvre au bon endroit même sans JavaScript.
+const ongletDe = (ancre: string) => (ONGLET_DE_ANCRE[ancre] ? `onglet=${ONGLET_DE_ANCRE[ancre]}&` : "");
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 if (!baseConfiguree() || !/^[0-9a-f-]{36}$/i.test(id)) return Astro.redirect("/membre/projets");
 const acteur = await acteurConnecte(Astro.cookies);
@@ -67,7 +70,7 @@ if (Astro.request.method === "POST" && acteur) {
           await trancherIdentiteEntite(acteur, n.cle, { cible: fiche.cible, id: fiche.id, nom: fiche.nom });
         }
       }
-      return Astro.redirect(`${ici}?fait=repere#reperes`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("reperes")}fait=repere#reperes`, 303);
     }
     if (await actionTache(acteur, f)) return Astro.redirect(f.get("vers_artefact") === "1" ? `${ici}?fait=retour#taches` : `${ici}#taches`, 303);
     if (action === "candidater") {
@@ -87,12 +90,12 @@ if (Astro.request.method === "POST" && acteur) {
     } else if (action === "resume" || action === "resume_valider" || action === "resume_retirer") {
       await reglerResume(acteur, id, String(f.get("resume") ?? "").slice(0, 600), action === "resume_valider");
       await reglerEnjeux(acteur, id, String(f.get("enjeux") ?? "").slice(0, 1200), action === "resume_valider");
-      return Astro.redirect(`${ici}?fait=${action}#resume`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("resume")}fait=${action}#resume`, 303);
     } else if (action === "proposition_demander" || action === "proposition_ecarter") {
       // Proposition rédigée par la tâche planifiée (option A du 9/12) : rangée à part, reprise ou écartée par la personne.
       if (action === "proposition_demander") await demanderProposition(acteur, id, String(f.get("consigne") ?? "").slice(0, 300));
       else await ecarterProposition(acteur, id);
-      return Astro.redirect(`${ici}?fait=${action}#resume`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("resume")}fait=${action}#resume`, 303);
     } else if (action.startsWith("cadre_") || action === "rejoindre" || action === "demande_accepter" || action === "demande_refuser" || action === "intention") {
       // Cadre pour rejoindre (note complémentaire au pont, 8/12). La base vérifie les droits et les trois étapes.
       const c = await cadreProjet(id, acteur);
@@ -120,7 +123,7 @@ if (Astro.request.method === "POST" && acteur) {
       } else {
         await deciderDemande(acteur, String(f.get("demande") ?? ""), action === "demande_accepter");
       }
-      return Astro.redirect(`${ici}?fait=${suite}#cadre`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("cadre")}fait=${suite}#cadre`, 303);
     } else if (action === "type" && coordination) {
       // Type du projet (liste unique, 8/12) : la coordination seule ; la nature suit.
       const t = String(f.get("type") ?? "");
@@ -128,7 +131,7 @@ if (Astro.request.method === "POST" && acteur) {
       await reglerTypeProjet(acteur, id, t as TypeChantier);
     } else if (action === "droit_lecture" || action === "droit_edition") {
       await reglerDroitMembre(acteur, id, String(f.get("personne") ?? ""), action === "droit_lecture" ? "lecture" : "edition");
-      return Astro.redirect(`${ici}?fait=${action}#equipe`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("equipe")}fait=${action}#equipe`, 303);
     } else if (action === "equipe_ajouter" || action === "equipe_role" || action === "equipe_retirer" || action === "equipe_vacant") {
       // Équipe du projet : la coordination désigne le référent ; le référent gère les parties prenantes (la base vérifie).
       const personne = String(f.get("personne") ?? "");
@@ -136,7 +139,7 @@ if (Astro.request.method === "POST" && acteur) {
       const role = action === "equipe_retirer" ? null : action === "equipe_vacant" ? "vacant"
         : f.get("role") === "referent" ? "referent" : "partie_prenante";
       await designerEquipeProjet(acteur, id, action === "equipe_vacant" ? null : personne, role);
-      return Astro.redirect(`${ici}?fait=${action}#equipe`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("equipe")}fait=${action}#equipe`, 303);
     } else if (action === "proposer_ctg") {
       await proposerPublicationCtg(acteur, id, String(f.get("message") ?? "").slice(0, 1000));
     } else if (action === "quete_ctg" || action === "retirer_ctg") {
@@ -149,13 +152,13 @@ if (Astro.request.method === "POST" && acteur) {
       const jeton = await jetonDe(Astro.cookies);
       if (!q || !jeton) throw Object.assign(new Error("discussion indisponible pour ce projet"), { code: "23514" });
       await commenter(q.quete, jeton, String(f.get("contenu") ?? ""), String(f.get("parent") ?? "") || null);
-      return Astro.redirect(`${ici}?fait=commenter#discussion`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("discussion")}fait=commenter#discussion`, 303);
     } else if (action === "presentation_quete") {
       // Présentation de la quête sur ChangeTheGame (type, taille, enjeu en 2 mots) ; vide = valeur par défaut.
       const taille = Number(f.get("taille"));
       await reglerPresentationQuete(acteur, id, String(f.get("type_quete") ?? "") || null,
         [1, 2, 3].includes(taille) ? taille : null, String(f.get("enjeu_court") ?? "").slice(0, 40));
-      return Astro.redirect(`${ici}?fait=presentation_quete#ctg`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("ctg")}fait=presentation_quete#ctg`, 303);
     } else if (action === "besoin_ajouter" || action === "besoin_modifier" || action === "besoin_retirer") {
       // Palier 2, B4 : besoins du projet (partagés avec la quête s'ils sont publics).
       const b = String(f.get("besoin") ?? "") || null;
@@ -163,7 +166,7 @@ if (Astro.request.method === "POST" && acteur) {
         titre: String(f.get("titre") ?? "").slice(0, 200), description: String(f.get("description") ?? "").slice(0, 2000),
         categorie: String(f.get("categorie") ?? "GENERAL"), statut: String(f.get("statut") ?? "OPEN"), public: f.get("public") === "on",
       }, action === "besoin_retirer");
-      return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}#besoins`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("besoins")}fait=${encodeURIComponent(action)}#besoins`, 303);
     } else if (action === "evolution_valider" || action === "evolution_ecarter") {
       // File « À valider » (8/12) : le référent ou la coordination décide (vérifié par la base).
       const evolution = String(f.get("evolution") ?? "");
@@ -175,7 +178,7 @@ if (Astro.request.method === "POST" && acteur) {
         const err = await envoyerEvolution(d, evolution, acteur);
         fait = err ? "evolution_quete_erreur" : `${fait}_quete`;
       }
-      return Astro.redirect(`${ici}?fait=${encodeURIComponent(fait)}#a-valider`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("a-valider")}fait=${encodeURIComponent(fait)}#a-valider`, 303);
     } else if (action === "geste_mise_a_jour" || action === "geste_besoin") {
       // Gestes directs vers la quête activée (référent ou coordination, vérifié par la base, qui garde la trace).
       const titre = String(f.get("titre") ?? "").trim().slice(0, 200);
@@ -185,30 +188,30 @@ if (Astro.request.method === "POST" && acteur) {
       const quete = await gesteQuete(acteur, id, type, `${titre}\n${texte}`);
       if (type === "mise_a_jour") await posterNouvelle(id, quete, { id: `maj-${randomUUID()}`, titre, texte }, acteur);
       else await posterBesoin(id, quete, { id: randomUUID(), titre, description: texte || null }, acteur);
-      return Astro.redirect(`${ici}?fait=${action}#a-valider`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("a-valider")}fait=${action}#a-valider`, 303);
     } else if (action === "evolution_commenter") {
       await commenterEvolution(acteur, String(f.get("evolution") ?? ""), String(f.get("commentaire") ?? "").slice(0, 2000));
-      return Astro.redirect(`${ici}?fait=evolution_commenter#a-valider`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("a-valider")}fait=evolution_commenter#a-valider`, 303);
     } else if (action === "besoin_reprendre") {
       // Option B (8/12) : un besoin exprimé par un lieu relié devient un besoin du projet (relu chez Space2, pas recopié du formulaire).
       const lieu = (await besoinsDesLieux(id)).find((l) => l.id === String(f.get("lieu") ?? ""));
       const titre = String(f.get("titre") ?? "").trim();
       if (!lieu || !lieu.besoins.includes(titre)) throw Object.assign(new Error("ce besoin n'est plus exprimé par le lieu"), { code: "23514" });
       await ecrireBesoin(acteur, id, null, { titre: titre.slice(0, 200), description: sourceBesoinLieu(lieu.nom), categorie: "GENERAL", statut: "OPEN", public: false });
-      return Astro.redirect(`${ici}?fait=besoin_reprendre#besoins`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("besoins")}fait=besoin_reprendre#besoins`, 303);
     } else if (action === "proposition_accepter" || action === "proposition_refuser") {
       // Décidé sur ChangeTheGame (la personne est prévenue) ; la base n'en garde qu'un compteur.
       const d = await peutDeciderPropositions(id, acteur);
       if (!d?.peut || !d.quete) throw Object.assign(new Error("réservé au référent du projet ou à la coordination"), { code: "23514" });
       await deciderProposition(id, d.quete, String(f.get("proposition") ?? ""), action === "proposition_accepter" ? "accept" : "reject", acteur);
-      return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}#besoins`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("besoins")}fait=${encodeURIComponent(action)}#besoins`, 303);
     } else if (action === "nouvelle_valider" || action === "nouvelle_ecarter" || action === "nouvelle_copiee") {
       // Palier 2, B3 : nouvelle de quête préparée à un changement d'étape.
       await reglerNouvelle(acteur, String(f.get("nouvelle") ?? ""), action.slice(9) as "valider" | "ecarter" | "copiee",
         String(f.get("titre") ?? "").slice(0, 200), String(f.get("texte") ?? "").slice(0, 4000));
-      return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}#nouvelles`, 303);
+      return Astro.redirect(`${ici}?${ongletDe("nouvelles")}fait=${encodeURIComponent(action)}#nouvelles`, 303);
     }
-    return Astro.redirect(`${ici}?fait=${encodeURIComponent(action)}`, 303);
+    return Astro.redirect(`${ici}?${ONGLET_DE_ACTION[action] ? `onglet=${ONGLET_DE_ACTION[action]}&` : ""}fait=${encodeURIComponent(action)}`, 303);
   } catch (e) {
     console.error(`Base Trois-Tiers (${action}) :`, e);
     message = (e as { code?: string })?.code === "23514" && (e as Error).message ? `Refusé : ${(e as Error).message}` : messageBase(e);
@@ -328,7 +331,7 @@ const FAITS: Record<string, string> = {
   besoin_reprendre: "Besoin repris pour le projet : relisez-le (catégorie, public ou non) dans le bloc Besoins.",
   presentation_quete: "Présentation de la quête enregistrée.",
   statut: "Statut enregistré.",
-  etape: "Étape changée. Elle est verrouillée : les agents ne feront plus que proposer.",
+  etape: "Étape changée. Elle est verrouillée : le Pilote ne pourra plus que proposer un changement.",
   deverrouiller: "Étape déverrouillée.",
   diffusion: "Diffusion réglée.",
   valider: "Diffusion hors équipe validée.",
@@ -358,6 +361,15 @@ const FAITS: Record<string, string> = {
   retirer_ctg: "Lien vers la quête retiré.",
   refuser: "Diffusion hors équipe refusée.",
   repere: "Enregistré.",
+  besoin_ajouter: "Besoin ajouté.",
+  besoin_modifier: "Besoin modifié.",
+  besoin_retirer: "Besoin retiré.",
+  nouvelle_valider: "Nouvelle validée.",
+  nouvelle_ecarter: "Nouvelle écartée.",
+  nouvelle_copiee: "Nouvelle notée comme recopiée sur la quête.",
+  proposition_accepter: "Proposition d'aide acceptée : la personne est prévenue sur ChangeTheGame.",
+  proposition_refuser: "Proposition d'aide refusée : la personne est prévenue sur ChangeTheGame.",
+  retour_tache: "Tâche enregistrée.",
 };
 let noms: NomCite[] = [];
 let suggestion: string | null = null;
@@ -796,7 +808,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           <p class="doux" style="font-size:.9rem">« Clos » ou « Abandonné » met fin à tous les badges du projet ; l'équipe garde la lecture 3 mois.</p>
           <div class="rangee">
             <button type="submit">Changer l'étape</button>
-            {p.etape_verrouillee && <button type="submit" name="action" value="deverrouiller" class="bouton creux" formnovalidate>Rendre la main aux agents</button>}
+            {p.etape_verrouillee && <button type="submit" name="action" value="deverrouiller" class="bouton creux" formnovalidate>Déverrouiller l'étape</button>}
           </div>
         </form>
       )}
@@ -810,7 +822,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
           <h2>ChangeTheGame</h2>
           {(coordination || (equipe?.membres.some((m) => m.role === "referent" && m.id === acteur) ?? false)) && !publication.ctg_quete_id && (
             <p class="rangee"><a class="bouton" href={`/membre/projets/${encodeURIComponent(id)}/activer`}>Activer la quête…</a>
-              <span class="doux">écran pré-rempli à relire{activationOuverte() ? "" : " (création pas encore ouverte : clé du site à poser)"}</span></p>
+              <span class="doux">écran pré-rempli à relire{activationOuverte() ? "" : " (création depuis le site pas encore ouverte)"}</span></p>
           )}
           {publication.visibilite && (
             <p class="doux">Sur ChangeTheGame : <strong>{publication.titre}</strong>{publication.type_quete && <> · {TYPES_QUETE[publication.type_quete]}</>}{publication.taille && <> · taille {publication.taille} sur 3</>}</p>

@@ -1,4 +1,5 @@
 ---
+import { lienFiche } from "../../../lib/fiche-projet";
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import {
@@ -146,7 +147,7 @@ const suggestions = (e: IdentiteEntite) => e.type_entite === "organisation" ? []
   .filter((x): x is { projet: string; titre: string; nom: string } => !!x.nom && !cles.has(x.nom.trim().replace(/\s+/g, " ").toLowerCase()));
 ---
 <Base titre="Identités à rapprocher">
-  <p class="surtitre"><a href="/membre">Espace membres</a> · Coordination · Identités</p>
+  <p class="surtitre"><a href="/membre/coordination">Coordination</a> · Identités</p>
   <section class="hero">
     <h1>Identités à rapprocher</h1>
     <p class="lead">Première étape du pont entre le Pilote, le site et ChangeTheGame : chaque code de personne du Pilote est relié à un compte ChangeTheGame, chaque lieu, territoire ou organisation cité à sa fiche. Le site propose, vous tranchez. Rien n'est écrit dans ChangeTheGame.</p>
@@ -172,7 +173,7 @@ const suggestions = (e: IdentiteEntite) => e.type_entite === "organisation" ? []
               <article class="panneau">
                 <h3>{e.libelle} <span class="etiquette">{TYPE[e.type_entite] ?? e.type_entite}</span></h3>
                 <p class="doux">Cité par : {projetsCites(e).slice(0, 4).map((o, i) => (
-                  <>{i > 0 && " · "}<a href={`/membre/projets/${o.projet}#reperes`}>{o.titre}</a> ({ROLE[o.role] ?? o.role})</>
+                  <>{i > 0 && " · "}<a href={lienFiche(o.projet, "reperes")}>{o.titre}</a> ({ROLE[o.role] ?? o.role})</>
                 ))}{projetsCites(e).length > 4 && ` · et ${projetsCites(e).length - 4} autre(s)`}</p>
                 <ChercheurFiche cle={e.cle} libelle={e.libelle} action="entite" />
                 {suggestions(e).map((x) => (

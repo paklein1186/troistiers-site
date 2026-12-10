@@ -192,7 +192,7 @@ const liensAffiches = a ? liensPourCtg(a.reperes, a.organisations, (l) => g.get(
 const resteAVerser = !!a?.quete && !!a.active_le && !a.veto && ((!!a.cadre && !a.cadre_verse_le) || !a.liens_verses_le);
 ---
 <Base titre="Activer la quête">
-  <p class="surtitre"><a href={fiche}>{a?.titre_projet ?? "Projet"}</a></p>
+  <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/projets">Projets</a> · <a href={fiche}>{a?.titre_projet ?? "Projet"}</a> · Activer la quête</p>
   <section class="hero">
     <h1>Activer la quête</h1>
     <p class="lead">Créer la quête de ce projet dans la guilde Trois-Tiers sur ChangeTheGame. Tout est pré-rempli d'après le projet :
@@ -247,8 +247,7 @@ const resteAVerser = !!a?.quete && !!a.active_le && !a.veto && ((!!a.cadre && !a
   ) : a && (
     <>
       {!activationOuverte() && (
-        <p class="avertissement">La création depuis le site n'est pas encore ouverte : la clé du site (<code>CTG_SITE_SYNC_KEY</code>) doit être posée ici
-          et la même clé côté ChangeTheGame. Vous pouvez déjà relire l'écran.</p>
+        <p class="avertissement">La création d'une quête depuis ce site n'est pas encore ouverte (le site n'est pas encore relié à ChangeTheGame pour écrire). Vous pouvez déjà relire l'écran.</p>
       )}
       {a.manques.length > 0 && (
         <section class="panneau bloc">
@@ -294,8 +293,19 @@ const resteAVerser = !!a?.quete && !!a.active_le && !a.veto && ((!!a.cadre && !a
           <h2>Parties prenantes à inscrire</h2>
           {a.personnes.length === 0 ? <p class="doux">Personne dans l'équipe du projet.</p> : (
             <>
-              <p class="doux">Elles apparaissent sur la quête : prévenez-les avant (<a href="https://github.com/paklein1186/troistiers-site/blob/phase1/squelette-astro/docs/quetes/prevenir-registre.md" rel="noopener">message type</a>).
+              <p class="doux">Elles apparaissent sur la quête : prévenez-les avant.
                 Quelqu'un qui n'est pas membre de la guilde n'est pas inscrit : il faudra l'inviter sur ChangeTheGame.</p>
+              <details class="doux">
+                <summary>Message type pour les prévenir</summary>
+                <blockquote>
+                  <p>Bonjour,</p>
+                  <p>Le projet « {a.titre_projet} » auquel vous participez va devenir une quête de la guilde Trois-Tiers sur ChangeTheGame.
+                    Vous y figurerez comme membre : les personnes qui ont accès à la quête verront votre nom et les tâches qui vous sont confiées
+                    (jamais les notes internes ni le budget).</p>
+                  <p>Si vous préférez ne pas y apparaître, répondez simplement à ce message : nous vous retirerons, sans conséquence sur votre place dans le projet.</p>
+                  <p>L'équipe de coordination de Trois-Tiers</p>
+                </blockquote>
+              </details>
               {a.personnes.map((p) => (
                 <label class="option"><input type="checkbox" name="personne" value={p.id} checked />
                   {p.nom ?? "Sans nom"} <span class="doux">· {LIB_NIVEAU[p.niveau]}{p.informe_le ? " · déjà prévenue" : ""}{p.intention ? ` · « ${p.intention} »` : ""}</span></label>

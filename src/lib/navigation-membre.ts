@@ -16,6 +16,8 @@ export interface DroitsMembre {
   coordination: boolean;
   /** Badge equipe ou administrateur (CTG) sans être de la coordination : revue, brouillons et Pilote 3/3 sous Projets. */
   equipe?: boolean;
+  /** Proposer un projet : réservé aux membres qui cotisent. */
+  proposer?: boolean;
 }
 
 export interface LienMembre {
@@ -141,7 +143,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
       sous: [
         { href: "/membre/projets", libelle: "Tous les projets" },
         { href: "/membre/taches", libelle: "Mes tâches" },
-        { href: "/membre/projets?proposer=1#proposer", libelle: "Proposer un projet" },
+        ...(d.proposer !== false ? [{ href: "/membre/projets?proposer=1#proposer", libelle: "Proposer un projet" }] : []),
         ...(d.equipe && !d.coordination ? [
           { href: "/membre/revue", libelle: "Revue" },
           { href: "/membre/projets/brouillons", libelle: "Brouillons" },

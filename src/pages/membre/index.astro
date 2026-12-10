@@ -1,4 +1,5 @@
 ---
+import { lienFiche } from "../../lib/fiche-projet";
 import Base from "../../layouts/Base.astro";
 import { chargerCommunaute } from "../../lib/config";
 import { badgesValides, carteDesAcces } from "../../lib/acces";
@@ -22,6 +23,8 @@ if (!u) return Astro.redirect("/connexion");
 
 const c = chargerCommunaute();
 const acces = carteDesAcces(c, u);
+// Espaces ouverts au-delà de la partie publique (que tout le monde voit) : la liste courte de « Mon adhésion ».
+const accesOuverts = acces.filter((e) => e.niveau !== "aucun" && e.groupe !== "public");
 const badges = badgesValides(u);
 const libelles: Record<string, string> = {
   aucun: "Fermé", resume: "Résumé", agrege: "Vues agrégées", filtre: "Filtré (vos missions, votre territoire)", complet: "Complet",
@@ -49,7 +52,8 @@ const nourrir = niveauAcces(c, u, "nourrir_lieu") !== "aucun";
 const bibliotheque = niveauAcces(c, u, "bibliotheque") !== "aucun";
 const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Outils" };
 // Outils ouverts à cette personne, d'après communaute.yaml (groupe « outil »).
-const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" && e.lien);
+// Un « outil » qui renvoie vers un onglet de l'espace membre (Mon lieu, Bibliothèque) est déjà dans le menu : pas de tuile en double.
+const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" && e.lien && !e.lien.startsWith("/membre"));
 
 // Sections de l'espace membre : la barre latérale commune est dans Base.astro (src/lib/navigation-membre.ts) ;
 // cette page porte l'accueil (tableau de bord) et les sections sans page propre (?onglet=…, sans JavaScript).
@@ -105,7 +109,7 @@ if (acteur && onglet === "accueil") {
 }
 // Un seul projet concerné : la tuile mène droit à sa fiche ; sinon à « Mes projets ».
 const projetsDemandes = [...new Set(demandes.map((d) => d.projet).filter(Boolean))] as string[];
-const lienDemandes = projetsDemandes.length === 1 ? `/membre/projets/${encodeURIComponent(projetsDemandes[0])}#cadre` : "/membre/projets?mes=1";
+const lienDemandes = projetsDemandes.length === 1 ? lienFiche(projetsDemandes[0], "cadre") : "/membre/projets?mes=1";
 if (acteur && (onglet === "projets" || onglet === "accueil")) {
   [aExaminer, aTraiterCoordination, tachesOuvertes] = await Promise.all([
     // La coordination voit toute la revue : elle la trouve dans son espace, pas ici.
@@ -337,7 +341,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           </div>
         ))}
       </div>
-      <p class="doux" style="font-size:.92rem">Les outils marqués « claude.ai » s'ouvrent sur claude.ai, seulement s'ils sont partagés avec vous ; les autres sont des copies tenues à jour sur ce site.</p>
+      {outils.some((o) => o.lien?.startsWith("https://claude.ai")) && <p class="doux" style="font-size:.92rem">Les outils marqués « claude.ai » s'ouvrent sur claude.ai, seulement s'ils sont partagés avec vous ; les autres sont des copies tenues à jour sur ce site.</p>}
     </section>
   )}
 
@@ -345,7 +349,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
     <section class="panneau-onglet" id="panneau-compte" aria-labelledby="titre-compte">
       <h1 id="titre-compte">Mon adhésion</h1>
       <p>Statut : <strong>{statut}</strong> · {u.email}</p>
-      <p class="doux">Votre adhésion et vos badges viennent de ChangeTheGame. Ce tableau montre ce que chaque espace vous ouvre.</p>
+      <p class="doux">Votre adhésion et vos badges viennent de ChangeTheGame. Voici ce qu'elle vous ouvre sur ce site.</p>
       {!u.adhesion && aLeBadge(u, "adherent") && (
         <p class="doux">Votre adhésion est active. Son détail (à votre nom ou par un siège, échéance, renouvellement) n'est pas encore transmis par ChangeTheGame.</p>
       )}
@@ -399,6 +403,15 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           </ul>
         </div>
       )}
+      {/* Audit du 10/12 : d'abord ce qui est ouvert, en clair ; le tableau complet (noms internes) replié. */}
+      <h2>Ce que votre adhésion vous ouvre</h2>
+      {accesOuverts.length === 0 ? <p class="doux">La partie publique du site et les annonces de la communauté.</p> : (
+        <ul class="simple">
+          {accesOuverts.map((e) => <li>{e.libelle}{e.niveau !== "complet" && <span class="doux"> · {libelles[e.niveau]}</span>}</li>)}
+        </ul>
+      )}
+      <details class="detail-acces">
+        <summary>Voir le détail de tous les accès</summary>
       <div class="defile">
         <table>
           <thead><tr><th>Espace</th><th>Où</th><th>Votre accès</th></tr></thead>
@@ -411,6 +424,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           </tbody>
         </table>
       </div>
+      </details>
       {sieges.map((e) => (
         <section class="panneau-onglet" aria-label={`Les sièges de ${e.entite.nom}`}>
           <h2>Les sièges de {e.entite.nom}</h2>
