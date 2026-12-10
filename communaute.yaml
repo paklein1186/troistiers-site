@@ -39,7 +39,7 @@ badges:
   actif:          { libelle: Actif,          famille: carte,    attribue_par: mission, expire_avec: mission, portees: [projet, territoire] }
   equipe:         { libelle: Équipe,         famille: fonction, attribue_par: coordination }
   administrateur: { libelle: Administrateur, famille: fonction, attribue_par: organe d'administration }
-  financeur:      { libelle: Financeur,      famille: fonction, attribue_par: coordination }
+  financeur:      { libelle: Partenaire financier, famille: fonction, attribue_par: coordination }   # « Financeur » jusqu'au 10/12
 
 # Profils (audit du 3/12) : quatre seulement, déduits des badges et jamais d'une formule de paiement.
 #   public : pas de compte dans la guilde ; observateur : membre de la guilde sans adhésion ;
@@ -105,6 +105,12 @@ espaces:
     groupe: public
     # Handbook du 3/12 : tout public, mais à moitié floutées (« resume ») ; le texte entier et les liens pour les adhérents.
     acces: { tous: resume, badges: { adherent: complet, equipe: complet, actif: complet } }
+  besoins_lieux:
+    libelle: Besoins des lieux (partenaires financiers)
+    groupe: public
+    # Demande de PA du 10/12 : page /lieux/besoins, distincte de « Lieux à soutenir » ; besoins des lieux adhérents
+    # (entretien Space2 et quêtes de leur guilde sur ChangeTheGame), pour qui porte le badge Partenaire financier.
+    acces: { badges: { financeur: complet, equipe: complet, administrateur: complet } }
   savoirs:
     libelle: Savoirs et Tiers à Tiers (texte complet)
     groupe: public

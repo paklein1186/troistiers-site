@@ -1,0 +1,80 @@
+---
+import Base from "../../layouts/Base.astro";
+import { chargerCommunaute } from "../../lib/config";
+import { niveauAcces } from "../../lib/acces";
+import { besoinsDesLieuxAdherents, type BesoinsDuLieu } from "../../lib/besoins-financeurs";
+import { ficheCtg } from "../../lib/rejoindre";
+
+// Besoins des lieux pour les partenaires financiers (demande de PA du 10/12) : réservé au badge Partenaire financier
+// (et à l'équipe), espace « besoins_lieux » de communaute.yaml. Lu à l'affichage, rien n'est copié.
+const u = Astro.locals.utilisateur;
+const ici = "/lieux/besoins";
+const ouvert = niveauAcces(chargerCommunaute(), u, "besoins_lieux") === "complet";
+let lieux: BesoinsDuLieu[] = [];
+let exemple = false;
+let adherentsConnus = true;
+if (ouvert) ({ lieux, exemple, adherentsConnus } = await besoinsDesLieuxAdherents());
+const avecBesoins = lieux.filter((l) => l.space2.length || l.ctg.length);
+const sans = lieux.filter((l) => !l.space2.length && !l.ctg.length);
+---
+<Base titre="Besoins des lieux" description="Les besoins des lieux adhérents de Trois-Tiers, pour les partenaires financiers.">
+  <section class="hero">
+    <p class="surtitre">Lieux · Partenaires financiers</p>
+    <h1>Les besoins des lieux</h1>
+    <p class="lead">Ce dont les lieux adhérents ont besoin aujourd'hui, tel qu'ils l'ont dit dans leur entretien de présentation et sur leurs quêtes ChangeTheGame. Une vue de travail pour orienter un soutien financier, du mécénat ou un appel à projets.</p>
+  </section>
+
+  {!ouvert ? (
+    <section class="bloc panneau">
+      <h2>Réservé aux partenaires financiers</h2>
+      <p>Cette page s'ouvre avec le badge Partenaire financier, accordé par la coordination de Trois-Tiers. Fondation, entreprise, pouvoir public : écrivez-nous pour en parler.</p>
+      <div class="rangee">
+        <a class="bouton" href="/contact">Nous écrire</a>
+        {!u && <a class="bouton creux" href={`/connexion?suite=${encodeURIComponent(ici)}`}>Se connecter</a>}
+        <a class="bouton creux" href="/lieux-a-soutenir">Voir les lieux à soutenir</a>
+      </div>
+    </section>
+  ) : (
+    <>
+      {exemple && <p class="avertissement">Données d'exemple : la base des lieux n'est pas encore branchée.</p>}
+      {!adherentsConnus && <p class="doux">La liste des lieux adhérents n'est pas encore lue chez ChangeTheGame : la page montre les lieux du réseau qui mènent une campagne.</p>}
+      <section class="bloc">
+        <p class="doux">{avecBesoins.length} lieu{avecBesoins.length > 1 ? "x" : ""} avec des besoins exprimés{sans.length ? `, ${sans.length} sans besoin exprimé pour l'instant` : ""}.</p>
+        <div class="lieux">
+          {avecBesoins.map((l) => (
+            <article class="panneau lieu">
+              <h2>{l.fiche ? <a href={l.fiche}>{l.nom}</a> : l.nom}</h2>
+              {l.territoire && <p class="doux">{l.territoire}</p>}
+              {l.space2.length > 0 && (
+                <>
+                  <h3>Dans son entretien de présentation</h3>
+                  <ul class="simple">{l.space2.map((b) => <li>{b}</li>)}</ul>
+                </>
+              )}
+              {l.ctg.length > 0 && (
+                <>
+                  <h3>Sur ses quêtes ChangeTheGame</h3>
+                  <ul class="simple">
+                    {l.ctg.map((b) => (
+                      <li><a href={b.lien} rel="noopener">{b.titre}</a>{b.categorie && <span class="pastille">{b.categorie.toLowerCase()}</span>}
+                        <span class="doux"> · {b.quete}</span>{b.description && <><br /><span class="doux">{b.description}</span></>}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {l.guilde && <p class="doux petit"><a href={ficheCtg("GUILD", l.guilde)} rel="noopener">Le lieu sur ChangeTheGame →</a></p>}
+            </article>
+          ))}
+        </div>
+        {sans.length > 0 && <p class="doux">Sans besoin exprimé : {sans.map((l) => l.nom).join(", ")}.</p>}
+      </section>
+    </>
+  )}
+</Base>
+
+<style>
+  .lieux { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+  .lieu h2 { font-size: 1.15rem; margin: 0; }
+  .lieu h3 { font-size: .9rem; margin: 12px 0 4px; color: var(--doux); }
+  .lieu .pastille { margin-left: 6px; font-size: .75rem; }
+</style>

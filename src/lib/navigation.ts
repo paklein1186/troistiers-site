@@ -23,7 +23,7 @@ export const RUBRIQUES: Rubrique[] = [
       { href: "/lieux/presenter", libelle: "Présenter mon lieu" },
       { href: "/observatoire", libelle: "Observatoire" },
     ],
-    rattachees: [{ prefixe: "/lieux/", onglet: "/carte" }],
+    rattachees: [{ prefixe: "/lieux/besoins", onglet: "/lieux-a-soutenir", avant: true }, { prefixe: "/lieux/", onglet: "/carte" }],
   },
   {
     id: "accompagner", libelle: "Accompagner",
