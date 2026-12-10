@@ -13,7 +13,7 @@ export interface RegleAcces {
 
 export interface Espace {
   libelle: string;
-  groupe: "public" | "membre" | "cle" | "gouvernance" | "outil";
+  groupe: "public" | "membre" | "cle" | "gouvernance" | "outil" | "pilote";
   /** Une phrase pour présenter l'espace ou l'outil. */
   description?: string;
   acces: RegleAcces;

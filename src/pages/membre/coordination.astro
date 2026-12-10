@@ -1,7 +1,8 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { acteurConnecte } from "../../lib/acteur";
-import { aLeBadge } from "../../lib/acces";
+import { aLeBadge, carteDesAcces } from "../../lib/acces";
+import { chargerCommunaute } from "../../lib/config";
 import { baseConfiguree, pilotesVisibles, quetesActivees, type PiloteVisible, type QueteActivee } from "../../lib/base";
 import { compteursFrais, FILES_COORDINATION } from "../../lib/compteurs-coordination";
 import { ETAPES_COORDINATION, FILES_A_TRAITER, libelleEtape, sectionsCoordination, type EtapeCoordination } from "../../lib/navigation-membre";
@@ -17,6 +18,9 @@ if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 const connecte = baseConfiguree() ? await acteurConnecte(Astro.cookies) : null;
 const autorise = await estCoordination(connecte, aLeBadge(u, "equipe") || aLeBadge(u, "administrateur"));
 const acteur = autorise ? connecte : null;
+
+// Pilotes sur claude.ai (groupe « pilote » de communaute.yaml) : ils s'ouvrent seulement s'ils sont partagés avec la personne.
+const artefactsPilotes = carteDesAcces(chargerCommunaute(), u).filter((e) => e.groupe === "pilote" && e.niveau !== "aucun" && e.lien);
 
 const zero = <T,>(p: Promise<T>, defaut: T) => p.catch((e) => { console.error("Coordination :", e); return defaut; });
 // Les mêmes compteurs que le menu latéral (src/lib/compteurs-coordination.ts), relus à chaque visite.
@@ -91,6 +95,9 @@ const total = files.reduce((s, f) => s + f.n, 0);
             </li>
           ))}
         </ul>
+      )}
+      {artefactsPilotes.length > 0 && (
+        <p class="doux">Sur claude.ai (s'ouvrent seulement s'ils sont partagés avec vous) : {artefactsPilotes.map((e, i) => <>{i > 0 && " · "}<a href={e.lien} rel="noopener" title={e.description}>{e.libelle}</a></>)}</p>
       )}
 
       <h2>Réglages</h2>

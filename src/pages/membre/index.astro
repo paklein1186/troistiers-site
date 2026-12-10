@@ -28,6 +28,8 @@ const badges = badgesValides(u);
 // Observateur·rice (ni adhérent·e ni équipe) : ce que l'adhésion lui ouvrirait (option 6A de l'audit du 10/12).
 const observateur = !aLeBadge(u, "adherent") && u.profil !== "equipe";
 // Un « outil » qui renvoie vers une page de l'espace membre la double : on ne le liste pas deux fois.
+// La guilde sur ChangeTheGame, sur l'accueil (option B du 10/12 : plus dans une rubrique « Outils » à un seul lien).
+const guilde = acces.find((e) => e.id === "outil_guilde_ctg" && e.niveau !== "aucun" && e.lien);
 const ouvrirait = observateur ? ceQueAdhesionOuvrirait(c, u).filter((e) => !(e.groupe === "outil" && e.lien?.startsWith("/membre"))) : [];
 const libelles: Record<string, string> = {
   aucun: "Fermé", resume: "Résumé", agrege: "Vues agrégées", filtre: "Filtré (vos missions, votre territoire)", complet: "Complet",
@@ -52,7 +54,7 @@ const nbLibres = codes.filter((x) => !x.used).length;
 
 // « Nourrir votre lieu » : entretien Space2 et enquêtes en cours (espace nourrir_lieu de communaute.yaml).
 const nourrir = niveauAcces(c, u, "nourrir_lieu") !== "aucun";
-const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Outils" };
+const groupes: Record<string, string> = { public: "Partie publique", membre: "Espace membre", cle: "Clés", gouvernance: "Gouvernance", outil: "Atelier des professionnels", pilote: "Pilotes (coordination)" };
 // Outils ouverts à cette personne, d'après communaute.yaml (groupe « outil »).
 // Un « outil » qui renvoie vers un onglet de l'espace membre (Mon lieu, Bibliothèque) est déjà dans le menu : pas de tuile en double.
 const outils = acces.filter((e) => e.groupe === "outil" && e.niveau !== "aucun" && e.lien && !e.lien.startsWith("/membre"));
@@ -224,6 +226,10 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
           <span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}champs, projets, quêtes : ce qui attend la coordination.</span></p>
       )}
 
+      {guilde && (
+        <p class="panneau"><a href={guilde.lien} rel="noopener"><strong>{guilde.libelle} →</strong></a>{guilde.description && <span class="doux"> · {guilde.description}</span>}</p>
+      )}
+
       {ouvrirait.length > 0 && (
         <section class="panneau-onglet" aria-labelledby="titre-ouvrirait">
           <h2 id="titre-ouvrirait">Ce que l'adhésion vous ouvrirait</h2>
@@ -271,7 +277,8 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 
   {onglet === "outils" && (
     <section class="panneau-onglet" id="panneau-outils" aria-labelledby="titre-outils">
-      <h1 id="titre-outils">Vos outils</h1>
+      <h1 id="titre-outils">Atelier des professionnels</h1>
+      <p class="doux">Les outils des accompagnant·es et de l'équipe : ils s'ouvrent avec la carte Accompagnant ou le badge équipe.</p>
       <div class="t3">
         {outils.map((o) => (
           <div class="cellule">

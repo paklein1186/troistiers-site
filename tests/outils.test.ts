@@ -13,11 +13,13 @@ describe("outils de l'espace membres", () => {
   it("le grand public n'en voit aucun", () => {
     expect(outils(null)).toEqual([]);
   });
-  it("un observateur voit seulement la guilde sur ChangeTheGame", () => {
-    expect(outils(qui("observateur"))).toEqual(["outil_guilde_ctg"]);
+  it("observateur et adhérent·e n'ont pas d'Atelier des professionnels (option B du 10/12)", () => {
+    expect(outils(qui("observateur"))).toEqual([]);
+    expect(outils(qui("adherent", ["adherent"]))).toEqual([]);
   });
-  it("un lieu adhérent voit la guilde et Space2", () => {
-    expect(outils(qui("lieu", ["adherent"]))).toEqual(["outil_guilde_ctg", "outil_space2"]);
+  it("la guilde CTG reste ouverte aux membres, hors de l'Atelier", () => {
+    expect(c.espaces.outil_guilde_ctg.groupe).toBe("membre");
+    expect(carteDesAcces(c, qui("observateur")).find((e) => e.id === "outil_guilde_ctg")!.niveau).toBe("complet");
   });
   it("un accompagnant voit les outils d'accompagnement, pas les pilotes", () => {
     const o = outils(qui("adherent", ["adherent", "accompagnant"]));
@@ -26,6 +28,10 @@ describe("outils de l'espace membres", () => {
     expect(o).toContain("outil_charte_accompagnants");
     expect(o).not.toContain("outil_pilote");
     expect(o).not.toContain("outil_pilote_pivot");
+  });
+  it("les Pilotes sont rangés pour la coordination, hors de l'Atelier", () => {
+    expect(c.espaces.outil_pilote.groupe).toBe("pilote");
+    expect(c.espaces.outil_pilote_pivot.groupe).toBe("pilote");
   });
   it("l'équipe voit tous les outils", () => {
     expect(outils(qui("equipe", ["equipe", "effectif"]))).toHaveLength(Object.values(c.espaces).filter((e) => e.groupe === "outil").length);

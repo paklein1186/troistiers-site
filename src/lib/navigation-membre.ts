@@ -158,7 +158,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
         { href: "/membre/bibliotheque/packs", libelle: "Acheter des questions" },
       ],
     },
-    d.outils && { id: "outils", href: "/membre?onglet=outils", libelle: "Outils" },
+    d.outils && { id: "outils", href: "/membre?onglet=outils", libelle: "Atelier des professionnels" },
     { id: "compte", href: "/membre?onglet=compte", libelle: "Mon adhésion" },
     d.coordination && { id: "coordination", href: "/membre/coordination", libelle: "Espace coordination →", passage: true },
   ];

@@ -144,18 +144,15 @@ espaces:
   # Outils de l'espace membres : chaque outil est un espace comme les autres (lien + règles d'accès).
   # Lien « /outils/… » : copie synchronisée d'un artefact, servie par le site derrière ces mêmes règles
   # (data/artefacts/sources.yaml). Lien claude.ai : ne s'ouvre que pour qui l'artefact est partagé.
+  # Atelier des professionnels (option B du 10/12) : rubrique de l'espace membre réservée à qui a de vrais outils
+  # (accompagnant·es, équipe). La guilde CTG s'affiche sur l'accueil (groupe membre) ; les Pilotes vont dans
+  # l'espace coordination (groupe pilote).
   outil_guilde_ctg:
     libelle: La guilde Trois-Tiers sur ChangeTheGame
-    groupe: outil
+    groupe: membre
     lien: "https://changethegame.xyz/guilds/4964c699-4684-43a9-b508-cee21c77e24e"
     description: "Quêtes, besoins et ressources, discussions de la communauté."
     acces: { badges: { adherent: complet, equipe: complet }, profils: { observateur: complet } }
-  outil_space2:
-    libelle: Mon lieu et la bibliothèque
-    groupe: outil
-    lien: "/membre?onglet=lieu"
-    description: "L'entretien qui dresse le profil d'un lieu et les enquêtes, intégrés au site ; la bibliothèque du réseau est dans l'onglet Bibliothèque."
-    acces: { badges: { adherent: complet, equipe: complet } }
   outil_configurateur:
     libelle: Configurateur AMO
     groupe: outil
@@ -182,13 +179,13 @@ espaces:
     acces: { badges: { equipe: complet, actif: complet, accompagnant: complet } }
   outil_pilote:
     libelle: Pilote 3/3
-    groupe: outil
+    groupe: pilote
     lien: "https://claude.ai/artifact/WchYGZ2spfyvMZPbPMx8XW"
     description: "Le cockpit de coordination de l'équipe : missions, pistes, chantiers, comptes rendus."
     acces: { badges: { equipe: complet } }
   outil_pilote_pivot:
     libelle: Pilote du pivot Trois-Tiers
-    groupe: outil
+    groupe: pilote
     lien: "https://claude.ai/artifact/RcZEBMU2c59bKQfdYQXFcu"
     description: "Le pilotage stratégique du pivot de l'association."
     acces: { badges: { equipe: complet, administrateur: complet } }
