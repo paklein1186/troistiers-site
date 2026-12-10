@@ -34,8 +34,12 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
     <p class="lead">Ce que les lieux de Belgique déclarent dans leur entretien Space2, additionné : jamais une fiche individuelle. Chaque lieu qui complète son profil fait progresser l'image commune.</p>
   </section>
 
-  {!space2Configure() && <p class="avertissement">L'API de Space2 n'est pas encore configurée : l'observatoire s'affichera une fois branché.</p>}
-  {erreur && <p class="avertissement">{erreur}</p>}
+  {(!space2Configure() || erreur) && (
+    <section class="bloc">
+      <p class="avertissement">{erreur || "Les chiffres de l'observatoire ne sont pas encore affichés ici."}</p>
+      <p>Ils viennent des entretiens des lieux : surface, emplois, fréquentation, publics, activités. Votre lieu peut y contribuer en <a href="/lieux/presenter">se présentant</a> ; en attendant, <a href="/carte">la carte</a> montre les lieux déjà recensés.</p>
+    </section>
+  )}
 
   {vue && t && (
     <>

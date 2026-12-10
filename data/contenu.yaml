@@ -87,9 +87,6 @@ ressources:
   - { type: Carte, titre: Cartographie des lieux, texte: "Les lieux du réseau, partout en Wallonie.", lien: /carte }
 
 agenda:
-  - { quand: 27 novembre 2026, titre: "Tiers-lieux culturels et économie sociale : première rencontre", texte: "À La Veilleuse (Communa). Rencontre d'acculturation à l'économie sociale pour les lieux culturels." }
-  - { quand: "30 novembre 2026 · 14 h", titre: "Spaces for Life : réunion d'information", texte: "En ligne. Pour les lieux qui veulent rejoindre le réseau européen." }
-  - { quand: 7 décembre 2026, titre: Rendez-vous Trois-Tiers, texte: a_completer }
   - { quand: Janvier à juin 2027, titre: Visites de lieux, texte: "Sur place et en ligne, dans le cadre du chantier sur l'éducation des adultes.", etat: En préparation }
   - { quand: Février et mars 2027, titre: Deux journées de rencontres thématiques, texte: "Tiers-lieux et formation informelle des adultes.", etat: En préparation }
   - { quand: Printemps 2027, titre: Clôture du programme tiers-lieux ruraux wallons, texte: "Journée de restitution avec les lieux lauréats, et première expédition Spaces for Life." }
