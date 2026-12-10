@@ -10,7 +10,7 @@ export interface Lien { titre: string; texte: string; lien: string }
 export interface ProfilAccueil { id: string; libelle: string; titre: string; texte: string; directions: Lien[]; action: { texte: string; lien: string } }
 export interface Element { titre: string; texte: string; etat?: string; lien?: string }
 export interface Contenu {
-  chiffres: { fort: string; texte: string }[];
+  chiffres: { fort: string; texte: string; source?: string }[];
   profils_accueil: ProfilAccueil[];
   programmes: (Element & { ou: string })[];
   parcours: { nom: string; texte: string }[];
