@@ -168,12 +168,36 @@ Test de la phase 1 : **un membre inscrit sur le site ou sur ChangeTheGame retrou
 - Outils de l'espace membres déclarés comme espaces `groupe: outil` dans `communaute.yaml` (lien, description, accès) :
   guilde CTG, Space2, configurateur AMO, référentiel, charte des accompagnants, cadre de coordination, Pilote 3/3,
   Pilote du pivot. Accès proposés (à confirmer par PA) : Pilotes → équipe ; outils AMO → accompagnants + équipe.
+  **Le 10/12 (option B de PA)** : la rubrique devient **« Atelier des professionnels »** (outils AMO, carte Accompagnant et
+  équipe seulement) ; la guilde CTG passe sur l'accueil (`groupe: membre`), les Pilotes dans l'espace coordination
+  (`groupe: pilote`), l'entrée Space2 disparaît (doublon du menu).
 
 - **Copies synchronisées d'artefacts** (décision du 19/11 : les outils restent sur claude.ai, le site en garde une
   copie derrière les badges) : `data/artefacts/` + `sources.yaml`, pages `/outils/<id>` (doc rendu en HTML,
   page HTML dans un cadre isolé). Configurateur AMO, référentiel AMO, charte des accompagnants. Procédure :
   `docs/synchro-artefacts.md`. Pilotes : restent sur claude.ai (données vivantes). Lien du « Cadre de coordination
   des missions » erroné (page étrangère « Slides ») : à fournir par PA.
+
+## Audits du 10/12/2026 (site et espace membres)
+
+Document : https://claude.ai/artifact/BhzGJ3fUPCjkDhWRUkQHiu (« Audit du site troistiers.space », audit du site puis de
+l'espace membres). PR #156 à #165, fusionnées le 10/12, aucune migration.
+- **Site** : `/projets/<id>` fermé hors vitrine ; `/trois-tiers` = la mission, `/association` = « Équipe et gouvernance »
+  (1A) ; chiffres de l'accueil lus dans les données (`src/lib/chiffres-accueil.ts` : lieux de la carte, membres de la
+  guilde CTG, cache 30 min, texte de repli ; 2A) ; boîte **« À traiter »** de la coordination (`FILES_A_TRAITER`,
+  `/membre/coordination/a-traiter` ; 3A).
+- **Espace membres** : ancres de la fiche projet vers le bon onglet (`src/lib/fiche-projet.ts`, `lienFiche`) ; fils
+  d'Ariane de la coordination ; proposer un projet réservé aux membres qui cotisent.
+  **4A** : la visibilité d'un projet suit **seulement le type de groupe du cadre** (bloc Diffusion en lecture seule pour la
+  sensibilité) ; « À valider » en tête de la fiche, tâches repliées au-delà de 6 ouvertes.
+  **5A** : ancien circuit retiré (Revue, `/membre/quetes/*`, ancienne candidature, propositions d'aide décidées sur le
+  site, publication automatique). On rejoint un projet par son **cadre** ; une quête naît seulement de l'écran
+  d'activation. Les fonctions SQL de l'ancien circuit restent dans la base, sans appel du site.
+  **6A** : accueil observateur « Ce que l'adhésion vous ouvrirait » (`ceQueAdhesionOuvrirait`, lu dans
+  `communaute.yaml`) ; plus de tuiles qui répètent le menu.
+  **7A, lexique** : côté utilisateur, Space2 = « l'assistant du réseau » ou « l'entretien de présentation » (le nom reste
+  dans le code) ; « Référent·e » (plus « Pilotage ») ; « Textes à valider » (plus « Brouillons ») ; « Projets » (plus
+  « Projets et missions ») ; niveaux N0 à N5 dits en clair.
 
 ## Vocabulaire (décision de PA du 7/12)
 
@@ -477,8 +501,8 @@ Handbook de PA et Yann du 8/12/2026, « Process des chantiers : Pilote → trois
 « Pont Pilote, site et ChangeTheGame » (https://claude.ai/artifact/3tNwKsX5afpzy33SGZJ4cC, à relire en entier). Ils
 **remplacent** le message du 4/12 sur la synchronisation des tâches vers ChangeTheGame : la perméabilité étapes 2 et 3
 (envoi des tâches et du registre, `tasks_push`, `register_push`, retours `changes`) et la création automatique des quêtes
-(option C du 28/11, `create_auto`, synchro des faces) sont **abandonnées** ; leur code reste derrière `CTG_PUBLICATION_AUTO`,
-qui doit rester **fermé** (à retirer dans une PR à part). Restent valables : l'adhésion simplifiée (3/12), la base 3TS pour
+(option C du 28/11, `create_auto`, synchro des faces) sont **abandonnées** ; leur code et l'interrupteur `CTG_PUBLICATION_AUTO` ont été
+**retirés le 10/12** (option 5A de l'audit de l'espace membres). Restent valables : l'adhésion simplifiée (3/12), la base 3TS pour
 ce qui appartient à 3TS, le gel du Pilote du site (option D), le mode test Stripe, aucun secret, aucune donnée de vrai membre.
 
 Principes :
@@ -610,7 +634,7 @@ pendant un veto, plus aucun geste vers la quête. `qui_active_quete`, `chantiers
 **Clé du site posée le 8/12 (PA)** : `SITE_SYNC_KEY`, `SITE_SYNC_GUILD_ID` et `SITE_SYNC_ORIGINS` (`https://new.troistiers.space,
 https://troistiers.space,http://localhost:4321`) côté ChangeTheGame ; `CTG_SITE_SYNC_KEY` et `SITE_URL=https://new.troistiers.space`
 sur la version d'essai (Infomaniak). Activation, gestes vers la quête et rappels du lundi ouverts sur l'essai ; la version d'essai
-crée de **vraies** quêtes dans la guilde (toujours sur un clic après relecture). `CTG_PUBLICATION_AUTO` reste `false`.
+crée de **vraies** quêtes dans la guilde (toujours sur un clic après relecture). `CTG_PUBLICATION_AUTO` n'existe plus (retiré le 10/12).
 **Activation complète (changethegame#99, 9/12 ; branche `quetes/activation-complete`)** : `create` emporte le **cadre** (rubriques
 de `cadre_modalites`, mode d'entrée, pressenties ; versé une fois, CTG en fait un **contrat en brouillon** au nom de qui active),
 les **territoires** (ids `territories`) et les **entités** (lieux : guilde CTG, ou fiche Space2 par son `ctg_entity_id` ; organisations
