@@ -144,7 +144,7 @@ export function sectionsMembre(d: DroitsMembre): SectionMembre[] {
         { href: "/membre/taches", libelle: "Mes tâches" },
         ...(d.proposer !== false ? [{ href: "/membre/projets?proposer=1#proposer", libelle: "Proposer un projet" }] : []),
         ...(d.equipe && !d.coordination ? [
-          { href: "/membre/projets/brouillons", libelle: "Brouillons" },
+          { href: "/membre/projets/brouillons", libelle: "Textes à valider" },
           { href: "/membre/pilotes/pilote-33", libelle: "Pilote 3/3" },
         ] : []),
       ],

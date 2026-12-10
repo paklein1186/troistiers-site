@@ -111,7 +111,7 @@ try {
   const s = err instanceof ErreurEntretien ? err.statut : 0;
   if (s === 404) return new Response("Entretien introuvable", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   console.error("Entretien (lecture) :", err);
-  message ||= "Space2 ne répond pas pour le moment.";
+  message ||= "L'assistant du réseau ne répond pas pour le moment.";
 }
 ---
 <Base titre={e?.nom_lieu ? `Entretien · ${e.nom_lieu}` : "Entretien"}>

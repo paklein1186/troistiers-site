@@ -374,7 +374,8 @@ if (p) {
   for (const x of p.personnes ?? []) ajouter(x.id, x.nom, x.role);
 }
 const initiales = (nom: string) => nom.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((m) => m[0]!.toUpperCase()).join("");
-const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre actif", "N4 équipe", "N5 coordination"];
+// Niveaux N0 à N5 dits en clair (lexique, option 7A de l'audit du 10/12).
+const NIVEAUX = ["grand public", "observateur·rice", "adhérent·e", "membre actif·ve (partenaire, financeur)", "équipe du projet", "coordination"];
 ---
 <Base titre={p?.titre ?? "Projet"}>
   <p class="surtitre"><a href="/membre">Espace membres</a> · <a href="/membre/projets">Projets</a></p>
@@ -729,7 +730,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
         <form method="post" class="panneau bloc formulaire">
           <h2>Type du projet</h2>
           <input type="hidden" name="action" value="type" />
-          <label for="type">Type <span class="doux">(le même que dans la salle d'attente ; la nature utilisée pour ChangeTheGame en découle)</span></label>
+          <label for="type">Type <span class="doux">(le même que dans la salle d'attente des Champs ; la nature utilisée pour ChangeTheGame en découle)</span></label>
           <select id="type" name="type" required>
             {!equipe?.type && <option value="">À préciser</option>}
             {Object.entries(TYPES_PROJET).map(([c, l]) => <option value={c} selected={c === equipe?.type}>{l}</option>)}
@@ -994,7 +995,7 @@ const NIVEAUX = ["N0 grand public", "N1 observateur", "N2 membre", "N3 membre ac
                   )}
                   {(apercu.personnes ?? []).length > 0 && <p class="doux">Personnes impliquées : {apercu.personnes!.map((x) => x.nom).join(", ")}</p>}
                   {apercu.lead && profilCtg(apercu.lead.id, chargerContenu().liens.changethegame_guilde) && (
-                    <p class="doux">Pilotage : <a href={profilCtg(apercu.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={apercu.lead.id}>{apercu.lead.nom ?? "profil"}</a></p>
+                    <p class="doux">Référent·e : <a href={profilCtg(apercu.lead.id, chargerContenu().liens.changethegame_guilde)!} rel="noopener" data-personne={apercu.lead.id}>{apercu.lead.nom ?? "profil"}</a></p>
                   )}
                   {apercu.elements.length === 0 ? (!apercu.resume && !apercu.enjeux && <p class="doux">Aucun autre contenu à ce niveau.</p>) : (
                     <dl class="elements">{apercu.elements.map((e) => (<><dt>{libellesTypes[e.type] ?? e.type}</dt><dd>{e.texte}</dd></>))}</dl>

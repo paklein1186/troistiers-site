@@ -121,7 +121,7 @@ const restantes = Math.max(0, quota - questionsUtilisees(u.email));
           ) : m.role === "assistant" && !essai && (
             <form method="post" class="ajouter">
               <input type="hidden" name="ajouter" value={i} />
-              <button type="submit" class="lien" title="Verse cet échange (la question et cette réponse) dans la base de connaissances commune : l'assistant pourra s'en servir pour tous les membres, et dans Space2.">+ Ajouter à la bibliothèque</button>
+              <button type="submit" class="lien" title="Verse cet échange (la question et cette réponse) dans la base de connaissances commune : l'assistant pourra s'en servir pour tous les membres.">+ Ajouter à la bibliothèque</button>
             </form>
           )}
         </div>

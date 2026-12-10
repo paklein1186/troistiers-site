@@ -27,11 +27,11 @@ const nombre = (n: number) => n.toLocaleString("fr-BE");
 const MODES: Record<string, string> = { voiture: "En voiture", velo: "À vélo", pied: "À pied", transport_commun: "En transport en commun" };
 const PROVENANCE: Record<string, string> = { commune: "De la commune", limitrophe: "Des communes voisines", plus_loin: "De plus loin" };
 ---
-<Base titre="Observatoire" description="Ce que les lieux de Belgique déclarent dans Space2, en chiffres agrégés.">
+<Base titre="Observatoire" description="Ce que les lieux de Belgique déclarent dans leur entretien de présentation, en chiffres agrégés.">
   <section class="hero">
     <p class="surtitre">Observatoire des lieux</p>
     <h1>Les lieux en chiffres</h1>
-    <p class="lead">Ce que les lieux de Belgique déclarent dans leur entretien Space2, additionné : jamais une fiche individuelle. Chaque lieu qui complète son profil fait progresser l'image commune.</p>
+    <p class="lead">Ce que les lieux de Belgique déclarent dans leur entretien de présentation, additionné : jamais une fiche individuelle. Chaque lieu qui complète son profil fait progresser l'image commune.</p>
   </section>
 
   {(!space2Configure() || erreur) && (
@@ -97,7 +97,7 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
                 <Barres titre="ETP de gestion par catégorie de lieu" donnees={em.etp_gestion_par_categorie.map((c) => ({ valeur: c.valeur, n: Math.round(c.total) }))} unite={["ETP", "ETP"]} note="Catégories comptant au moins 3 lieux qui ont répondu ; un lieu peut avoir plusieurs catégories." />
                 <Barres titre="Métiers exercés dans les équipes" donnees={em.metiers} note="Nombre de lieux qui citent chaque métier." />
               </div>
-              <p class="doux">ETP : équivalent temps plein. Chiffres déclarés par les lieux dans leur entretien Space2, donc sous-estimés : tous les lieux n'ont pas répondu.</p>
+              <p class="doux">ETP : équivalent temps plein. Chiffres déclarés par les lieux dans leur entretien de présentation, donc sous-estimés : tous les lieux n'ont pas répondu.</p>
             </section>
           )}
           <section class="bloc">
@@ -109,7 +109,7 @@ const PROVENANCE: Record<string, string> = { commune: "De la commune", limitroph
 
       <section class="bloc panneau">
         <h2>Faire progresser l'observatoire</h2>
-        <p>Vous faites vivre un lieu ? Son entretien Space2 l'ajoute à la carte et à ces chiffres.</p>
+        <p>Vous faites vivre un lieu ? Son entretien de présentation l'ajoute à la carte et à ces chiffres.</p>
         <div class="rangee"><a class="bouton" href="/membre?onglet=lieu">Nourrir votre lieu</a><a class="bouton creux" href="/carte">Voir la carte</a></div>
       </section>
     </>

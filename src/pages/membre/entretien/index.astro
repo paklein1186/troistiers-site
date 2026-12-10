@@ -67,7 +67,7 @@ if (jeton && space2Configure()) {
     console.error("Entretien :", e);
     message ||= e instanceof ErreurEntretien && e.statut === 401
       ? "Votre connexion n'a pas pu être vérifiée : déconnectez-vous puis reconnectez-vous."
-      : "Space2 ne répond pas pour le moment.";
+      : "L'assistant du réseau ne répond pas pour le moment.";
   }
 }
 const titreEnquete = enquete ? enquetes.find((x) => x.code === enquete)?.titre ?? null : null;
@@ -82,14 +82,14 @@ const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDat
   <p class="surtitre"><a href="/membre?onglet=lieu">Espace membre</a> · {enquete ? "Enquête" : "Entretien"}</p>
   <section class="hero">
     <h1>{titreEnquete ?? "Nourrir la fiche de votre lieu"}</h1>
-    <p class="lead">Une conversation avec l'assistant de Space2 : il vous pose des questions, vous répondez avec vos mots, en cliquant sur des propositions, à la voix, ou en déposant un document. Ce que vous dites complète la fiche du lieu ; vous pouvez vous arrêter et reprendre quand vous voulez.</p>
+    <p class="lead">Une conversation avec l'assistant du réseau : il vous pose des questions, vous répondez avec vos mots, en cliquant sur des propositions, à la voix, ou en déposant un document. Ce que vous dites complète la fiche du lieu ; vous pouvez vous arrêter et reprendre quand vous voulez.</p>
   </section>
 
   {message && <p class="avertissement" role="status">{message}</p>}
   {!jeton ? (
     <p class="avertissement">Pour mener l'entretien, connectez-vous avec votre compte ChangeTheGame (la connexion de démonstration ne suffit pas). <a href={`/connexion?suite=${encodeURIComponent(ici)}`}>Se connecter</a></p>
   ) : !space2Configure() ? (
-    <p class="avertissement">Space2 n'est pas encore branché.</p>
+    <p class="avertissement">L'assistant du réseau n'est pas encore branché.</p>
   ) : (
     <>
       {entretiens.length > 0 && (

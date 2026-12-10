@@ -102,7 +102,7 @@ projets:
   - { nature: encours, titre: Expéditions Spaces for Life, texte: "Expéditions apprenantes entre lieux hybrides de plusieurs pays, en 2027.", famille: Communauté apprenante }
   - { nature: encours, titre: Faire lien, texte: "Nouveaux lieux, nouveaux liens au service des territoires, avec des acteurs français.", famille: Communauté apprenante }
   - { nature: encours, titre: Foncière coopérative, texte: "Un véhicule commun à plusieurs organisations pour sécuriser le foncier des lieux.", famille: Instruments }
-  - { nature: encours, titre: Observatoire des lieux, texte: "Campagne de données et cartographie, à partir des profils Space2.", famille: Instruments }
+  - { nature: encours, titre: Observatoire des lieux, texte: "Campagne de données et cartographie, à partir des entretiens de présentation des lieux.", famille: Instruments }
   - { nature: idee, titre: Tiers-lieux et éducation des adultes, texte: "Reconnaître les lieux comme espaces d'éducation informelle. Visites, étude et rencontres en préparation pour 2027.", famille: Communauté apprenante }
   - { nature: idee, titre: Groupement d'employeurs, texte: "Mutualiser des postes entre lieux et structures membres.", famille: Groupement d'employeurs }
   - { nature: realisation, titre: Étude « Tiers-lieux et pouvoirs publics », texte: "Comment collectivités et lieux travaillent ensemble.", famille: Communauté apprenante }
@@ -223,7 +223,7 @@ adhesion:
     - { q: "Comment obtenir le tarif solidaire ?", r: "En demandant un code à la coordination ; il se saisit au moment du paiement." }
     - { q: "Je représente un lieu et une organisation : je paie deux fois ?", r: "Non. Une personne, une adhésion : soit vous la payez, soit l'une de vos entités paie votre siège. Vous portez ensuite le badge de chacune des entités auxquelles vous appartenez." }
     - { q: "Pourquoi offrir un siège à quelqu'un ?", r: "Peu importe : un GAL pour ses lieux, une organisation pour ses salariés, une personne pour un ami. Trois-Tiers ne demande pas la raison." }
-    - { q: "Un lieu doit-il adhérer pour faire son entretien Space2 ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
+    - { q: "Un lieu doit-il adhérer pour faire son entretien de présentation ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
     - { q: "Les services sont-ils compris dans l'adhésion ?", r: "Non. L'adhésion ouvre la communauté ; les diagnostics, scans et accompagnements sont une offre à part, que l'on peut prépayer ou offrir sous forme de bons." }
     - { q: "Quelle différence entre « Lieux à soutenir » et le portfolio ?", r: "« Lieux à soutenir » montre les lieux adhérents et leurs besoins. Le portfolio est une sélection faite à la carte par Trois-Tiers pour présenter des lieux aux bailleurs ; y figurer n'est pas automatique." }
     - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Non : elles sont proposées aux adhérents à tarif membre." }
@@ -235,7 +235,7 @@ adhesion:
 # Offre de services (page /services), séparée de l'adhésion : prix encore inconnus = a_completer (affiché « à préciser »).
 # Pas de paiement sur le site pour l'instant ; les bons prépayés se commandent auprès de la coordination.
 services:
-  - { titre: Autodiagnostic, pour: "Un lieu, seul, avec l'outil en ligne et l'entretien Space2", prix: Gratuit, lien: /lieux/presenter }
+  - { titre: Autodiagnostic, pour: "Un lieu, seul, avec l'outil en ligne et l'entretien de présentation", prix: Gratuit, lien: /lieux/presenter }
   - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: a_completer }
   - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: a_completer }
   - { titre: Accompagnement, pour: "Un lieu ou un projet, sur la durée", prix: Sur devis, lien: /accompagner/sur-mesure }

@@ -29,8 +29,8 @@ if (!acteur) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`
 
 const NATURES = { PROJECT: "Projet", MISSION: "Mission", IDEA: "Idée" } as const;
 const LIB_VIS: Record<string, string> = {
-  public: "Publique (tout le monde)", "membres:N2": "Membres de la guilde (à partir de N2, adhérent·es)",
-  "membres:N3": "Membres de la guilde à partir de N3", equipe: "Réservée à l'équipe de la quête",
+  public: "Publique (tout le monde)", "membres:N2": "Membres de la guilde (adhérent·es et au-delà)",
+  "membres:N3": "Membres actifs de la guilde (partenaires, financeurs, équipes)", equipe: "Réservée à l'équipe de la quête",
 };
 const LIB_NIVEAU: Record<string, string> = { lead: "pilote (lead)", equipe: "équipe", contributeur: "contributeur", suivi: "suivi (lecture)" };
 const ETATS: Record<string, string> = {
