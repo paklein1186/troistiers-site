@@ -3,10 +3,12 @@
 # « a_completer » = information manquante, affichée comme telle sur le site (jamais inventée).
 # Les listes « agenda » et « projets » seront remplacées par ChangeTheGame (événements et quêtes de la guilde).
 
+# « source » : le nombre est lu à l'affichage (membres_guilde = guilde Trois-Tiers sur ChangeTheGame ; lieux_carte = lieux
+# de la carte, Space2) ; « fort » n'est affiché que si la source ne répond pas.
 chiffres:
   - { fort: Depuis 2024, texte: prestataire de la Région wallonne }
-  - { fort: Une vingtaine, texte: de lieux lauréats accompagnés }
-  - { fort: Une quarantaine, texte: de membres }
+  - { fort: Des dizaines de, texte: lieux sur la carte, source: lieux_carte }
+  - { fort: Des dizaines de, texte: membres de la communauté, source: membres_guilde }
   - { fort: 10 étapes, texte: de parcours d'accompagnement }
 
 # Accueil : « Qui êtes-vous ? ». Chaque profil propose trois directions et une action.

@@ -4,11 +4,14 @@ import CarteNouvelle from "../components/CarteNouvelle.astro";
 import { chargerContenu } from "../lib/contenu";
 import { comActive, lecteur } from "../lib/actualites";
 import { communicationsVisibles, type Communication } from "../lib/base";
+import { chiffresAccueil } from "../lib/chiffres-accueil";
 
 const k = chargerContenu();
 // « Qui êtes-vous ? » : le profil choisi est dans l'adresse (?profil=lieu), la page se recharge sur lui.
 const choisi = k.profils_accueil.find((p) => p.id === Astro.url.searchParams.get("profil")) ?? k.profils_accueil[0];
 const externe = (l: string) => l.startsWith("http");
+// Chiffres lus dans les données (option 2A de l'audit du 10/12) : membres de la guilde CTG, lieux de la carte.
+const chiffres = await chiffresAccueil(k.chiffres, k.carte?.pays ?? ["Belgique"]);
 // Dernières nouvelles du réseau (Pilote, contrat 1.2), selon l'adhésion de la personne.
 let nouvelles: Communication[] = [];
 if (comActive()) {
@@ -24,7 +27,7 @@ if (comActive()) {
     <p class="surtitre">Réseau et communauté apprenante des lieux à haute valeur ajoutée territoriale · Belgique</p>
     <h1>Des lieux qui font tenir les territoires</h1>
     <p class="lead">Trois-Tiers accompagne la création et le développement de lieux à haute valeur ajoutée territoriale. Nous relions celles et ceux qui les font vivre, nous les aidons à trouver les ressources qui leur manquent et nous portons leur voix auprès des décideurs.</p>
-    <div class="chiffres">{k.chiffres.map((c) => <span><b>{c.fort}</b> {c.texte}</span>)}</div>
+    <div class="chiffres">{chiffres.map((c) => <span><b>{c.fort}</b> {c.texte}</span>)}</div>
   </section>
 
   <section class="bloc" id="profils">
