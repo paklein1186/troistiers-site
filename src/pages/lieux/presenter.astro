@@ -2,12 +2,15 @@
 import Base from "../../layouts/Base.astro";
 import { chargerCommunaute } from "../../lib/config";
 import { niveauAcces } from "../../lib/acces";
+import { essaiEntretien } from "../../lib/entretien-essai";
 
 // Rubrique Lieux › Présenter mon lieu. Remplace les liens directs vers l'application Streamlit de Space2 :
 // l'entretien se fait sur le site (/membre/entretien), au nom de la personne connectée.
 const u = Astro.locals.utilisateur;
 const peut = u ? niveauAcces(chargerCommunaute(), u, "nourrir_lieu") !== "aucun" : false;
 const vers = "/membre/entretien";
+// Sans adhésion : entretien d'essai, les premières questions (demande de PA du 10/12).
+const essai = essaiEntretien(chargerCommunaute(), u ?? null) ?? (u ? null : chargerCommunaute().espaces.nourrir_lieu?.essai ?? 5);
 ---
 <Base titre="Présenter mon lieu" description="Un entretien de quelques minutes pour présenter votre lieu et rejoindre la carte du réseau.">
   <section class="hero">
@@ -18,11 +21,13 @@ const vers = "/membre/entretien";
 
   <section class="bloc">
     <ol class="etapes">
-      <li><span class="n">Étape 1</span><b>Se connecter</b><span>Avec votre compte ChangeTheGame, ou en en créant un : c'est gratuit.</span></li>
+      <li><span class="n">Étape 1</span><b>Se connecter</b><span>Avec votre compte ChangeTheGame, ou en en créant un : c'est gratuit, sans adhérer.</span></li>
       <li><span class="n">Étape 2</span><b>Choisir son lieu</b><span>Connectez-vous et choisissez votre lieu dans la liste, ou ajoutez-le, puis indiquez votre rôle.</span></li>
       <li><span class="n">Étape 3</span><b>Raconter</b><span>L'assistant pose les questions ; vous pouvez reprendre plus tard.</span></li>
       <li><span class="n">Étape 4</span><b>Apparaître sur la carte</b><span>Les informations de la fiche sont validées avant d'être affichées sur la carte.</span></li>
-      <li><span class="n">Ensuite</span><b>Rejoindre la communauté</b><span>Pendant l'entretien, le site vous propose la suite : adhérer, rencontrer les autres lieux.</span></li>
+      <li><span class="n">Ensuite</span><b>Rejoindre la communauté</b><span>{essai !== null
+        ? `Sans adhérer, vous répondez aux ${essai} premières questions et votre lieu est enregistré. Pour continuer l'entretien et exprimer vos besoins, adhérez.`
+        : "Pendant l'entretien, le site vous propose la suite : adhérer, rencontrer les autres lieux."}</span></li>
     </ol>
     <div class="rangee">
       {peut ? (
@@ -30,7 +35,7 @@ const vers = "/membre/entretien";
       ) : u ? (
         <>
           <a class="bouton" href="/adherer">Rejoindre le réseau pour présenter mon lieu</a>
-          <span class="doux">L'entretien est ouvert aux membres, observateurs compris.</span>
+          <span class="doux">Connectez-vous avec votre compte ChangeTheGame pour enregistrer votre lieu.</span>
         </>
       ) : (
         <a class="bouton" href={`/connexion?suite=${encodeURIComponent(vers)}`}>Se connecter et commencer</a>

@@ -8,6 +8,7 @@ import {
   chercherLieuxEntretien, enquetesEntretien, ErreurEntretien, mesEntretiens, ouvrirEntretien, ROLES_ENTRETIEN,
   space2Configure, type EnqueteEntretien, type EntretienResume, type LieuTrouve,
 } from "../../../lib/space2";
+import { essaiEntretien } from "../../../lib/entretien-essai";
 
 // Entretien de collecte Space2 mené sur le site, avec toute l'interface de l'application (décision de PA du 1/12/2026) :
 // lieu en autocomplétion (repli sans JavaScript : bouton « Chercher »), rôle, puis par où commencer : raconter le lieu,
@@ -18,6 +19,8 @@ const enquete = (Astro.url.searchParams.get("enquete") ?? "").slice(0, 100) || u
 const ici = `/membre/entretien${enquete ? `?enquete=${encodeURIComponent(enquete)}` : ""}`;
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 if (niveauAcces(chargerCommunaute(), u, "nourrir_lieu") === "aucun") return Astro.redirect("/membre");
+// Sans adhésion : un seul entretien, « raconter le lieu », limité aux premières réponses (entretien d'essai du 10/12).
+const essai = essaiEntretien(chargerCommunaute(), u);
 
 const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (jetons) garderJetons(Astro.cookies, jetons);
@@ -40,6 +43,10 @@ if (Astro.request.method === "POST" && jeton) {
   const depart = String(f.get("depart") ?? (enquete ? `campagne:${enquete}` : "histoire"));
   const [mode, campagne] = depart.startsWith("campagne:") ? ["campagne", depart.slice(9, 109)] : [depart, undefined];
   try {
+    if (essai !== null) {
+      if (mode !== "histoire") throw new ErreurEntretien(402, "essai : raconter le lieu seulement");
+      if ((await mesEntretiens(jeton)).length > 0) throw new ErreurEntretien(409, "essai : un seul entretien");
+    }
     const e = await ouvrirEntretien(jeton, {
       ...(choix && choix !== "nouveau" ? { lieu_id: choix } : { nouveau_lieu: nouveau }),
       role, mode, ...(campagne ? { campagne } : {}),
@@ -48,7 +55,9 @@ if (Astro.request.method === "POST" && jeton) {
   } catch (e) {
     console.error("Entretien (ouverture) :", e);
     const s = e instanceof ErreurEntretien ? e.statut : 0;
-    message = s === 400 ? "Choisissez votre lieu (ou indiquez son nom) et votre rôle."
+    message = s === 402 ? "Sans adhésion, l'entretien commence par « Raconter le lieu ». Les besoins et les enquêtes viennent avec l'adhésion."
+      : s === 409 ? "Sans adhésion, vous pouvez mener un entretien : reprenez celui que vous avez commencé."
+      : s === 400 ? "Choisissez votre lieu (ou indiquez son nom) et votre rôle."
       : s === 404 ? (campagne ? "Cette enquête n'est plus ouverte." : "Ce lieu est introuvable.")
       : s === 403 ? "Votre participation à ce lieu a été suspendue : écrivez à l'équipe."
       : s === 429 ? "Beaucoup de demandes en même temps : réessayez dans une minute."
@@ -60,7 +69,7 @@ if (jeton && space2Configure()) {
   try {
     [entretiens, enquetes, lieux] = await Promise.all([
       mesEntretiens(jeton),
-      enquetesEntretien(jeton).catch((e) => { console.error("Entretien (enquêtes) :", e); return []; }),
+      essai !== null ? Promise.resolve([]) : enquetesEntretien(jeton).catch((e) => { console.error("Entretien (enquêtes) :", e); return []; }),
       q.length >= 2 ? chercherLieuxEntretien(jeton, q) : Promise.resolve([]),
     ]);
   } catch (e) {
@@ -75,7 +84,7 @@ const departChoisi = enquete ? `campagne:${enquete}` : "histoire";
 const MODES: [string, string, string][] = [
   ["histoire", "Raconter le lieu", "Son histoire, ses activités, ses publics, son bâtiment, sa gouvernance."],
   ["besoins", "Exprimer ses besoins", "Ce qui manque aujourd'hui : ils apparaîtront sur la carte et pourront être mis en avant."],
-];
+].filter(([k]) => essai === null || k === "histoire") as [string, string, string][];
 const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" }) : "");
 ---
 <Base titre={titreEnquete ?? "Entretien de votre lieu"}>
@@ -86,6 +95,12 @@ const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDat
   </section>
 
   {message && <p class="avertissement" role="status">{message}</p>}
+  {essai !== null && (
+    <section class="panneau essai">
+      <p><strong>Sans adhérer, vous pouvez enregistrer votre lieu et répondre aux {essai} premières questions.</strong> Pour compléter la fiche, exprimer vos besoins et répondre aux enquêtes du réseau, adhérez à Trois-Tiers.</p>
+      <p><a class="bouton creux" href="/adherer">Voir l'adhésion</a></p>
+    </section>
+  )}
   {!jeton ? (
     <p class="avertissement">Pour mener l'entretien, connectez-vous avec votre compte ChangeTheGame (la connexion de démonstration ne suffit pas). <a href={`/connexion?suite=${encodeURIComponent(ici)}`}>Se connecter</a></p>
   ) : !space2Configure() ? (
@@ -104,7 +119,7 @@ const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDat
         </section>
       )}
 
-      <form method="post" class="bloc panneau ouverture" id="ouverture" action={ici}>
+      {(essai === null || entretiens.length === 0) && <form method="post" class="bloc panneau ouverture" id="ouverture" action={ici}>
         <h2>{entretiens.length ? "Commencer un nouvel entretien" : "Commencer"}</h2>
 
         <div class="etape">
@@ -155,12 +170,13 @@ const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDat
         </fieldset>
 
         <div class="rangee"><button type="submit" id="demarrer">Commencer l'entretien</button><span class="doux" id="attente" hidden>Préparation de l'entretien…</span></div>
-      </form>
+      </form>}
     </>
   )}
 </Base>
 
 <style>
+  .essai { border-left: 4px solid var(--accent); margin-top: 16px; }
   .ouverture { display: grid; gap: 18px; }
   .etape { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
   .petit { font-size: .88rem; }
