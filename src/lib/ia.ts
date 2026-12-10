@@ -49,7 +49,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/actualites/opportunites": "Appels à projets et opportunités pour les lieux (liste réservée aux membres).",
   "/actualites/capitalisation": "Les fiches de capitalisation de Trois-Tiers, en libre accès.",
   "/trois-tiers": "La mission, le cap et l'origine de Trois-Tiers.",
-  "/association": "L'équipe de Trois-Tiers asbl et comment la rejoindre.",
+  "/association": "L'équipe, l'organe d'administration et la gouvernance de Trois-Tiers asbl, et comment rejoindre l'équipe.",
   "/partenaires": "Les partenaires de Trois-Tiers : financements (SPW Ruralité, Erasmus+), partenaires territoriaux et réseaux de tiers-lieux.",
   "/contact": "Écrire à Trois-Tiers, demander un premier appel.",
   "/adherer": "Adhérer à Trois-Tiers : 100 € par personne et par an, ou des sièges payés par une organisation pour plusieurs personnes.",
