@@ -38,8 +38,8 @@ describe("formulaires de partage", () => {
     expect(typeDeSegment("contact")).toBeNull();
   });
   it("les types correspondent à ceux de la base", () => {
-    // La contrainte la plus récente sur messages_site.type (20261203170000_demandes_badges.sql pour les demandes de badge).
-    const sql = readFileSync("supabase/migrations/20261203170000_demandes_badges.sql", "utf8");
+    // La contrainte la plus récente sur messages_site.type (20261210170000_reprise_odoo.sql pour la reprise des cotisations Odoo).
+    const sql = readFileSync("supabase/migrations/20261210170000_reprise_odoo.sql", "utf8");
     for (const t of Object.keys(FORMULAIRES)) expect(sql).toContain(`'${t}'`);
   });
 });

@@ -573,7 +573,7 @@ export const changerNature = (acteur: string, projet: string, nature: string) =>
 
 // Formulaires de partage (migration 20261201100000_messages_site.sql) : dépôt par le serveur, boîte de la coordination.
 export interface MessageSite {
-  id: string; type: "contact" | "evenement" | "tiers_a_tiers" | "ressource"; nom: string; email: string;
+  id: string; type: import("./formulaires").TypeMessage; nom: string; email: string;
   champs: Record<string, string>; membre: boolean; statut: "nouveau" | "en_cours" | "traite" | "ecarte";
   note: string | null; cree_le: string; traite_le: string | null; traite_par: string | null;
 }
@@ -584,6 +584,11 @@ export const messagesSite = (acteur: string, statut: string | null = null) =>
 export const traiterMessage = (acteur: string, id: string, statut: string, note: string | null) =>
   rpc<null>("traiter_message", { p_id: id, p_statut: statut, p_note: note, p_acteur: acteur });
 export const nbMessagesNouveaux = (acteur: string) => rpc<number>("nb_messages_nouveaux", { p_acteur: acteur });
+// Reprise des cotisations de l'ancien système (migration 20261210170000_reprise_odoo.sql) : coordination seule.
+export const cotisationsOdoo = (acteur: string) =>
+  rpc<import("./reprise-odoo").CotisationOdoo[]>("cotisations_odoo_liste", { p_acteur: acteur });
+export const marquerCotisationReprise = (acteur: string, reference: string, message: string | null, repris: boolean) =>
+  rpc<null>("marquer_cotisation_reprise", { p_reference: reference, p_message: message, p_repris: repris, p_acteur: acteur });
 
 // Contrat du Pilote 1.2 (migration 20261201120000_pilote_communications.sql) : communications, opportunités, fiches.
 export interface Communication {

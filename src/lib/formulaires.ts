@@ -5,7 +5,7 @@
  */
 export type TypeMessage = "contact" | "evenement" | "tiers_a_tiers" | "ressource" | DemandeBadge;
 /** Demandes de badge du Handbook (3/12) : réservées aux personnes connectées (/membre/demander/<segment>). */
-export type DemandeBadge = "carte_accompagnant" | "effectif";
+export type DemandeBadge = "carte_accompagnant" | "effectif" | "reprise_odoo";
 export interface Champ {
   id: string;
   libelle: string;
@@ -97,6 +97,23 @@ export const FORMULAIRES: Record<TypeMessage, Formulaire> = {
       { id: "engagement", libelle: "Votre engagement dans le réseau (lieu, missions, groupes de travail)", genre: "long", max: 2000 },
     ],
   },
+  // Option C de PA du 10/12 : reprise d'une cotisation payée sur l'ancien système (Odoo). La coordination rapproche la
+  // demande de la liste Odoo (cotisations_odoo), puis donne l'adhésion ou les sièges sur ChangeTheGame.
+  reprise_odoo: {
+    type: "reprise_odoo",
+    titre: "J'ai déjà cotisé sur l'ancien système",
+    intro: "Vous avez payé votre cotisation à Trois-Tiers avant l'arrivée de ce site, pour vous ou pour une structure ? Elle reste valable jusqu'à son échéance. Dites-nous qui a cotisé : l'équipe retrouve le paiement et active votre adhésion, ou les sièges de votre structure, sur ChangeTheGame.",
+    envoyer: "Faire valoir ma cotisation",
+    merci: "Merci ! L'équipe retrouve votre paiement et vous écrit dès que l'adhésion (ou les sièges) est active.",
+    champs: [
+      { id: "pour", libelle: "La cotisation a été payée", genre: "choix", requis: true, choix: ["Pour moi", "Pour une structure"] },
+      { id: "structure", libelle: "Nom de la structure (lieu, organisation…)", genre: "texte", max: 200,
+        aide: "Si la cotisation était au nom d'une structure. Ses sièges lui appartiennent : vous en devenez le ou la référent·e." },
+      { id: "payeur", libelle: "Nom sous lequel le paiement a été fait, s'il diffère", genre: "texte", max: 200 },
+      { id: "reference", libelle: "Référence de commande ou de facture (facultatif)", genre: "texte", max: 60, aide: "Par exemple S00042, sur la facture reçue." },
+      { id: "personnes", libelle: "Pour une structure : qui doit recevoir un siège ? (noms et e-mails)", genre: "long", max: 2000 },
+    ],
+  },
 };
 
 /** Adresse de la page de chaque formulaire. */
@@ -107,15 +124,17 @@ export const ADRESSE: Record<TypeMessage, string> = {
   ressource: "/proposer/ressource",
   carte_accompagnant: "/membre/demander/carte-accompagnant",
   effectif: "/membre/demander/effectif",
+  reprise_odoo: "/membre/demander/reprise",
 };
 export const demandeDeSegment = (s: string): DemandeBadge | null =>
-  ({ "carte-accompagnant": "carte_accompagnant", effectif: "effectif" } as Record<string, DemandeBadge>)[s] ?? null;
+  ({ "carte-accompagnant": "carte_accompagnant", effectif: "effectif", reprise: "reprise_odoo" } as Record<string, DemandeBadge>)[s] ?? null;
 export const typeDeSegment = (s: string): TypeMessage | null =>
   ({ evenement: "evenement", "tiers-a-tiers": "tiers_a_tiers", ressource: "ressource" } as Record<string, TypeMessage>)[s] ?? null;
 
 export const LIBELLE_TYPE: Record<TypeMessage, string> = {
   contact: "Contact", evenement: "Événement proposé", tiers_a_tiers: "Tiers à Tiers proposé", ressource: "Ressource partagée",
   carte_accompagnant: "Demande de carte Accompagnant", effectif: "Demande pour devenir effectif",
+  reprise_odoo: "Cotisation de l'ancien système à reprendre",
 };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

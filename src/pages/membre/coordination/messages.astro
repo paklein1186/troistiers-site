@@ -2,7 +2,9 @@
 import Base from "../../../layouts/Base.astro";
 import { acteurConnecte, messageBase } from "../../../lib/acteur";
 import { aLeBadge } from "../../../lib/acces";
-import { baseConfiguree, messagesSite, traiterMessage, type MessageSite } from "../../../lib/base";
+import { baseConfiguree, cotisationsOdoo, marquerCotisationReprise, messagesSite, traiterMessage, type MessageSite } from "../../../lib/base";
+import { encoreValable, rapprocher, siegesCouverts, type CotisationOdoo } from "../../../lib/reprise-odoo";
+import { urlGuilde } from "../../../lib/rejoindre";
 import { FORMULAIRES, LIBELLE_TYPE } from "../../../lib/formulaires";
 
 // Boîte des formulaires de partage (étape 6 de l'audit) : contact, événements, Tiers à Tiers, ressources.
@@ -26,9 +28,21 @@ if (acteur && Astro.request.method === "POST") {
   if (origine && origine !== Astro.url.origin) return new Response("Origine refusée", { status: 403 });
   const f = await Astro.request.formData();
   const id = String(f.get("id") ?? "");
+  const reprise = String(f.get("reprise") ?? "");
+  if (reprise) {
+    // Noter (ou annuler) la reprise d'une cotisation Odoo, une fois l'adhésion ou les sièges donnés sur ChangeTheGame.
+    try {
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[\w.\/-]{1,60}$/.test(reprise)) throw new Error("demande invalide");
+      const oui = f.get("repris") === "1";
+      await marquerCotisationReprise(acteur, reprise, oui ? id : null, oui);
+      return Astro.redirect(`${ici}?vue=${vue}&fait=${oui ? "repris" : "non_repris"}`, 303);
+    } catch (e) {
+      message = messageBase(e);
+    }
+  }
   const statut = String(f.get("statut") ?? "");
   const note = String(f.get("note") ?? "").trim().slice(0, 2000) || null;
-  try {
+  if (!reprise) try {
     if (!/^[0-9a-f-]{36}$/i.test(id) || !["nouveau", "en_cours", "traite", "ecarte", "efface"].includes(statut)) throw new Error("demande invalide");
     await traiterMessage(acteur, id, statut, note);
     return Astro.redirect(`${ici}?vue=${vue}&fait=${statut}`, 303);
@@ -47,12 +61,19 @@ if (acteur) {
     erreur = true;
   }
 }
+// Liste Odoo lue seulement s'il y a une demande de reprise à l'écran (option C du 10/12).
+let odoo: CotisationOdoo[] | null = null;
+if (acteur && liste.some((m) => m.type === "reprise_odoo")) {
+  try { odoo = await cotisationsOdoo(acteur); } catch (e) { console.error("Cotisations Odoo :", e); }
+}
+const guilde = urlGuilde();
+const jour = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-BE", { dateStyle: "medium" }) : "?");
 const estLien = (v: string) => /^https?:\/\//.test(v);
 const sujet = (m: MessageSite) => m.champs.titre ?? m.champs.theme ?? m.champs.sujet ?? "votre message";
 const ecrire = (m: MessageSite) => `mailto:${m.email}?subject=${encodeURIComponent(`Trois-Tiers : ${sujet(m)}`)}`;
 const libelleChamp = (type: MessageSite["type"], id: string) => FORMULAIRES[type]?.champs.find((c) => c.id === id)?.libelle ?? id;
 const date = (iso: string) => new Date(iso).toLocaleString("fr-BE", { timeZone: "Europe/Brussels", dateStyle: "medium", timeStyle: "short" });
-const fait: Record<string, string> = { traite: "Message marqué traité.", ecarte: "Message écarté.", en_cours: "Message pris en charge.", nouveau: "Message remis à traiter.", efface: "Message effacé définitivement." };
+const fait: Record<string, string> = { repris: "Cotisation notée comme reprise.", non_repris: "Reprise annulée.", traite: "Message marqué traité.", ecarte: "Message écarté.", en_cours: "Message pris en charge.", nouveau: "Message remis à traiter.", efface: "Message effacé définitivement." };
 const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
 ---
 <Base titre="Messages reçus">
@@ -64,7 +85,7 @@ const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
     <p class="avertissement">Reconnectez-vous avec ChangeTheGame pour lire les messages. <a href={`/connexion?suite=${encodeURIComponent(ici)}`}>Se connecter</a></p>
   ) : (
     <>
-      <p class="chapo">Contact, événements et Tiers à Tiers proposés, ressources partagées depuis le site. Répondez par e-mail ; les coordonnées ne servent qu'à cela.</p>
+      <p class="chapo">Contact, événements et Tiers à Tiers proposés, ressources partagées depuis le site, demandes de badge et cotisations de l'ancien système à reprendre. Répondez par e-mail ; les coordonnées ne servent qu'à cela.</p>
       {faitIci && <p class="avertissement" role="status">{faitIci}</p>}
       {message && <p class="avertissement" role="alert">{message}</p>}
       <nav class="vues" aria-label="Filtrer les messages">
@@ -86,6 +107,38 @@ const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
                   <div><dt>{libelleChamp(m.type, k)}</dt><dd>{estLien(v) ? <a href={v} rel="noopener nofollow">{v}</a> : v}</dd></div>
                 ))}
               </dl>
+              {m.type === "reprise_odoo" && (
+                <div class="odoo">
+                  <h4>Dans l'ancien système (Odoo)</h4>
+                  {odoo === null ? (
+                    <p class="doux">La liste Odoo n'a pas pu être lue (ou n'est pas encore chargée : <code>scripts/importer-cotisations-odoo.mjs</code>).</p>
+                  ) : rapprocher(m, odoo).length === 0 ? (
+                    <p class="doux">Aucune cotisation ne ressemble à cette demande. Cherchez dans Odoo, ou écrivez à la personne.</p>
+                  ) : (
+                    <ul class="simple">
+                      {rapprocher(m, odoo).slice(0, 4).map(({ cotisation: c, raisons }) => (
+                        <li>
+                          <strong>{c.client}</strong> · {c.reference} · {c.montant ?? "?"} € {c.plan && `(${c.plan})`} · <strong>{siegesCouverts(c)} {siegesCouverts(c) > 1 ? "sièges" : "siège"}</strong>
+                          <span class="doux"> · {raisons.join(", ")} · échéance {jour(c.prochaine_facture ?? c.fin)}{!encoreValable(c) && " (dépassée)"}</span>
+                          {c.repris_le ? (
+                            <form method="post" class="enligne">
+                              <input type="hidden" name="id" value={m.id} /><input type="hidden" name="reprise" value={c.reference} />
+                              <span class="pastille">reprise le {jour(c.repris_le)}{c.repris_message && c.repris_message !== m.id && " (autre demande)"}</span>
+                              <button class="bouton creux" name="repris" value="0">Annuler</button>
+                            </form>
+                          ) : (
+                            <form method="post" class="enligne">
+                              <input type="hidden" name="id" value={m.id} /><input type="hidden" name="reprise" value={c.reference} />
+                              <button class="bouton creux" name="repris" value="1">Adhésion ou sièges donnés sur ChangeTheGame</button>
+                            </form>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p class="doux petit">Une fois la ligne retrouvée : donnez l'adhésion (ou les sièges de la structure : 100 € pour la première personne, 50 € par personne supplémentaire) jusqu'à l'échéance{guilde ? <> sur <a href={guilde} rel="noopener">la guilde ChangeTheGame</a></> : " sur la guilde ChangeTheGame"}, notez-le ici, puis marquez la demande « Traité ».</p>
+                </div>
+              )}
               {m.note && <p class="doux">Note : {m.note}{m.traite_par && ` (${m.traite_par})`}</p>}
               <form method="post" class="actions">
                 <input type="hidden" name="id" value={m.id} />
@@ -116,6 +169,10 @@ const faitIci = fait[Astro.url.searchParams.get("fait") ?? ""];
   .message dt { font-size: .85rem; color: var(--doux); }
   .message dd { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
   .actions { display: grid; gap: 10px; }
+  .odoo { border-top: 1px solid var(--trait); padding-top: 10px; }
+  .odoo h4 { margin: 0 0 6px; font-size: .95rem; }
+  .odoo li { display: grid; gap: 4px; }
+  .enligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .note { display: grid; gap: 4px; font-size: .9rem; color: var(--doux); }
   .note input { font: inherit; padding: 8px 10px; border: 1px solid var(--trait); border-radius: 8px; background: var(--surface); color: var(--encre); }
 </style>
