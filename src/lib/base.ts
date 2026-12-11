@@ -10,6 +10,7 @@
  * ChangeTheGame). Sans elles, rien ne se passe.
  */
 import type { Utilisateur } from "./acces";
+import { nettoyerCommunication } from "./nettoyage-communication";
 
 const env = (k: string) => ((import.meta.env?.[k] as string | undefined) || process.env[k]) || undefined;
 
@@ -605,8 +606,10 @@ export interface FicheCapitalisation { ref: string; titre: string; resume: strin
 export interface BilanCom { communications: number; opportunites: number; fiches: number; retirees: number; communications_non_publiables: number }
 export const importerPiloteCom = (source: string, exportJson: unknown, acteur: string | null) =>
   rpc<BilanCom>("importer_pilote_com", { p_source: source, p_export: exportJson, p_acteur: acteur });
-export const communicationsVisibles = (acteur: string | null, limite = 20, ligne: string | null = null) =>
-  rpc<Communication[]>("communications_visibles", { p_acteur: acteur, p_limite: limite, p_ligne: ligne });
+// Liens et codes de visio retirés, titres internes remplacés : src/lib/nettoyage-communication.ts.
+export const communicationsVisibles = async (acteur: string | null, limite = 20, ligne: string | null = null) =>
+  ((await rpc<Communication[]>("communications_visibles", { p_acteur: acteur, p_limite: limite, p_ligne: ligne })) || [])
+    .map(nettoyerCommunication);
 export const opportunitesVisibles = (acteur: string | null) =>
   rpc<{ acces: boolean; ouvertes: number; liste: Opportunite[] }>("opportunites_visibles", { p_acteur: acteur });
 export const fichesCapitalisation = () => rpc<FicheCapitalisation[]>("fiches_capitalisation", {});
