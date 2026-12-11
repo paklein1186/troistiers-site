@@ -199,6 +199,47 @@ l'espace membres). PR #156 à #165, fusionnées le 10/12, aucune migration.
   dans le code) ; « Référent·e » (plus « Pilotage ») ; « Textes à valider » (plus « Brouillons ») ; « Projets » (plus
   « Projets et missions ») ; niveaux N0 à N5 dits en clair.
 
+## Review d'Eveline et suites (10 et 11/12/2026)
+
+PR #167 à #180, fusionnées. Migration à appliquer par PA : `20261210170000_reprise_odoo.sql` (appliquée le 10/12) ;
+`20261210180000_gestes_reunions_decisions.sql` (appliquée le 10/12).
+- **Review d'Eveline** (document « Review siteweb Eve_20261210 », Drive) : menu réordonné, menu replié sous 1200 px ; textes de
+  l'accueil, des lieux, de l'adhésion, de la mission, du contact et d'Accompagner ; plusieurs sphères par accompagnant·e ;
+  décisions de PA du 10/12 : **H9** comptes rendus Tiers à Tiers rangés dans les Savoirs, **20 % de chaque article en libre
+  accès**, texte complet pour les membres (espace `savoirs`) ; « Bibliothèque » devient **« Agent Space2 »** (page publique
+  `/agent-space2`, question d'essai) ; **T1** forfaits à 900 € HTVA par jour ; **L12** une seule entrée « Présenter mon lieu » ;
+  **A3** « 22 lieux accompagnés » sur l'accueil ; **H4/H5** on garde « Effectif » ; **C15** inchangé ; **H6** FAQ « je paie
+  deux fois ? » (dernière phrase d'Eveline). **H10 : texte d'Eveline attendu.**
+- **Besoins des lieux pour les partenaires financiers** (`/lieux/besoins`, #173) : badge Partenaire financier (ex-Financeur) et
+  équipe ; besoins des lieux adhérents (entretien Space2 + besoins ouverts des quêtes de leur guilde), lus à l'affichage.
+- **Reprise des cotisations Odoo (option C de PA du 10/12, #169, #177, #178)** : « J'ai déjà cotisé sur l'ancien système » (pour
+  soi ou une structure ; un·e adhérent·e voit « faire valoir ses sièges ») → boîte de la coordination avec les lignes Odoo qui
+  ressemblent ; la coordination donne l'adhésion ou les sièges **sur CTG** (règle de l'ancien système : 100 € + 50 € par
+  personne). Liste chargée par `scripts/importer-cotisations-odoo.mjs <fichier> [--a-blanc]` (xlsx ou csv d'Odoo, jamais versé
+  dans le dépôt ; données de vrais membres) ; **25 lignes chargées le 10/12**. Sur le Mac, télécharger le fichier par le
+  navigateur (lire le fichier dans le dossier Google Drive synchronisé bloque).
+- **Réunions et décisions sur la quête** (#174) : voir « Gestes vers la quête ».
+- **Rapprochement des doublons dans la salle des Champs** (#175, le pont point 3) : `src/lib/rapprochement-champs.ts` (score de
+  Dice sur les mots du sujet, bonus même lieu / même commune) ; « Ressemble au projet… » présélectionné dans « Fusionner ».
+- **Enregistrer son lieu sans adhérer** (demande de PA du 10/12, #179) : l'espace `nourrir_lieu` passe de `complet` à
+  `resume` pour public et observateurs, avec `essai: 5` (`src/lib/entretien-essai.ts`) : un seul entretien « raconter le
+  lieu », 5 réponses, sans enquêtes ni sources, puis « Adhérer pour continuer ».
+- **Actualités du Pilote en service (11/12)** : la session de l'artefact envoie le **contrat 1.2** depuis le 11/12 (version
+  1796946514-7be5 ; `communications`, `opportunites`, `fiches` ; retraits renvoyés 30 jours avec `supprime: true`). Premier
+  export : 6 nouvelles, 12 opportunités, 1 fiche ; corrigé à la demande du site (liens de visio retirés du texte, titres
+  publics, plus de rappels d'un événement passé) : 2 nouvelles, 4 retraits. **Filets de sécurité côté site** (#180,
+  `src/lib/nettoyage-communication.ts`, appliqués à la lecture par `communicationsVisibles`) : toute ligne avec un lien ou un
+  code de visio (Zoom, Meet, Teams…) retirée du texte, du résumé et des liens ; un titre qui ressemble à une étiquette interne
+  (« · annonce du… », « · rappel J-2 », canaux entre parenthèses) remplacé par le début du résumé. **Vérifié sur la version
+  d'essai le 11/12** : accueil et `/actualites` (2 nouvelles), `/actualites/opportunites` (« 9 opportunités ouvertes »),
+  `/actualites/capitalisation` (1 fiche à moitié floutée).
+- **La version d'essai ne lit pas le Drive** (pas de `PILOTE_33_EXPORT` chez Infomaniak) : pour la mettre à jour, déposer
+  `pilote-33-export.json` (dossier Drive « Synchro site ») sur `/membre/pilotes/pilote-33`, onglet « Agents & journal »,
+  « Synchroniser ». Automatique seulement après la bascule (le Pilote écrira dans la base) ou si le serveur reçoit un accès
+  au Drive (non décidé).
+- **Accès de Claude Code à la version d'essai** : `new.troistiers.space` ajouté aux hôtes autorisés de l'environnement cloud
+  `troistiers-site` (11/12) ; le mot de passe partagé n'est écrit dans aucun fichier : PA le redonne quand il faut vérifier.
+
 ## Vocabulaire (décision de PA du 7/12)
 
 On parle de **lieux à haute valeur ajoutée territoriale** (ou « lieux » quand c'est clair), jamais de « tiers-lieux » au sens
@@ -222,10 +263,10 @@ Odoo (article 108, 135 articles) reprise dans Apprendre › Savoirs (`/savoirs`,
 documents ≤ 15 Mo copiés dans `public/savoirs/<id>/`, jamais de lien vers Odoo ; liens et codes Zoom retirés) ; les rencontres Tiers à
 Tiers déjà publiées ne sont pas dupliquées (`tiers_a_tiers`, redirection) ; `src/lib/savoirs.ts`. Non repris : documents > 15 Mo,
 pièces jointes non publiques sur Odoo, images Google Docs et vignettes YouTube (hôtes bloqués ici ; relancer l'import ailleurs).
-**Actualités et opportunités du Pilote (option A du 1/12, branche `pilote/communications`)** : **contrat 1.2** (clés facultatives `communications`, `opportunites`, `fiches` ; l'artefact n'envoie que ce qui peut sortir : posts validés/programmés/publiés, ni internes ni sensibles ; seulement les appels et événements externes, sans notation ni rapprochement ; fiches partagées) ; fiche à donner à la session de l'artefact : `docs/pilote/propositions/communications-opportunites.md` ; base : `importer_pilote_com` (migration `20261201120000_pilote_communications.sql`), appelé après l'import principal (synchro automatique et dépôt manuel) ; site : rubrique **Actualités** (Nouvelles du réseau, Appels et opportunités, Capitalisation, page par nouvelle), « Dernières nouvelles » sur l'accueil, appels ouverts sur l'accueil membre ; gradient : public = diffusion publique, adhérent·es (N2) = aussi WhatsApp et « Membres de Trois-Tiers », opportunités N2 (le public n'en voit que le nombre), fiches N0 ; interrupteurs `pilote.fonctions.communications` / `opportunites`. Les événements du Pilote ne sont pas repris (l'agenda lit Odoo).
+**Actualités et opportunités du Pilote (option A du 1/12, branche `pilote/communications`)** : **contrat 1.2** (clés facultatives `communications`, `opportunites`, `fiches` ; l'artefact n'envoie que ce qui peut sortir : posts validés/programmés/publiés, ni internes ni sensibles ; seulement les appels et événements externes, sans notation ni rapprochement ; fiches partagées) ; fiche à donner à la session de l'artefact : `docs/pilote/propositions/communications-opportunites.md` ; base : `importer_pilote_com` (migration `20261201120000_pilote_communications.sql`), appelé après l'import principal (synchro automatique et dépôt manuel) ; site : rubrique **Actualités** (Nouvelles du réseau, Appels et opportunités, Capitalisation, page par nouvelle), « Dernières nouvelles » sur l'accueil, appels ouverts sur l'accueil membre ; gradient : public = diffusion publique, adhérent·es (N2) = aussi WhatsApp et « Membres de Trois-Tiers », opportunités N2 (le public n'en voit que le nombre), fiches N0 ; interrupteurs `pilote.fonctions.communications` / `opportunites`. Les événements du Pilote ne sont pas repris (l'agenda lit Odoo). **En service depuis le 11/12** (l'artefact envoie le 1.2 ; filets de sécurité du site, voir « Review d'Eveline et suites »).
 **Lisible par les IA (demande de PA du 1/12, branche `ia/llms-markdown`)** : convention llms.txt (`/llms.txt`, `/llms-full.txt`, chaque page publique en `/<page>.md`, `/sitemap.xml`, `/robots.txt`), Markdown produit à partir des pages vues en anonyme (`src/lib/ia.ts`, middleware), liste blanche des pages publiques (jamais `/membre`, `/admin`…) ; **indexation fermée tant que `INDEXATION_OUVERTE` n'est pas `true`** (à ouvrir le jour de la mise en ligne, avec `SITE_URL`) ; mode d'emploi `docs/ia-llms.md`. En attente de PA : exemples de sites, noms des rubriques, droits photos, informations manquantes.
 
-**Version d'essai en ligne (option A du 1/12, branche `essai/en-ligne`)** : Infomaniak, Hébergement Web, site Node.js sur `new.troistiers.space` (2/12 ; Odoo garde troistiers.space ; tierslieux.eu prévu ensuite), `scripts/mettre-a-jour-essai.sh`, commande `node --env-file=.env dist/server/entry.mjs`, mot de passe partagé `ESSAI_MOT_DE_PASSE` sur tout le site sauf `/sante`, bandeau « Version d'essai », données réelles, paiements et synchro du Pilote non testés là ; mode d'emploi `docs/essai-en-ligne.md`.
+**Version d'essai en ligne (option A du 1/12, branche `essai/en-ligne`)** : Infomaniak, Hébergement Web, site Node.js sur `new.troistiers.space` (2/12 ; Odoo garde troistiers.space ; tierslieux.eu prévu ensuite), `scripts/mettre-a-jour-essai.sh`, commande `node --env-file=.env dist/server/entry.mjs`, mot de passe partagé `ESSAI_MOT_DE_PASSE` sur tout le site sauf `/sante`, bandeau « Version d'essai », données réelles, paiements non testés là ; **pas de synchro automatique du Pilote** (dépôt manuel, voir « Review d'Eveline et suites ») ; mode d'emploi `docs/essai-en-ligne.md`.
 
 ## Branchements à venir
 
