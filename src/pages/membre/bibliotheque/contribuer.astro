@@ -21,7 +21,7 @@ const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (!jetons) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 garderJetons(Astro.cookies, jetons);
 
-const MAX_OCTETS = 8 * 1024 * 1024;
+const MAX_OCTETS = 20 * 1024 * 1024;
 const NATURES = { texte: "Note", lien: "Lien", document: "Document", echange: "Échange" } as Record<string, string>;
 let message = "";
 let nature = Astro.url.searchParams.get("nature") ?? "texte";
@@ -61,7 +61,7 @@ if (Astro.request.method === "POST") {
     } else if (nature === "document") {
       const f = form.get("fichier");
       if (!(f instanceof File) || f.size === 0) message = "Choisissez un fichier.";
-      else if (f.size > MAX_OCTETS) message = "Ce fichier dépasse 8 Mo.";
+      else if (f.size > MAX_OCTETS) message = "Ce fichier dépasse 20 Mo.";
       else if (!/\.(pdf|docx|txt|md)$/i.test(f.name)) message = "Formats acceptés : PDF, Word (.docx), texte (.txt, .md).";
       else demande = { nature, titre, fichier_nom: f.name.slice(-200), fichier_base64: Buffer.from(await f.arrayBuffer()).toString("base64") };
     }
@@ -76,7 +76,7 @@ if (Astro.request.method === "POST") {
         message = s === 400
           ? (/public/.test(detail) ? "Cette adresse n'est pas accessible publiquement."
             : /type de contenu|format/.test(detail) ? "Ce format n'est pas pris en charge : page web, PDF ou Word."
-            : /lourd/.test(detail) ? "Ce document dépasse 8 Mo."
+            : /lourd/.test(detail) ? "Ce document dépasse 20 Mo."
             : "Le contenu est vide ou trop court, ou n'a pas pu être lu.")
           : s === 429 ? "Beaucoup de demandes en même temps : réessayez dans une minute."
           : nature === "lien" ? "Cette page n'a pas pu être lue (site indisponible ou qui refuse la lecture automatique)."
@@ -130,7 +130,7 @@ if (space2Configure()) {
     )}
     {nature === "document" && (
       <>
-        <label for="fichier"><strong>Document</strong> <span class="doux">(PDF, Word, texte ; 8 Mo au plus)</span></label>
+        <label for="fichier"><strong>Document</strong> <span class="doux">(PDF, Word, texte ; 20 Mo au plus)</span></label>
         <input id="fichier" name="fichier" type="file" required accept=".pdf,.docx,.txt,.md" />
       </>
     )}

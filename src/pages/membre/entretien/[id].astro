@@ -61,7 +61,7 @@ if (Astro.request.method === "POST") {
       const ext = nom.includes(".") ? `.${nom.split(".").pop()!.toLowerCase()}` : "";
       if (!(fichier instanceof File) || fichier.size === 0) message = "Choisissez un fichier.";
       else if (!SOURCE_EXTENSIONS.includes(ext)) message = "Formats acceptés : PDF, Word (docx), texte (txt, md).";
-      else if (fichier.size > SOURCE_MAX_OCTETS) message = "Fichier trop lourd : 8 Mo au plus.";
+      else if (fichier.size > SOURCE_MAX_OCTETS) message = "Fichier trop lourd : 20 Mo au plus.";
       else source = { nature: "document", fichier_nom: nom, fichier_base64: Buffer.from(await fichier.arrayBuffer()).toString("base64") };
     } else if (nature === "lien") {
       const url = String(form.get("url") ?? "").trim().slice(0, 2000);
@@ -217,7 +217,7 @@ const fini = e ? essaiEpuise(essai, e.historique) : false;
         </div>
         <form method="post" enctype="multipart/form-data" class="source" data-source="document">
           <input type="hidden" name="nature" value="document" />
-          <label for="fichier">Un document qui présente le lieu (projet, rapport, plaquette…) : PDF, Word, texte, 8 Mo au plus.</label>
+          <label for="fichier">Un document qui présente le lieu (projet, rapport, plaquette…) : PDF, Word, texte, 20 Mo au plus.</label>
           <input id="fichier" name="fichier" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" required />
           <div class="rangee"><button type="submit">Transmettre le document</button></div>
         </form>
@@ -321,7 +321,7 @@ const fini = e ? essaiEpuise(essai, e.historique) : false;
   if (onglets.length) { montrer("document"); onglets.forEach((b) => b.addEventListener("click", () => montrer(b.dataset.onglet!))); }
   document.querySelectorAll<HTMLFormElement>("form.source").forEach((f) => f.addEventListener("submit", (ev) => {
     const fichier = f.querySelector<HTMLInputElement>('input[type="file"]')?.files?.[0];
-    if (fichier && fichier.size > 8 * 1024 * 1024) { ev.preventDefault(); alert("Fichier trop lourd : 8 Mo au plus."); return; }
+    if (fichier && fichier.size > 20 * 1024 * 1024) { ev.preventDefault(); alert("Fichier trop lourd : 20 Mo au plus."); return; }
     setTimeout(() => f.querySelectorAll("button").forEach((b) => (b.disabled = true)));
     const att = document.getElementById("attente");
     if (att) { att.textContent = "L'assistant lit la source et en tire l'essentiel…"; att.removeAttribute("hidden"); }

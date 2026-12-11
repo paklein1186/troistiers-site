@@ -481,7 +481,8 @@ export type SourceEntretien =
   | { nature: "texte"; texte: string };
 export const transmettreSource = (jeton: string, id: string, source: SourceEntretien) =>
   appelEntretien<Entretien & { apport: { label: string; resume: string } | null }>(jeton, `/conversations/${encodeURIComponent(id)}/sources`, source);
-export const SOURCE_MAX_OCTETS = 8 * 1024 * 1024;
+// Documents déposés : 20 Mo au plus (décision de PA du 11/12/2026, même limite chez Space2).
+export const SOURCE_MAX_OCTETS = 20 * 1024 * 1024;
 export const SOURCE_EXTENSIONS = [".pdf", ".docx", ".txt", ".md"];
 
 export const repondreChoix = (jeton: string, id: string, champ_id: string, valeur: boolean | string | string[] | number) =>
