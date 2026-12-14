@@ -4,6 +4,8 @@ import { chargerLieux, idLieu, lieuxASoutenir, type Lieu } from "../lib/space2";
 import { lieuxAdherents, type LieuAdherent } from "../lib/lieux-adherents";
 import { cle } from "../lib/appartenances";
 import { ficheCtg } from "../lib/rejoindre";
+import { estEssai } from "../lib/essai";
+import exemplesEssai from "../../data/lieux-a-soutenir.exemple.json";
 
 // Handbook du 3/12 (option A de PA) : seulement les lieux adhérents, lus chez ChangeTheGame (badge d'appartenance d'un
 // lieu porté par un membre en règle). Fiche et besoins tirés de Space2 quand le nom correspond ; sinon, la guilde du
@@ -27,6 +29,9 @@ try {
   if (adherents) sansFiche = adherents;
   else erreur = "Les lieux ne sont pas disponibles pour le moment.";
 }
+// Version d'essai seulement (demande de PA du 14/12) : trois lieux fictifs, signalés comme tels, tant qu'aucun lieu
+// adhérent n'est connu. Jamais en production (pas de mot de passe d'essai) ; ils disparaissent dès qu'un vrai lieu arrive.
+const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length === 0 ? (exemplesEssai.lieux as Lieu[]) : [];
 ---
 <Base titre="Lieux à soutenir">
   <section class="hero">
@@ -63,7 +68,26 @@ try {
       ))}
     </div>
   )}
-  {adherents && lieux.length === 0 && sansFiche.length === 0 && !erreur && (
+  {fictifs.length > 0 && (
+    <>
+      <p class="avertissement">Version d'essai : les trois lieux ci-dessous sont <strong>fictifs</strong>, pour montrer la page. Ils disparaissent dès qu'un vrai lieu adhérent est connu.</p>
+      <div class="grille">
+        {fictifs.map((l) => (
+          <article class="carte">
+            <p style="margin:0 0 6px"><span class="pastille">Exemple fictif</span></p>
+            <h2 style="font-size:18px;margin:0 0 4px">{l.tiers_lieu}</h2>
+            <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{[l.commune, l.region].filter(Boolean).join(", ")}</p>
+            {l.campagne && <p style="margin:0 0 8px">{l.campagne.texte}</p>}
+            {l.campagne?.objectif && <p style="margin:0 0 8px"><span class="pastille">Objectif : {l.campagne.objectif}</span></p>}
+            {l.besoins_mis_en_avant && l.besoins_mis_en_avant.length > 0 && (
+              <ul style="margin:0;padding-left:18px;font-size:14px">{l.besoins_mis_en_avant.map((b) => <li>{b}</li>)}</ul>
+            )}
+          </article>
+        ))}
+      </div>
+    </>
+  )}
+  {adherents && fictifs.length === 0 && lieux.length === 0 && sansFiche.length === 0 && !erreur && (
     <p class="doux">Aucun lieu adhérent pour l'instant. <a href="/adherer">Adhérer avec votre lieu</a></p>
   )}
   <section class="bloc">
