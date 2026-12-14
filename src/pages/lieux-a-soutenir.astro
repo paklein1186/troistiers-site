@@ -6,6 +6,9 @@ import { cle } from "../lib/appartenances";
 import { ficheCtg } from "../lib/rejoindre";
 import { estEssai } from "../lib/essai";
 import exemplesEssai from "../../data/lieux-a-soutenir.exemple.json";
+import { besoinsCtgParGuilde, type BesoinCtg } from "../lib/besoins-financeurs";
+import { besoinsCroises } from "../lib/besoins-croises";
+import ListeBesoins from "../components/ListeBesoins.astro";
 
 // Handbook du 3/12 (option A de PA) : seulement les lieux adhérents, lus chez ChangeTheGame (badge d'appartenance d'un
 // lieu porté par un membre en règle). Fiche et besoins tirés de Space2 quand le nom correspond ; sinon, la guilde du
@@ -31,6 +34,17 @@ try {
 }
 // Version d'essai seulement (demande de PA du 14/12) : trois lieux fictifs, signalés comme tels, tant qu'aucun lieu
 // adhérent n'est connu. Jamais en production (pas de mot de passe d'essai) ; ils disparaissent dès qu'un vrai lieu arrive.
+// Lecture croisée des besoins (décision de PA du 14/12) : besoins ouverts des quêtes publiques de la guilde du lieu sur
+// ChangeTheGame, puis ceux de l'entretien Space2 qui ne les répètent pas.
+const guildeParNom = new Map((adherents ?? []).map((a) => [cle(a.nom), a.id]));
+const guildeDe = (l: Lieu) => (l.ctg_entity_id ? String(l.ctg_entity_id) : guildeParNom.get(cle(l.tiers_lieu ?? "")) ?? null);
+let besoinsCtg = new Map<string, BesoinCtg[]>();
+try {
+  besoinsCtg = await besoinsCtgParGuilde([...lieux.map(guildeDe), ...sansFiche.map((a) => a.id)].filter((g): g is string => !!g), fetch, true);
+} catch (e) {
+  console.error("Lieux à soutenir (besoins ChangeTheGame) :", e);
+}
+const besoinsDe = (l: Lieu) => besoinsCroises(besoinsCtg.get(guildeDe(l) ?? "") ?? [], (l.besoins_mis_en_avant ?? []).map(String).filter(Boolean));
 const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length === 0 ? (exemplesEssai.lieux as Lieu[]) : [];
 ---
 <Base titre="Lieux à soutenir">
@@ -51,9 +65,7 @@ const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length ===
         <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{[l.commune, l.region].filter(Boolean).join(", ")}</p>
         {l.campagne && <p style="margin:0 0 8px">{l.campagne.texte}</p>}
         {l.campagne?.objectif && <p style="margin:0 0 8px"><span class="pastille">Objectif : {l.campagne.objectif}</span></p>}
-        {l.besoins_mis_en_avant && l.besoins_mis_en_avant.length > 0 && (
-          <ul style="margin:0;padding-left:18px;font-size:14px">{l.besoins_mis_en_avant.map((b) => <li>{b}</li>)}</ul>
-        )}
+        <ListeBesoins besoins={besoinsDe(l)} />
       </article>
     ))}
   </div>
@@ -63,7 +75,9 @@ const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length ===
         <article class="carte">
           <h2 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id, Astro.locals.langue)} rel="noopener">{l.nom}</a></h2>
           {l.territoire && <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{l.territoire}</p>}
-          <p style="margin:0;font-size:14px;color:var(--doux)">Fiche du lieu à venir : ses besoins sont sur ChangeTheGame.</p>
+          {(besoinsCtg.get(l.id) ?? []).length > 0
+            ? <ListeBesoins besoins={besoinsCroises(besoinsCtg.get(l.id) ?? [], [])} />
+            : <p style="margin:0;font-size:14px;color:var(--doux)">Fiche du lieu à venir : ses besoins sont sur ChangeTheGame.</p>}
         </article>
       ))}
     </div>
@@ -79,9 +93,7 @@ const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length ===
             <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{[l.commune, l.region].filter(Boolean).join(", ")}</p>
             {l.campagne && <p style="margin:0 0 8px">{l.campagne.texte}</p>}
             {l.campagne?.objectif && <p style="margin:0 0 8px"><span class="pastille">Objectif : {l.campagne.objectif}</span></p>}
-            {l.besoins_mis_en_avant && l.besoins_mis_en_avant.length > 0 && (
-              <ul style="margin:0;padding-left:18px;font-size:14px">{l.besoins_mis_en_avant.map((b) => <li>{b}</li>)}</ul>
-            )}
+            <ListeBesoins besoins={besoinsCroises([], (l.besoins_mis_en_avant ?? []).map(String))} />
           </article>
         ))}
       </div>

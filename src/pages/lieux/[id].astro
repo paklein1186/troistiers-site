@@ -8,6 +8,9 @@ import {
 import { chargerContenu } from "../../lib/contenu";
 import { jetonsValides } from "../../lib/ctg";
 import { garderJetons, lireJetons } from "../../lib/jetons";
+import { besoinsCtgParGuilde } from "../../lib/besoins-financeurs";
+import { besoinsCroises } from "../../lib/besoins-croises";
+import ListeBesoins from "../../components/ListeBesoins.astro";
 
 // Fiche d'un lieu, à niveau d'accès gradué (espaces « fiche_lieu » et « fiche_lieu_interne » de communaute.yaml) :
 // visiteurs → l'essentiel en bref ; membres → toute la synthèse publique de Space2 ;
@@ -55,7 +58,13 @@ const resume = interne?.sections.resume ?? lieu.resume;
 const source = (cle: string): Champ => interne?.sections[cle] || (lieu as unknown as Record<string, Champ>)[cle];
 const rubriques = RUBRIQUES_LIEU.map(([cle, titre]) => [titre, enPoints(source(cle))] as [string, string[]])
   .filter(([, items]) => items.length > 0);
-const besoins = (lieu.besoins_mis_en_avant ?? []).filter(Boolean);
+// Lecture croisée (décision de PA du 14/12) : besoins des quêtes publiques de la guilde du lieu sur ChangeTheGame,
+// puis ceux de l'entretien qui ne les répètent pas.
+let besoinsGuilde: Awaited<ReturnType<typeof besoinsCtgParGuilde>> = new Map();
+if (lieu.ctg_entity_id && /^[0-9a-f-]{36}$/i.test(lieu.ctg_entity_id)) {
+  try { besoinsGuilde = await besoinsCtgParGuilde([lieu.ctg_entity_id], fetch, true); } catch (e) { console.error("Fiche lieu (besoins ChangeTheGame) :", e); }
+}
+const besoins = besoinsCroises(besoinsGuilde.get(lieu.ctg_entity_id ?? "") ?? [], (lieu.besoins_mis_en_avant ?? []).map(String).filter(Boolean));
 ---
 <Base titre={lieu.tiers_lieu} description={resumeBref(lieu.resume)}>
   <p class="surtitre"><a href="/carte">Carte des lieux</a> · Fiche</p>
@@ -100,7 +109,7 @@ const besoins = (lieu.besoins_mis_en_avant ?? []).filter(Boolean);
       {besoins.length > 0 && (
         <section class="bloc">
           <h2>Besoins mis en avant</h2>
-          <ul class="simple">{besoins.map((b) => <li>{b}</li>)}</ul>
+          <ListeBesoins besoins={besoins} />
         </section>
       )}
       {rubriques.length > 0 && (
