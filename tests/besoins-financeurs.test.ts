@@ -21,6 +21,14 @@ describe("besoins des lieux pour les partenaires financiers", () => {
     const m = await besoinsCtgParGuilde([G, "pas-un-uuid"], f as unknown as typeof fetch);
     expect(m.get(G)).toEqual([{ titre: "Un chauffe-eau", description: null, categorie: "MATERIAL", quete: "Rénover", lien: expect.stringContaining("/quests/q1") }]);
   });
+  it("pages publiques : seulement les quêtes montrées sur les sites publics", async () => {
+    const f = vi.fn(async (url: string) => {
+      expect(decodeURIComponent(url)).toContain("quests.public_visibility=eq.public");
+      return new Response("[]");
+    });
+    await besoinsCtgParGuilde([G], f as unknown as typeof fetch, true);
+    expect(f).toHaveBeenCalledOnce();
+  });
   it("sans clé publique, rien n'est lu", async () => {
     vi.stubEnv("CTG_CLE_PUBLIQUE", "");
     const f = vi.fn();

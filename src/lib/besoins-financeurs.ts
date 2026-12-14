@@ -19,7 +19,9 @@ export interface BesoinsDuLieu {
 }
 
 /** Besoins ouverts des quêtes des guildes données, groupés par guilde. */
-export async function besoinsCtgParGuilde(guildes: string[], f: typeof fetch = fetch): Promise<Map<string, BesoinCtg[]>> {
+// publicSeulement : pages publiques du site, seulement les besoins des quêtes que ChangeTheGame montre sur les sites publics
+// (public_visibility = public). La clé publique lit aussi ceux des quêtes « private » (constaté le 14/12) : jamais au public.
+export async function besoinsCtgParGuilde(guildes: string[], f: typeof fetch = fetch, publicSeulement = false): Promise<Map<string, BesoinCtg[]>> {
   const sortie = new Map<string, BesoinCtg[]>();
   const ids = guildes.filter((g) => /^[0-9a-f-]{36}$/i.test(g));
   const cle_ = env("CTG_CLE_PUBLIQUE");
@@ -29,6 +31,7 @@ export async function besoinsCtgParGuilde(guildes: string[], f: typeof fetch = f
     select: "title,description,category,status,quest_id,quests!inner(title,guild_id,is_draft)",
     status: "eq.OPEN", "quests.guild_id": `in.(${ids.join(",")})`, "quests.is_draft": "eq.false", limit: "500",
   });
+  if (publicSeulement) q.set("quests.public_visibility", "eq.public");
   const r = await f(`${rest}/quest_needs?${q}`, { headers: { apikey: cle_ }, signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`besoins CTG ${r.status}`);
   for (const n of (await r.json()) as Record<string, any>[]) {

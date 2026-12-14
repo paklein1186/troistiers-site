@@ -1,0 +1,19 @@
+---
+// Besoins d'un lieu en lecture croisée (src/lib/besoins-croises.ts) : la source de chaque besoin est dite.
+import type { BesoinAffiche } from "../lib/besoins-croises";
+interface Props { besoins: BesoinAffiche[]; classe?: string }
+const { besoins, classe } = Astro.props;
+---
+{besoins.length > 0 && (
+  <ul class={classe} style="margin:0;padding-left:18px;font-size:14px">
+    {besoins.map((b) => (
+      <li>
+        {b.lien ? <a href={b.lien} rel="noopener">{b.texte}</a> : b.texte}
+        <span class="source-besoin">{b.source === "ctg" ? ` · sur ChangeTheGame${b.quete ? ` (${b.quete})` : ""}` : " · exprimé dans l'entretien"}</span>
+      </li>
+    ))}
+  </ul>
+)}
+<style>
+  .source-besoin { color: var(--doux); font-size: 12px; }
+</style>
