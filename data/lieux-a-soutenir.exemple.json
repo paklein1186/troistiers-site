@@ -1,0 +1,26 @@
+{
+  "_note": "Lieux FICTIFS, montrés seulement sur la version d'essai (ESSAI_MOT_DE_PASSE réglé) tant qu'aucun lieu adhérent n'est connu. Demande de PA du 14/12/2026. Jamais en production.",
+  "lieux": [
+    {
+      "tiers_lieu": "La Grange des Possibles",
+      "commune": "Ciney",
+      "region": "Wallonie",
+      "campagne": { "texte": "Une ancienne grange agricole transformée en atelier partagé, cantine de quartier et salle de spectacle pour les villages voisins.", "objectif": "Isoler la toiture avant l'hiver" },
+      "besoins_mis_en_avant": ["Financement de l'isolation de la toiture (25 000 €)", "Bénévoles pour la cantine du samedi", "Un·e comptable pour deux heures par mois"]
+    },
+    {
+      "tiers_lieu": "Le Quai Commun",
+      "commune": "Huy",
+      "region": "Wallonie",
+      "campagne": { "texte": "Un ancien entrepôt au bord de la Meuse qui accueille un repair café, un espace de coworking et des permanences sociales." },
+      "besoins_mis_en_avant": ["Mécénat de compétences : conseil juridique pour le bail emphytéotique", "Dons de matériel : outillage et établis", "Mise en relation avec la commune pour la mobilité douce"]
+    },
+    {
+      "tiers_lieu": "Les Jardins de la Source",
+      "commune": "Marche-en-Famenne",
+      "region": "Wallonie",
+      "campagne": { "texte": "Une ferme maraîchère partagée avec une épicerie solidaire et des ateliers d'alimentation durable pour les écoles.", "objectif": "Ouvrir une cuisine de transformation" },
+      "besoins_mis_en_avant": ["Financement d'une chambre froide (12 000 €)", "Accompagnement pour structurer la gouvernance", "Partenaires pour les ateliers scolaires"]
+    }
+  ]
+}
