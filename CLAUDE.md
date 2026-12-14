@@ -240,6 +240,25 @@ PR #167 à #180, fusionnées. Migration à appliquer par PA : `20261210170000_re
 - **Accès de Claude Code à la version d'essai** : `new.troistiers.space` ajouté aux hôtes autorisés de l'environnement cloud
   `troistiers-site` (11/12) ; le mot de passe partagé n'est écrit dans aucun fichier : PA le redonne quand il faut vérifier.
 
+## Besoins des lieux et suites (12 au 14/12/2026)
+
+PR #182 à #184 et space2#18, fusionnées.
+- **Documents de l'entretien et de la bibliothèque : 20 Mo au plus** (space2#18, #182 ; les liens restent à 8 Mo).
+- **Lieux fictifs sur la version d'essai** (#183) : `/lieux-a-soutenir` montre trois exemples
+  (`data/lieux-a-soutenir.exemple.json`, pastille « Exemple fictif ») seulement sur l'essai et quand aucun vrai lieu n'est listé.
+  Hulplanche n'apparaît pas tant qu'aucune affiliation validée d'un·e adhérent·e ne la relie à la guilde sur CTG
+  (`guild_member_places`) : à régler sur CTG, pas sur le site.
+- **Besoins : ChangeTheGame est la source (décision de PA du 14/12)**. Un besoin vit toujours dans une quête (la quête est le
+  chantier, les besoins sont les bénévoles, la levée de fonds sert la quête « rénovations »). En attendant, **lecture croisée**
+  (#184, `src/lib/besoins-croises.ts`, `ListeBesoins.astro`) : besoins des quêtes **publiques** de la guilde du lieu, puis ceux de
+  l'entretien Space2 qui ne les répètent pas, chacun avec sa source ; `/lieux/besoins` (partenaires financiers) n'est **pas**
+  restreint aux quêtes publiques (choix de PA). Suite : fiche `docs/besoins/besoins-lieux-ctg.md` (fonction CTG
+  `propose_lieu_needs` : besoins d'un entretien proposés à la guilde du lieu avec une quête suggérée, validés dans « Mon
+  assistant ») ; Space2 envoie les besoins nouvellement cochés (space2, branche `besoins/vers-ctg`, fermé tant que
+  `CTG_BESOINS_PROPOSES` n'est pas `true`).
+- **Visibilité des quêtes CTG** : `public_visibility = 'private'` (le défaut) veut dire « absente des sites extérieurs », pas
+  « cachée » ; dans CTG, toute quête publiée se consulte (migration CTG 20261127160000). Ce n'est donc pas une faille.
+
 ## Vocabulaire (décision de PA du 7/12)
 
 On parle de **lieux à haute valeur ajoutée territoriale** (ou « lieux » quand c'est clair), jamais de « tiers-lieux » au sens
@@ -790,9 +809,9 @@ observatoire depuis Space2 ; assistants et packs de tokens.
 - Corrigées : un membre pouvait modifier sa propre adhésion (PR #10) ; l'accès aux salons, messages, réponses,
   pièces jointes et sous-tâches n'était vérifié que par l'application (changethegame#15) ; décisions et votes, poids
   recalculé par la base (changethegame#16).
-- Ouvertes : **le flux public des quêtes** (constaté le 25/11 : la base laisse lire toute quête publiée, non brouillon
-  et non supprimée, avec ses sous-tâches, quels que soient `public_visibility` et la guilde ; le filtre n'est fait que
-  par l'écran) ; **la clé MCP « écriture »**, qui permet aussi de distribuer de l'XP et des $CTG.
+- Le « flux public des quêtes » (25/11) n'est pas une faille : `private` veut dire « absente des sites extérieurs »
+  (voir « Besoins des lieux et suites »).
+- Ouverte : **la clé MCP « écriture »**, qui permet aussi de distribuer de l'XP et des $CTG.
 
 ## Références
 
