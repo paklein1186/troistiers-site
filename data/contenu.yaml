@@ -261,9 +261,42 @@ services:
   - { titre: Autodiagnostic, pour: "Un lieu, seul, avec l'outil en ligne et l'entretien de présentation", prix: Gratuit, lien: /lieux/presenter }
 # Forfaits (review d'Eveline, T1, accord de PA du 10/12) : prix = tarif_jour × jours, affiché HTVA.
   # `jours: a_completer` tant que le nombre de jours n'est pas fixé (le site affiche alors le tarif journalier).
-  - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: Forfait, tarif_jour: 900, jours: a_completer }
-  - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: Forfait, tarif_jour: 900, jours: a_completer }
+  # Durées données comme exemples par PA le 15/12 (diagnostic 2 jours, scan 5 jours) : `jours_exemple: true`.
+  - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: Forfait, tarif_jour: 900, jours: 2, jours_exemple: true }
+  - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: Forfait, tarif_jour: 900, jours: 5, jours_exemple: true }
   - { titre: Accompagnement, pour: "Un lieu ou un projet, sur la durée", prix: Sur devis, lien: /accompagner/sur-mesure }
+  # Offre « faire à la place » (retour de Yan, décision de PA du 15/12) : même base journalière.
+  - { titre: Réalisation complète, pour: "Une commune, une organisation ou un porteur qui veut créer ou transformer un lieu de A à Z : Trois-Tiers mobilise l'équipe qui réalise le projet", prix: Sur devis, tarif_jour: 900, lien: "/accompagner/sur-mesure#realisation" }
   - { titre: Événements, pour: "Ouverts à tous ; 20 % de réduction pour les adhérent·es", prix: Selon l'événement }
-  - { titre: Expéditions apprenantes, pour: "Réservées aux adhérent·es", prix: "Selon l'expédition (payante ou financée par un subside)" }
+  - { titre: Expéditions apprenantes, pour: "Réservées aux adhérent·es", prix: "Selon l'expédition (payante ou financée par un subside)", lien: /expeditions }
   - { titre: IA partage d'expérience, pour: "Les adhérents au-delà des 50 questions incluses chaque mois", prix: "5 € les 50, 15 € les 200, sans échéance", lien: /membre/bibliotheque/packs }
+
+# Expéditions apprenantes (retour de Yan, décision de PA du 15/12) : textes repris de spacesforlife.org (15/12/2026).
+# Jamais de lien de visio ni de numéro de téléphone ici. La candidature passe par l'entretien du site (enquête Space2).
+expeditions:
+  intro: >-
+    Une expédition apprenante, c'est quelques jours sur la route avec d'autres porteurs et porteuses de lieux, pour aller voir
+    ailleurs comment on fait, rencontrer celles et ceux qui le font, et revenir avec des idées et des contacts. Les expéditions
+    sont réservées aux adhérent·es ; chacune a son propre prix (payante, ou financée par un subside).
+  liste:
+    - id: spaces-for-life-2027
+      titre: "Spaces for Life : voyage d'études en France"
+      quand: "Mai 2027, 4 jours"
+      prix: "Gratuit pour les participant·es : voyage, logement et repas financés par l'Europe (Erasmus+)"
+      pour: >-
+        Les lieux qui font vivre leur territoire : ferme partagée, espace nourricier, lieu culturel, projet hybride… même si
+        vous ne vous dites pas « tiers-lieu ». Lieux belges en priorité pour ce premier voyage.
+      texte: >-
+        Spaces for Life est un réseau européen qui réunit des pionnier·es, des actrices et acteurs de terrain, des
+        investisseurs, des bâtisseurs et des facilitateurs de projets immobiliers mixtes et régénératifs. Trois-Tiers en est
+        partenaire avec Acted. Le voyage d'études fait découvrir des lieux en France, et prépare ce que nous construirons
+        ensemble dans le réseau.
+      candidatures: "Du 15 novembre au 31 décembre 2026"
+      candidater: "/membre/entretien?enquete=4ecececd-5684-4056-8963-cfe877601595"
+      info: >-
+        Trois-Tiers organise une séance d'information en ligne : à quoi sert le réseau, ce que le voyage vous apporte, comment
+        candidater, et toutes vos questions. Le lien de connexion est envoyé aux personnes inscrites (voir l'agenda).
+      ensuite: >-
+        Le réseau prépare aussi la Spaces for Life Conference 2027 : quatre jours, une cinquantaine de participant·es choisi·es,
+        précédés d'un sprint de recherche.
+      source: "https://www.spacesforlife.org/fr/spaceforlife"

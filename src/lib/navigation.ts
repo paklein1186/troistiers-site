@@ -61,7 +61,8 @@ export const RUBRIQUES: Rubrique[] = [
     onglets: [
       { href: "/actualites", libelle: "Nouvelles du réseau" },
       { href: "/agenda", libelle: "Agenda" },
-      { href: "/tiers-a-tiers", libelle: "Tiers à Tiers et expéditions" },
+      { href: "/tiers-a-tiers", libelle: "Tiers à Tiers" },
+      { href: "/expeditions", libelle: "Expéditions" },
     ],
     rattachees: [{ prefixe: "/actualites/", onglet: "/actualites" }],
   },

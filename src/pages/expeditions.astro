@@ -1,0 +1,50 @@
+---
+import Base from "../layouts/Base.astro";
+import { chargerContenu } from "../lib/contenu";
+
+// Actualités › Expéditions (retour de Yan, décision de PA du 15/12) : lu dans data/contenu.yaml (expeditions).
+// Jamais de lien de visio ni de numéro de téléphone : la séance d'info renvoie à l'agenda, qui renvoie aux inscriptions.
+const e = chargerContenu().expeditions;
+const liste = e?.liste ?? [];
+---
+<Base titre="Expéditions apprenantes" description="Les expéditions apprenantes de Trois-Tiers, dont le voyage d'études Spaces for Life en France (mai 2027).">
+  <section class="hero">
+    <p class="surtitre">Actualités</p>
+    <h1>Expéditions apprenantes</h1>
+    {e?.intro && <p class="lead">{e.intro}</p>}
+  </section>
+
+  {liste.map((x) => (
+    <section class="bloc" id={x.id}>
+      <div class="panneau">
+        <p class="surtitre">{x.quand}</p>
+        <h2>{x.titre}</h2>
+        <p>{x.texte}</p>
+        <dl class="fiche">
+          <dt>Pour qui</dt><dd>{x.pour}</dd>
+          <dt>Prix</dt><dd>{x.prix}</dd>
+          {x.candidatures && <><dt>Candidatures</dt><dd>{x.candidatures}</dd></>}
+        </dl>
+        {x.info && <p>{x.info}</p>}
+        <div class="rangee">
+          {x.candidater && <a class="bouton" href={x.candidater}>Déposer une candidature</a>}
+          <a class="bouton creux" href="/agenda">Séance d'information (agenda)</a>
+          {x.source && <a class="bouton creux" href={x.source} rel="noopener">Le réseau Spaces for Life</a>}
+        </div>
+        {x.ensuite && <p class="doux">{x.ensuite}</p>}
+      </div>
+    </section>
+  ))}
+
+  <section class="bloc">
+    <p>Les expéditions sont ouvertes aux adhérent·es. <a href="/adherer">Adhérer à Trois-Tiers</a> · <a href="/services">L'offre de services</a></p>
+  </section>
+</Base>
+
+<style>
+  .fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+  .fiche dt { font-weight: 600; color: var(--doux); }
+  .fiche dd { margin: 0; }
+  .doux { color: var(--doux); font-size: .95rem; margin-top: 16px; }
+  @media (max-width: 560px) { .fiche { grid-template-columns: 1fr; } .fiche dd { margin-bottom: 8px; } }
+</style>
