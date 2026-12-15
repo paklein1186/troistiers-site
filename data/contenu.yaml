@@ -176,15 +176,20 @@ liens:
   changethegame_guilde: "https://changethegame.xyz/guilds/4964c699-4684-43a9-b508-cee21c77e24e"
 
 # Page Partenaires (/partenaires), liste donnée par PA le 1/12/2026. Chaque partenaire : nom, precision (facultatif),
-# lien (facultatif : seulement une adresse vérifiée).
+# lien (facultatif : seulement une adresse vérifiée). Retour de Yan (15/12) : la page nomme d'abord les types de
+# partenariat (`partenariat` : nom court affiché en étiquette, `forme` : ce qu'on vit ensemble), puis une seule liste.
 partenaires:
   financements:
     titre: Ils financent nos actions
+    partenariat: Financement
+    forme: "Des pouvoirs publics et des programmes européens financent nos accompagnements, nos coopérations et nos études."
     liste:
       - { nom: "Service public de Wallonie, SPW Ruralité", logo: /partenaires/spw.png, precision: "Marché public d'accompagnement des tiers-lieux ruraux wallons" }
       - { nom: "Union européenne, programme Erasmus+", logo: /partenaires/ue-cofinance.svg, precision: "Projets européens de coopération et de mobilité" }
   territoriaux:
     titre: Partenaires territoriaux
+    partenariat: Terrain
+    forme: "Avec des acteurs ancrés en Wallonie, nous accompagnons des lieux, croisons nos expertises et ouvrons des solutions de financement."
     liste:
       - { nom: "Les GAL", precision: "Groupes d'action locale" }
       - { nom: "Institut Eco-Conseil", logo: /partenaires/eco-conseil.png, lien: "https://www.eco-conseil.be/" }
@@ -195,6 +200,8 @@ partenaires:
       - { nom: "Groupe One", logo: /partenaires/groupe-one.png, lien: "https://www.groupeone.be/" }
   reseaux:
     titre: Réseaux et compagnons de route
+    partenariat: Réseaux et recherche
+    forme: "Avec des réseaux de lieux, des acteurs européens et la recherche, nous partageons des méthodes, des données et des chantiers communs."
     liste:
       - { nom: "Banque des Territoires", logo: /partenaires/banque-territoires.svg, lien: "https://www.banquedesterritoires.fr/" }
       - { nom: "ACTED", logo: /partenaires/acted.png, lien: "https://www.acted.org/" }
