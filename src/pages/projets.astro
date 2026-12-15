@@ -56,12 +56,12 @@ const modeDemo = !baseConfiguree();
 
   {modeDemo ? (
     <section class="bloc">
-      <Liste elements={k.projets.map((p) => ({ cle: p.famille, titre: p.titre, texte: p.texte, etat: NATURES[p.nature] }))} />
+      <Liste niveau={2} elements={k.projets.map((p) => ({ cle: p.famille, titre: p.titre, texte: p.texte, etat: NATURES[p.nature] }))} />
       <p class="doux">Liste d'exemple : la base Trois-Tiers n'est pas branchée sur ce site.</p>
       <div class="t3">
         {missions.missions.map((m) => (
           <div class="cellule">
-            <h3>{m.titre}</h3>
+            <h2 class="h3">{m.titre}</h2>
             <p>{m.resume}</p>
             <p class="doux" style="font-size:.92rem">{m.personnes.join(" · ")}</p>
             {voitDetail && <p style="font-size:.94rem">{m.detail_membres}</p>}
@@ -153,7 +153,7 @@ const modeDemo = !baseConfiguree();
 </Base>
 
 <style>
-  .puce.quete { background: var(--accent, #a95a36); color: #fff; text-decoration: none; }
+  .puce.quete { background: var(--accent, #9e5230); color: #fff; text-decoration: none; }
   .recherche { display: flex; gap: 8px; flex-wrap: wrap; }
   .recherche input { flex: 1 1 240px; min-height: 44px; }
   .rangs-filtres { display: grid; gap: 10px; }

@@ -8,7 +8,7 @@ const NOM_SPHERE: Record<string, string> = { generaliste: "Généraliste", socio
 // Numéro affiché de chaque étape (P0 → 0 … P9 → 9 ; transversal → ∞).
 const numero = (id: string) => (id === "PT" ? "∞" : id.slice(1));
 const total = etapes.liste.reduce((n, e) => n + e.competences.length, 0);
-const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosphere: "var(--porter)", biosphere: "var(--lier)", generaliste: "var(--encre)" };
+const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosphere: "var(--porter)", biosphere: "var(--accent)", generaliste: "var(--encre)" };
 ---
 <Base titre="Le 360°" description="Sociosphère, technosphère, biosphère : le portefeuille d'accompagnement des lieux de Trois-Tiers.">
   <section class="hero">
@@ -22,7 +22,7 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
       {spheres.liste.map((s) => (
         <a class="cellule sphere" href={`#${s.id}`} style={`--c:${couleur[s.id]}`}>
           {s.angle && <p class="surtitre">{s.angle}</p>}
-          <h3>{s.titre}</h3>
+          <h2 class="h3">{s.titre}</h2>
           <p>{s.texte}</p>
         </a>
       ))}
@@ -138,7 +138,7 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
   .pastilles li { background: var(--discret); border: 1px solid var(--trait); border-radius: 999px; padding: 4px 12px; font-size: .93rem; }
   @media (max-width: 620px) { .etape summary { grid-template-columns: 40px minmax(0, 1fr); } .etape .compte { display: none; } }
   .sphere { --tiers: var(--c) !important; text-decoration: none; color: var(--encre); }
-  .sphere h3 { color: var(--c); }
+  .sphere h2 { color: var(--c); }
   .volet { border-top: 3px solid var(--c); padding-top: 10px; }
   .volet summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
   .volet summary::-webkit-details-marker { display: none; }
