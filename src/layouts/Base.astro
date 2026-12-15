@@ -380,7 +380,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       <div class="enveloppe">
         <span>{["Trois-Tiers asbl", coord.adresse, coord.numero_entreprise].filter((x) => !manque(x)).join(" · ")} · contenus sous licence CC BY-SA 4.0</span>
         <span>
-          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un jeton d'accès</a>
+          <a href="/carte">Carte des lieux</a> · <a href="/contact">Contact</a>{lienLettre() && <> · <a href={lienLettre()!} rel="noopener">Lettre d'information</a></>} · <a href="/adherer">Adhérer</a> · <a href="/code">J'ai un jeton d'accès</a> · <a href="/mentions-legales">Mentions légales et confidentialité</a>
           {aLeBadge(u, "equipe") && <> · <a href="/admin">Administration</a></>}
         </span>
         {reseaux.length > 0 && (

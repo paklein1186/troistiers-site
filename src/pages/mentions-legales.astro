@@ -1,0 +1,183 @@
+---
+// Mentions légales et confidentialité (15/12/2026, projet rédigé par Claude d'après ce que fait réellement le site ;
+// à valider par PA). Coordonnées lues dans data/contenu.yaml (contact) ; une information inconnue s'affiche
+// « à compléter », jamais inventée.
+import Base from "../layouts/Base.astro";
+import AFaire from "../components/AFaire.astro";
+import { chargerContenu } from "../lib/contenu";
+
+const c = chargerContenu().contact;
+const maj = "15 décembre 2026";
+---
+<Base titre="Mentions légales et confidentialité" description="Qui publie troistiers.space, où il est hébergé, quelles données le site traite, pourquoi, où elles vivent et comment exercer vos droits.">
+  <section class="hero">
+    <p class="surtitre">Trois-Tiers</p>
+    <h1>Mentions légales et confidentialité</h1>
+    <p class="intro">Le site ne dépose que les cookies nécessaires à la connexion, ne mesure pas l'audience et ne vend
+      aucune donnée. Voici le détail. Mise à jour : {maj}.</p>
+  </section>
+
+  <article class="bloc texte-legal">
+    <nav class="sommaire" aria-label="Sur cette page">
+      <a href="#editeur">Éditeur</a> · <a href="#hebergement">Hébergement</a> · <a href="#licences">Licences</a> ·
+      <a href="#donnees">Données personnelles</a> · <a href="#cookies">Cookies</a> · <a href="#droits">Vos droits</a>
+    </nav>
+
+    <h2 id="editeur">Éditeur du site</h2>
+    <p>
+      Trois-Tiers asbl (association sans but lucratif de droit belge)<br />
+      Siège : <AFaire v={c.adresse} /><br />
+      Numéro d'entreprise et de TVA : <AFaire v={c.numero_entreprise} /><br />
+      Contact : <a href={`mailto:${c.email}`}>{c.email}</a><br />
+      Responsable de la publication : <AFaire quoi="nom et fonction à compléter" />
+    </p>
+
+    <h2 id="hebergement">Hébergement</h2>
+    <p>Le site est hébergé par Infomaniak Network SA, Rue Eugène-Marziano 25, 1227 Les Acacias (Genève), Suisse
+      (<a href="https://www.infomaniak.com" rel="noopener">infomaniak.com</a>). La Suisse est reconnue par l'Union européenne
+      comme offrant une protection adéquate des données.</p>
+
+    <h2 id="licences">Licences et crédits</h2>
+    <p>Les textes du site sont publiés sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">Creative
+      Commons BY-SA 4.0</a> : vous pouvez les reprendre et les adapter en citant Trois-Tiers et en partageant dans les mêmes
+      conditions. Le code du site est libre (licence AGPL-3.0). Les photos restent la propriété de leurs auteur·es et ne sont pas
+      couvertes par cette licence ; les crédits figurent à côté des photos quand ils sont connus. Le fond de carte vient
+      d'<a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (© les contributeurs et contributrices
+      d'OpenStreetMap).</p>
+
+    <h2 id="donnees">Données personnelles</h2>
+    <p>Trois-Tiers asbl est responsable des traitements décrits ici. Elle applique le règlement général sur la protection des
+      données (RGPD). Nous ne collectons que ce qui sert à faire fonctionner le réseau, et nous ne vendons ni ne louons aucune
+      donnée.</p>
+
+    <h3>Ce que le site traite, et pourquoi</h3>
+    <div class="defile">
+      <table class="large">
+        <thead><tr><th>Quand</th><th>Données</th><th>Pourquoi</th><th>Base légale</th><th>Durée</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="quand">Vous visitez le site</td>
+            <td data-libelle="Données">Adresse IP, pages demandées (journaux techniques de l'hébergeur)</td>
+            <td data-libelle="Pourquoi">Sécurité et bon fonctionnement</td>
+            <td data-libelle="Base légale">Intérêt légitime</td>
+            <td data-libelle="Durée"><AFaire quoi="durée des journaux d'Infomaniak à compléter" /></td>
+          </tr>
+          <tr>
+            <td class="quand">Vous écrivez par un formulaire (contact, premier appel, proposer un événement, une rencontre ou une ressource)</td>
+            <td data-libelle="Données">Nom, adresse e-mail, votre message</td>
+            <td data-libelle="Pourquoi">Vous répondre, traiter votre proposition</td>
+            <td data-libelle="Base légale">Votre demande (mesures précontractuelles) ou intérêt légitime</td>
+            <td data-libelle="Durée">Jusqu'au traitement de la demande, puis effacement par la coordination ; <AFaire quoi="durée maximale à fixer" /></td>
+          </tr>
+          <tr>
+            <td class="quand">Vous vous connectez</td>
+            <td data-libelle="Données">Identifiant, nom et adresse e-mail de votre compte ChangeTheGame, statut d'adhésion et badges</td>
+            <td data-libelle="Pourquoi">Ouvrir l'espace membre et les accès qui correspondent à votre statut</td>
+            <td data-libelle="Base légale">Contrat (adhésion) ou consentement (compte sans adhésion)</td>
+            <td data-libelle="Durée">Tant que le compte existe</td>
+          </tr>
+          <tr>
+            <td class="quand">Vous participez à un projet</td>
+            <td data-libelle="Données">Votre nom, votre rôle, votre intention en une phrase, les tâches que vous portez</td>
+            <td data-libelle="Pourquoi">Organiser le travail commun ; affichage selon le niveau de visibilité du projet</td>
+            <td data-libelle="Base légale">Intérêt légitime et votre demande pour rejoindre</td>
+            <td data-libelle="Durée">La durée du projet, puis 3 mois en lecture pour l'équipe</td>
+          </tr>
+          <tr>
+            <td class="quand">Vous présentez votre lieu ou répondez à une enquête</td>
+            <td data-libelle="Données">Vos réponses, les documents que vous déposez</td>
+            <td data-libelle="Pourquoi">Décrire le lieu, ses besoins, nourrir l'observatoire (agrégats d'au moins 3 lieux)</td>
+            <td data-libelle="Base légale">Consentement</td>
+            <td data-libelle="Durée"><AFaire quoi="durée à compléter" /></td>
+          </tr>
+          <tr>
+            <td class="quand">Vous interrogez l'Agent Space2</td>
+            <td data-libelle="Données">Vos questions et les réponses, le nombre de questions du mois</td>
+            <td data-libelle="Pourquoi">Répondre, garder vos conversations, appliquer le quota</td>
+            <td data-libelle="Base légale">Contrat (adhésion)</td>
+            <td data-libelle="Durée"><AFaire quoi="durée à compléter" /> ; compteur : le mois en cours</td>
+          </tr>
+          <tr>
+            <td class="quand">Vous adhérez ou achetez des questions</td>
+            <td data-libelle="Données">Données de paiement (traitées par Stripe, jamais par le site)</td>
+            <td data-libelle="Pourquoi">Encaisser la cotisation</td>
+            <td data-libelle="Base légale">Contrat et obligations comptables</td>
+            <td data-libelle="Durée">Pièces comptables : 7 ans (obligation légale belge)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Où vivent ces données</h3>
+    <p>Chaque information n'est gardée qu'à un seul endroit :</p>
+    <ul>
+      <li><strong>ChangeTheGame</strong> (plateforme de la communauté) : votre compte, votre adhésion, vos badges, les quêtes.
+        Hébergement : Supabase, <AFaire quoi="région à compléter" />.</li>
+      <li><strong>Base de Trois-Tiers</strong> : projets, équipes, messages des formulaires. Supabase, région Union européenne
+        (Francfort), sauvegardée chaque nuit sur un ordinateur de l'association.</li>
+      <li><strong>Space2</strong> (l'assistant du réseau) : fiches des lieux, entretiens, enquêtes, conversations de l'Agent
+        Space2. Service de calcul chez Render (<AFaire quoi="région à compléter" />), données chez Supabase
+        (<AFaire quoi="région à compléter" />).</li>
+      <li><strong>Odoo</strong> : inscriptions aux événements et lettre d'information.</li>
+      <li><strong>Stripe</strong> : paiements des cotisations.</li>
+    </ul>
+
+    <h3>Intelligence artificielle</h3>
+    <p>L'entretien de présentation et l'Agent Space2 s'appuient sur des modèles de langage d'Anthropic (Claude) et sur le
+      service de recherche de Voyage AI, deux entreprises établies aux États-Unis : vos messages leur sont transmis pour
+      produire la réponse. Garanties encadrant ce transfert : <AFaire quoi="à compléter (clauses contractuelles types ou cadre
+      de protection des données UE–États-Unis)" />. Le reste du site n'envoie aucun contenu à un fournisseur d'intelligence
+      artificielle.</p>
+
+    <h3>Qui y a accès</h3>
+    <p>La coordination de Trois-Tiers, et pour un projet, son équipe selon le niveau de visibilité choisi. Les prestataires
+      cités ci-dessus n'agissent que pour faire fonctionner le service. Aucune donnée n'est cédée à des fins commerciales.</p>
+
+    <h2 id="cookies">Cookies</h2>
+    <p>Le site ne dépose que des cookies nécessaires, qui ne demandent pas de consentement. Aucun cookie de mesure d'audience
+      ni de publicité, aucun outil de suivi.</p>
+    <div class="defile">
+      <table>
+        <thead><tr><th>Nom</th><th>Rôle</th><th>Durée</th></tr></thead>
+        <tbody>
+          <tr><td><code>tt_session</code></td><td>Vous garder connecté·e</td><td>14 jours</td></tr>
+          <tr><td><code>tt_ctg</code></td><td>Jetons de connexion à ChangeTheGame, chiffrés</td><td>14 jours</td></tr>
+          <tr><td><code>tt_oauth</code></td><td>Sécuriser le passage par la page de connexion</td><td>10 minutes</td></tr>
+          <tr><td><code>tt_apport</code></td><td>Afficher, pendant un entretien, le résumé du document que vous venez de déposer</td><td>Jusqu'à la page suivante</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>La carte charge son fond depuis les serveurs d'OpenStreetMap, qui voient alors votre adresse IP
+      (<a href="https://osmfoundation.org/wiki/Privacy_Policy" rel="noopener">politique de confidentialité d'OpenStreetMap</a>).
+      Les polices de caractères sont servies par le site lui-même.</p>
+
+    <h2 id="droits">Vos droits</h2>
+    <p>Vous pouvez demander à consulter, corriger, effacer ou recevoir vos données, limiter leur usage ou vous y opposer, et
+      retirer à tout moment un consentement donné. Écrivez à <a href={`mailto:${c.email}`}>{c.email}</a> ; nous répondons dans
+      le mois. Votre compte et votre profil se gèrent aussi directement sur ChangeTheGame.</p>
+    <p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez porter plainte auprès de l'Autorité de protection des
+      données, rue de la Presse 35, 1000 Bruxelles
+      (<a href="https://www.autoriteprotectiondonnees.be" rel="noopener">autoriteprotectiondonnees.be</a>).</p>
+  </article>
+</Base>
+
+<style>
+  .texte-legal { max-width: 860px; }
+  .texte-legal h2 { margin-top: 18px; }
+  .texte-legal h3 { margin-top: 6px; }
+  .texte-legal p, .texte-legal li { line-height: 1.6; }
+  .sommaire { font-size: .95rem; }
+  .defile { overflow-x: auto; }
+  .texte-legal table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .texte-legal th, .texte-legal td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--trait); }
+  .texte-legal th { font-weight: 600; }
+  .texte-legal table.large { min-width: 680px; }
+  @media (max-width: 640px) {
+    .texte-legal table.large { min-width: 0; }
+    .texte-legal table.large thead { display: none; }
+    .texte-legal table.large tr { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--trait); }
+    .texte-legal table.large td { display: block; border: 0; padding: 0; }
+    .texte-legal table.large td.quand { font-weight: 600; }
+    .texte-legal table.large td[data-libelle]::before { content: attr(data-libelle) " : "; font-weight: 600; color: var(--doux); }
+  }
+</style>

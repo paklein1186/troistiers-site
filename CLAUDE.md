@@ -323,7 +323,9 @@ pièces jointes non publiques sur Odoo, images Google Docs et vignettes YouTube 
 (décisions de PA, contenus, Odoo / CTG / Stripe, jour J, vérifications). Côté site : anciennes adresses d'Odoo redirigées
 (`src/lib/anciennes-adresses.ts`, 102 adresses du plan du site ; `/event` et `/newslettersub` vers `ODOO_URL` s'il a un autre
 domaine), page 404 (#196) ; accessibilité (#194) et vitesse (#195 : photos WebP par `scripts/optimiser-visuels.mjs`,
-compression gzip `src/lib/compression.ts`). Manque : page « Mentions légales et confidentialité » (puis renvoyer `/terms`).
+compression gzip `src/lib/compression.ts`). Page **`/mentions-legales`** (« Mentions légales et confidentialité », #197, lien dans le pied de page, `/terms` y renvoie) : projet
+rédigé d'après ce que fait le site, **à valider par PA** ; restent « à compléter » : responsable de la publication, régions de
+Supabase de CTG, de Render et de Supabase de Space2, durées de conservation, garanties des transferts vers Anthropic et Voyage AI.
 
 ## Branchements à venir
 

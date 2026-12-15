@@ -25,6 +25,7 @@ const EXACTES: Record<string, string> = {
   "/events": "/agenda",
   "/actu-tiers-lieu-grune": "/actualites",
   "/easter-egg": "/",
+  "/terms": "/mentions-legales",
 };
 
 /** Préfixes : l'adresse et tout ce qui est en dessous (« /shop » et « /shop/… »). */
