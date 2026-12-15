@@ -275,7 +275,10 @@ PR #182 à #184 et space2#18, fusionnées.
   dans le yaml sans être affiché). Ensuite (accord de PA du 15/12) : **accueil par pertinence** (les directions du profil
   choisi d'abord, puis « Aussi utile » : celles des autres profils, sans doublon) ; rubrique **Actualités** (ex-Événements :
   Nouvelles du réseau, Agenda, Tiers à Tiers et expéditions ; les nouvelles quittent Apprendre). Pas retenu pour l'instant :
-  offre « faire à la place », Instagram, Partenaires sans catégories, observatoire ludique, compétences lisibles par les IA.
+  offre « faire à la place », Instagram, observatoire ludique, compétences lisibles par les IA. **Partenaires** (retour de Yan,
+  15/12) : d'abord les types de partenariat (`partenariat` et `forme` dans `contenu.yaml`, plus « Adhésion d'équipe » pour les
+  organisations lues chez CTG ; textes proposés par Claude, à corriger par PA), puis une seule liste alphabétique avec
+  l'étiquette du type. Capitalisation et Savoirs se renvoient l'une à l'autre.
 - **Visibilité des quêtes CTG** : `public_visibility = 'private'` (le défaut) veut dire « absente des sites extérieurs », pas
   « cachée » ; dans CTG, toute quête publiée se consulte (migration CTG 20261127160000). Ce n'est donc pas une faille.
 
