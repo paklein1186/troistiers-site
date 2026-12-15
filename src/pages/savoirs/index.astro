@@ -1,4 +1,5 @@
 ---
+import { nombreSavoirs } from "../../lib/nombre-savoirs";
 import Base from "../../layouts/Base.astro";
 import CarteSavoir from "../../components/CarteSavoir.astro";
 import Liste from "../../components/Liste.astro";
@@ -11,6 +12,7 @@ const arbre = chargerSavoirs();
 const q = (Astro.url.searchParams.get("q") ?? "").slice(0, 120).trim();
 const trouvailles = q ? chercherSavoirs(arbre, q) : [];
 const liste = sections(arbre);
+const nb = await nombreSavoirs(); // articles, rencontres et fiches de capitalisation (15/12)
 const total = arbre.articles.length;
 // Tiers à Tiers intégrés aux Savoirs (review d'Eveline, H9, 10/12).
 const rencontres = chargerTiersATiers().rencontres.filter((r) => r.article);
@@ -25,7 +27,7 @@ const fil = (id: number) => {
   <section class="hero">
     <p class="surtitre">Apprendre</p>
     <h1>Savoirs</h1>
-    <p class="lead">Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, rencontres Tiers à Tiers, journées collectives, boîte à outils, notes de lecture et publications. {total + rencontres.length} articles : le début de chacun en libre accès, le texte complet pour les membres.</p>
+    <p class="lead">Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, rencontres Tiers à Tiers, journées collectives, boîte à outils, notes de lecture et publications. {nb.total} articles : le début de chacun en libre accès, le texte complet pour les membres.</p>
     <p><a href="/agent-space2">Une question ? L'agent Space2 cherche pour vous dans tous ces savoirs →</a></p>
     <form class="recherche" method="get" action="/savoirs" role="search">
       <label class="visuellement-cache" for="q">Chercher dans les savoirs</label>

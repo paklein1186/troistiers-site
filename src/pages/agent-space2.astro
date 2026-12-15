@@ -3,8 +3,7 @@ import Base from "../layouts/Base.astro";
 import { chargerCommunaute } from "../lib/config";
 import { niveauAcces } from "../lib/acces";
 import { reglagesBibliotheque } from "../lib/bibliotheque";
-import { chargerSavoirs } from "../lib/savoirs";
-import { chargerTiersATiers } from "../lib/accompagnement";
+import { nombreSavoirs } from "../lib/nombre-savoirs";
 import { chargerLieux, dansLesPays } from "../lib/space2";
 import { chargerContenu } from "../lib/contenu";
 
@@ -16,7 +15,7 @@ const u = Astro.locals.utilisateur;
 const niveau = niveauAcces(c, u, "bibliotheque");
 const inclus = reglagesBibliotheque(c).quota;
 const essai = reglagesBibliotheque(c, "resume").quota;
-const nbSavoirs = chargerSavoirs().articles.length + chargerTiersATiers().rencontres.filter((r) => r.article).length;
+const nbSavoirs = (await nombreSavoirs()).total;
 let nbLieux: number | null = null;
 try {
   const { lieux, exemple } = await Promise.race([
