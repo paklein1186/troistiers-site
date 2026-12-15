@@ -28,6 +28,7 @@ const { precedent, suivant } = voisins(arbre, s.id);
 const parent = fil.at(-1);
 ---
 <Base titre={s.titre} description={s.resume ?? `${s.titre} : bibliothèque ouverte de Trois-Tiers.`}>
+  <p class="retour"><a class="bouton creux" href={parent ? lienSavoir(parent) : "/savoirs"}>← {parent ? `Retour à « ${parent.titre} »` : "Retour aux savoirs"}</a></p>
   <nav class="fil" aria-label="Fil d'Ariane">
     <a href="/savoirs">Savoirs</a>
     {fil.map((a) => <><span aria-hidden="true">›</span><a href={lienSavoir(a)}>{a.titre}</a></>)}
@@ -58,6 +59,8 @@ const parent = fil.at(-1);
     </section>
   )}
 
+  <p class="retour"><a href={parent ? lienSavoir(parent) : "/savoirs"}>← {parent ? `Retour à « ${parent.titre} »` : "Retour aux savoirs"}</a> · <a href="/savoirs">Tous les savoirs</a></p>
+
   {(precedent || suivant) && (
     <nav class="voisins" aria-label="Articles voisins">
       {precedent ? <a class="cellule" href={lienSavoir(precedent)} rel="prev"><span class="surtitre">← Précédent</span><span>{precedent.icone} {precedent.titre}</span></a> : <span />}
@@ -72,6 +75,7 @@ const parent = fil.at(-1);
 </Base>
 
 <style>
+  .retour { margin: 0 0 12px; }
   .fil { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: .9rem; color: var(--doux); margin-bottom: 18px; }
   .fil a { color: var(--doux); text-decoration: none; overflow-wrap: anywhere; }
   .fil a:hover { color: var(--accent); text-decoration: underline; }

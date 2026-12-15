@@ -24,7 +24,6 @@ if (comActive()) {
 ---
 <Base titre="Accueil" description="Trois-Tiers, réseau et communauté apprenante des lieux à haute valeur ajoutée territoriale en Belgique.">
   <section class="hero">
-    <p class="surtitre">Réseau et communauté apprenante des lieux à haute valeur ajoutée territoriale · Belgique</p>
     <h1>Des lieux qui font vivre les territoires</h1>
     <p class="lead">Trois-Tiers accompagne la création et le développement de lieux à haute valeur ajoutée territoriale. Nous relions celles et ceux qui les font vivre, nous les aidons à trouver les ressources qui leur manquent et nous portons leur voix auprès des décideurs.</p>
     <div class="chiffres">{chiffres.map((c) => <span><b>{c.fort}</b> {c.texte}</span>)}</div>
@@ -32,7 +31,7 @@ if (comActive()) {
 
   <section class="bloc" id="profils">
     <h2>Qui êtes-vous ?</h2>
-    <p class="doux">Choisissez votre situation, la page s'adapte.</p>
+    <p class="doux">Choisissez votre situation et découvrez votre parcours.</p>
     <nav class="profils" aria-label="Votre situation">
       {k.profils_accueil.map((p) => (
         <a href={`/?profil=${p.id}#profils`} aria-current={p.id === choisi.id ? "true" : undefined}>{p.libelle}</a>
@@ -71,7 +70,6 @@ if (comActive()) {
     <div class="rangee">
       <a class="bouton" href="/adherer">Adhérer à Trois-Tiers</a>
       <a class="bouton creux" href="/lieux/presenter">Présenter mon lieu</a>
-      <a class="bouton creux" href="/code">J'ai un jeton d'accès</a>
     </div>
   </section>
 </Base>

@@ -43,17 +43,20 @@ spheres:
   liste:
     - id: sociosphere
       titre: Sociosphère
+      angle: L'angle humain
       texte: >-
         Les aspects humains et les dynamiques relationnelles du projet, son pilotage et son ancrage territorial : gouvernance
         partagée et intelligence collective, dynamiques de groupe, création de communautés engagées, facilitation et médiation,
         gestion de projet, animation territoriale, rayonnement et communication.
     - id: technosphere
       titre: Technosphère
+      angle: L'angle technique
       texte: >-
         Les montages juridiques et financiers, les modèles économiques hybrides et circulaires, la gestion administrative et
         comptable, l'urbanisme et le foncier, l'architecture, l'éco-construction et l'éco-rénovation.
     - id: biosphere
       titre: Biosphère
+      angle: L'angle du vivant
       texte: >-
         Le lien aux écosystèmes naturels, à la terre et au vivant : création et gestion de systèmes alimentaires, gestion des
         espaces naturels, préservation et régénération de la biodiversité.

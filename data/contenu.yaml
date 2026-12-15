@@ -9,18 +9,18 @@ chiffres:
   - { fort: 22 lieux, texte: "accompagnés pour la Région wallonne (marché public, depuis 2024)" }   # review d'Eveline, A3
   - { fort: Des dizaines de, texte: lieux sur la carte, source: lieux_carte }
   - { fort: "51", texte: membres de la communauté, source: membres_guilde }   # décompte du 10/12, si la guilde ne répond pas
-  - { fort: 10 étapes, texte: de parcours d'accompagnement }
+  - { fort: 10 étapes à la carte, texte: "d'accompagnement : vous prenez celles qui vous servent" }
 
 # Accueil : « Qui êtes-vous ? ». Chaque profil propose trois directions et une action.
 profils_accueil:
   - id: porteur
     libelle: Porteur de projet
     titre: Vous portez un projet de lieu
-    texte: Une idée, un collectif, parfois déjà un bâtiment. La première étape consiste à savoir si le projet tient, pour qui, et avec quel argent.
+    texte: "Une idée, un collectif, parfois déjà un bâtiment. Chaque projet a son chemin : nous vous aidons à trouver le vôtre."
     directions:
-      - { titre: Le parcours d'accompagnement, texte: "Être outillés en 10 étapes activables séparément.", lien: /accompagner/360#etapes }
-      - { titre: Rencontrer des pairs, texte: "Échanger des expériences avec des pairs qui sont passés par là. Les rendez-vous Tiers à Tiers servent à ça.", lien: /tiers-a-tiers }
-      - { titre: Financer et sécuriser, texte: "Trouver des pistes et outils pour votre montage financier.", lien: /instruments#fonds }
+      - { titre: Des outils pour chaque situation, texte: "Faisabilité, publics, montage, gouvernance : vous prenez ce qui vous sert, quand vous en avez besoin.", lien: /accompagner/360#etapes }
+      - { titre: Rencontrer des pairs, texte: "Échanger avec celles et ceux qui sont passés par là, au sein de la communauté apprenante : équipes de lieux, expert·es, accompagnant·es. Les rendez-vous Tiers à Tiers servent à ça.", lien: /tiers-a-tiers }
+      - { titre: Financer et sécuriser, texte: "Trouver des pistes et outils pour votre montage financier.", lien: /instruments }
     action: { texte: Démarrer mon projet, lien: /accompagner }
   - id: lieu
     libelle: Représentant d'un lieu
@@ -126,7 +126,8 @@ carte:
   pays: [Belgique, Belgium, België, Belgien, BE]
 
 # Page Lieux › Faire réseau (/faire-reseau) : ce que les lieux peuvent mettre en commun. État : « En cours », « En
-# préparation » ou « À construire » ; ne rien annoncer comme acquis qui ne l'est pas. Les chiffres d'impact viennent de
+# préparation » ou « À construire » ; ne rien annoncer comme acquis qui ne l'est pas. L'état est une information interne
+# (retour de Yan du 15/12) : il n'est plus affiché ; « appel » propose à la place une action au visiteur (lien vers /contact). Les chiffres d'impact viennent de
 # l'observatoire Space2 (agrégats seulement).
 faire_reseau:
   intro: "Un lieu seul porte beaucoup : un bâtiment, une équipe, une programmation, des financements à renouveler. Ensemble, les lieux peuvent partager ce qui coûte cher à chacun et peser davantage sur leur territoire. Voici les chantiers de mutualisation que Trois-Tiers ouvre avec les lieux du réseau."
@@ -136,6 +137,8 @@ faire_reseau:
       texte: "Un groupement d'employeurs permet à plusieurs lieux et structures membres de se partager des postes qu'aucun ne pourrait porter seul, avec un vrai contrat pour la personne embauchée."
       exemples: [Coordination ou gestion d'un lieu, Comptabilité et administration, Animation et médiation, Entretien et petites réparations]
       etat: À construire
+      appel: "Regarder les groupements d'employeurs qui existent déjà, ou vous faire accompagner pour en créer un avec d'autres lieux."
+      appel_texte: Nous en parler
     - id: activation
       titre: Activer son territoire
       texte: "Relier les lieux d'un même territoire entre eux et avec ceux qui le font vivre : communes, GAL, associations, entreprises. Repérer ce qui existe, ce qui manque, et qui peut agir."
@@ -148,6 +151,8 @@ faire_reseau:
       texte: "Une journée où les lieux du réseau ouvrent leurs portes en même temps, sous une même bannière : une communication commune, un parcours de visite, et une occasion de faire connaître les lieux à haute valeur ajoutée territoriale au grand public."
       exemples: [Une date commune dans l'année, Un programme et une carte des lieux ouverts, Des visites entre lieux pour les équipes]
       etat: À construire
+      appel: "Votre lieu veut en être ? Dites-le-nous : nous rassemblons les lieux intéressés."
+      appel_texte: Je suis intéressé·e
     - id: financements
       titre: Chercher des financements ensemble
       texte: "Repérer les appels à projets, y répondre à plusieurs quand c'est plus fort, et construire des plans de financement croisés. À plus long terme, une foncière coopérative pour sécuriser les bâtiments."
@@ -233,8 +238,8 @@ adhesion:
     - { q: "Un lieu doit-il adhérer pour faire son entretien de présentation ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
     - { q: "Quels services sont inclus dans l'adhésion ?", r: "Le partage d'expérience (texte complet des savoirs et des Tiers à Tiers), la mise en réseau, 20 % de réduction aux événements et expéditions, rejoindre ou initier des groupes de travail thématiques, et l'agent Space2, l'outil IA de partage d'expérience (50 questions par mois). Les services d'accompagnement (diagnostics, scans, accompagnements) sont payants, à part ; on peut les prépayer ou les offrir sous forme de bons." }
     - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Non : elles sont proposées aux adhérents à tarif membre." }
-    - { q: "Je ne suis pas encore adhérent : puis-je essayer ?", r: "Oui : les rencontres Tiers à Tiers sont ouvertes à tous. Créez un compte gratuit pour poser une question d'essai par mois à l'agent Space2 et lire le début de chaque savoir ; le texte complet et les 50 questions par mois viennent avec l'adhésion." }
-    - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande depuis votre espace membre ; l'équipe de Trois-Tiers la valide." }
+    - { q: "Je ne suis pas encore adhérent : puis-je essayer ?", r: "Oui. Vous pouvez créer un compte gratuit et obtenir un accès restreint :", puces: ["une question d'essai par mois à l'agent Space2", "le début de chaque savoir", "les rencontres Tiers à Tiers, ouvertes à tous"] }
+    - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande depuis votre espace membre, onglet « Mon adhésion » ; l'équipe de Trois-Tiers la reçoit et la valide." }
     - { q: "La cotisation est-elle soumise à la TVA ?", r: "Non, elle en est exonérée." }
     - { q: "Où vont mes données ?", r: "Elles appartiennent à Trois-Tiers, sont hébergées en Europe, et ne sont jamais revendues. Les profils sur ChangeTheGame restent à leurs auteurs." }
 

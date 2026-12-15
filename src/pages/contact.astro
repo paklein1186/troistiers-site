@@ -9,11 +9,11 @@ const email = k.contact.email;
 // Formulaire de contact et de premier appel (étape 6 de l'audit) : le message arrive dans la boîte de la coordination.
 const etat = await traiterEnvoi(Astro, "contact");
 const reseaux = [
-  { nom: "ChangeTheGame", lien: k.liens.changethegame_guilde, quoi: "la guilde Trois-Tiers : quêtes, besoins, coopération" },
-  { nom: "LinkedIn", lien: k.contact.linkedin, quoi: "actualités et offres" },
-  { nom: "Substack", lien: k.contact.substack, quoi: "articles et lettres" },
-  { nom: "Facebook", lien: k.contact.facebook, quoi: "événements et photos" },
-  { nom: "Instagram", lien: k.contact.instagram, quoi: "la vie des lieux en images" },
+  { nom: "ChangeTheGame", icone: "C", couleur: "#2f6f47", lien: k.liens.changethegame_guilde, quoi: "la guilde Trois-Tiers : quêtes, besoins, coopération" },
+  { nom: "LinkedIn", icone: "in", couleur: "#0a66c2", lien: k.contact.linkedin, quoi: "actualités et offres" },
+  { nom: "Substack", icone: "S", couleur: "#ff6719", lien: k.contact.substack, quoi: "articles et lettres" },
+  { nom: "Facebook", icone: "f", couleur: "#1877f2", lien: k.contact.facebook, quoi: "événements et photos" },
+  { nom: "Instagram", icone: "ig", couleur: "#c13584", lien: k.contact.instagram, quoi: "la vie des lieux en images" },
 ].filter((r) => !manque(r.lien));
 if (etat instanceof Response) return etat;
 ---
@@ -52,7 +52,7 @@ if (etat instanceof Response) return etat;
       )}
       <h3>Nous suivre</h3>
       <ul class="reseaux">
-        {reseaux.map((r) => <li><a href={r.lien} rel="noopener">{r.nom}</a> <span class="doux">{r.quoi}</span></li>)}
+        {reseaux.map((r) => <li><a href={r.lien} rel="noopener"><span class="icone-reseau" style={`background:${r.couleur}`} aria-hidden="true">{r.icone}</span>{r.nom}</a> <span class="doux">{r.quoi}</span></li>)}
       </ul>
     </div>
     <div class="panneau">
@@ -66,7 +66,8 @@ if (etat instanceof Response) return etat;
 
 <style>
   .reseaux { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .reseaux a { font-weight: 600; }
+  .reseaux a { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
+  .icone-reseau { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: #fff; font: 700 .8rem var(--corps); text-transform: lowercase; }
   .whatsapp { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; }
   .whatsapp img { width: 132px; height: 132px; border-radius: 10px; background: #fff; padding: 6px; border: 1px solid var(--trait); }
   @media (max-width: 480px) { .whatsapp { grid-template-columns: minmax(0, 1fr); } }

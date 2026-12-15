@@ -6,7 +6,6 @@ import { chargerContenu } from "../lib/contenu";
 // faire_reseau). Les chiffres d'impact sont passés dans l'Observatoire.
 const k = chargerContenu();
 const contenu = k.faire_reseau;
-const ETATS: Record<string, string> = { "En cours": "encours", "En préparation": "preparation", "À construire": "construire" };
 ---
 <Base titre="Faire réseau" description="Ce que les lieux à haute valeur ajoutée territoriale mettent en commun : emplois partagés, activation territoriale, portes ouvertes, financements.">
   <section class="hero">
@@ -24,10 +23,10 @@ const ETATS: Record<string, string> = { "En cours": "encours", "En préparation"
     <div class="t2">
       {(contenu?.mutualisations ?? []).map((m) => (
         <article class="cellule mutualisation" id={m.id}>
-          <span class={`etat ${ETATS[m.etat] ?? ""}`}>{m.etat}</span>
           <h3>{m.titre}</h3>
           <p>{m.texte}</p>
           {m.exemples?.length && <ul class="simple">{m.exemples.map((x) => <li>{x}</li>)}</ul>}
+          {m.appel && <p class="appel">{m.appel} <a href="/contact">{m.appel_texte ?? "Nous écrire"} →</a></p>}
           {m.lien && <a href={m.lien}>{m.lien_texte ?? "En savoir plus"}</a>}
         </article>
       ))}
@@ -55,9 +54,6 @@ const ETATS: Record<string, string> = { "En cours": "encours", "En préparation"
   .titre-bloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
   .synthese { margin-top: 4px; }
   .petit { font-size: .92rem; }
+  .appel { font-weight: 600; }
   .mutualisation { display: grid; gap: 8px; align-content: start; }
-  .etat { justify-self: start; font-size: .78rem; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--discret); color: var(--doux); }
-  .etat.encours { background: var(--accent-doux); color: var(--accent); }
-  .etat.preparation { border: 1px solid var(--trait); }
-  .etat.construire { border: 1px dashed var(--trait); background: transparent; }
 </style>

@@ -44,8 +44,8 @@ const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif 
       {dejaAdherent && <p class="avertissement">Vous êtes déjà adhérent·e. Vous pouvez payer des sièges pour d'autres personnes de votre organisation, ou les offrir.</p>}
       {rejoindre ? (
         <>
-          <p><a class="bouton" href={rejoindre}>{dejaAdherent ? "Payer des sièges sur ChangeTheGame" : "Adhérer sur ChangeTheGame"}</a></p>
-          <p class="doux petit">Sur ChangeTheGame, vous vous connectez (ou vous créez un compte), vous choisissez de payer pour vous seul·e ou au nom d'une entité, combien de sièges, et si l'adhésion se renouvelle d'elle-même. Paiement en ligne, sur le compte de Trois-Tiers. Vous revenez ensuite ici.</p>
+          <p><a class="bouton" href={rejoindre}>{dejaAdherent ? "Payer des sièges" : "Adhérer"}</a></p>
+          <p class="doux petit">Le bouton vous conduit sur ChangeTheGame, la plateforme du réseau plus large auquel Trois-Tiers est relié : c'est là que vivent les comptes, les adhésions et les groupes. Vous vous connectez ou vous créez un compte (gratuit), vous payez votre adhésion à Trois-Tiers pour vous seul·e ou pour plusieurs personnes de votre organisation, puis vous revenez ici, dans l'espace membre.</p>
         </>
       ) : (
         <p><a class="bouton" href="/contact">Nous écrire pour adhérer</a></p>
@@ -77,7 +77,7 @@ const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif 
     <section class="bloc">
       <h2>Questions fréquentes</h2>
       <div class="faq">
-        {adhesion.faq.map((f) => <details><summary>{f.q}</summary><p>{f.r}</p></details>)}
+        {adhesion.faq.map((f) => <details><summary>{f.q}</summary><p>{f.r}</p>{f.puces?.length && <ul>{f.puces.map((x) => <li>{x}</li>)}</ul>}</details>)}
       </div>
     </section>
   )}

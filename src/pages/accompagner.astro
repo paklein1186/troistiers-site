@@ -11,28 +11,33 @@ import Base from "../layouts/Base.astro";
     <p class="lead">Une idée de lieu partagé, un collectif, parfois déjà un bâtiment, mais le chemin reste flou. Trois-Tiers accompagne les premières étapes : poser les bases, clarifier la vision, fédérer le collectif et construire un projet ancré dans son territoire.</p>
   </section>
 
+  <section class="bloc premier-contact">
+    <h2>Tout commence par un appel de 30 minutes, gratuit</h2>
+    <p>Écrivez-nous : on fixe ensemble un appel pour écouter votre projet (le type de lieu imaginé, les ressources déjà là, vos besoins immédiats ou futurs), puis on vous oriente vers ce qui vous sera le plus utile.</p>
+    <p>Pour que cet appel soit efficace, vous pouvez en parallèle faire l'autodiagnostic gratuit : quelques questions qui vous aident à poser votre projet à plat avant d'en parler.</p>
+    <div class="rangee">
+      <a class="bouton" href="/contact">Demander un premier appel</a>
+      <a class="bouton creux" href="/lieux/presenter">Faire l'autodiagnostic</a>
+    </div>
+  </section>
+
   <section class="bloc">
+    <h2>Selon votre projet, ensuite</h2>
     <div class="t3">
       <div class="cellule">
-        <p class="surtitre">1 · Premier contact</p>
-        <h3>Un appel gratuit de 30 minutes</h3>
-        <p>On écoute votre projet : le type de lieu imaginé, les ressources déjà là, vos besoins immédiats ou futurs. Puis on vous oriente vers l'accompagnement le plus adapté.</p>
-      </div>
-      <div class="cellule">
-        <p class="surtitre">2 · Comprendre et s'aligner</p>
-        <h3>La Fresque des Tiers-Lieux</h3>
+        <h3>Comprendre et s'aligner : la Fresque des Tiers-Lieux</h3>
         <p>Un atelier coopératif pour comprendre ce qu'est (et n'est pas) un tiers-lieu et partager une culture commune. En atelier d'une demi-journée, ou en version immersive d'une journée avec une visite de votre lieu. Vous repartez avec une vision partagée et un plan d'action.</p>
       </div>
       <div class="cellule">
-        <p class="surtitre">3 · Approfondir</p>
-        <h3>Un accompagnement sur mesure</h3>
+        <h3>Approfondir : un accompagnement sur mesure</h3>
         <p>Diagnostic, ateliers, gouvernance partagée, modèle économique, montage juridique, foncier : un programme co-construit avec votre équipe, mené par Trois-Tiers ou par un membre du réseau d'accompagnant·es.</p>
         <a href="/accompagner/sur-mesure">Comment ça se passe</a>
       </div>
-    </div>
-    <div class="rangee">
-      <a class="bouton" href="/contact">Demander un premier appel</a>
-      <a class="bouton creux" href="/instruments">Financer et outiller votre projet</a>
+      <div class="cellule">
+        <h3>Financer et outiller</h3>
+        <p>Subsides, coopérateurs, banques, mécènes, foncier, outils numériques : les pistes pour votre montage.</p>
+        <a href="/instruments">Financer et outiller votre projet</a>
+      </div>
     </div>
   </section>
 
@@ -45,3 +50,7 @@ import Base from "../layouts/Base.astro";
     </div>
   </section>
 </Base>
+
+<style>
+  .premier-contact { border-left: 4px solid var(--accent); padding-left: clamp(14px, 3vw, 24px); }
+</style>
