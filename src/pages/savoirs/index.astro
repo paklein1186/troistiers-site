@@ -43,7 +43,7 @@ const fil = (id: number) => {
       {trouvailles.length > 0 && (
         <ol class="resultats">
           {trouvailles.map((t) => (
-            <li>
+            <li data-no-translate lang="fr">
               <a href={lienSavoir(t.savoir)}><span aria-hidden="true">{t.savoir.icone ?? "📄"}</span> {t.savoir.titre}</a>
               {fil(t.savoir.id) && <p class="surtitre">{fil(t.savoir.id)}</p>}
               {t.extrait && <p class="doux">{t.extrait}</p>}
@@ -65,7 +65,7 @@ const fil = (id: number) => {
             <CarteSavoir arbre={arbre} s={s} grande />
             {sous.length > 0 && (
               <ul class="puces" aria-label={`Rubriques de ${s.titre}`}>
-                {sous.map((e) => <li><a class="pastille" href={lienSavoir(e)}>{e.icone && <span aria-hidden="true">{e.icone} </span>}{e.titre} <span class="n">{descendants(arbre, e.id).length}</span></a></li>)}
+                {sous.map((e) => <li data-no-translate lang="fr"><a class="pastille" href={lienSavoir(e)}>{e.icone && <span aria-hidden="true">{e.icone} </span>}{e.titre} <span class="n">{descendants(arbre, e.id).length}</span></a></li>)}
               </ul>
             )}
           </div>
@@ -78,7 +78,7 @@ const fil = (id: number) => {
     <h2>Les rencontres Tiers à Tiers</h2>
     <p>Des lieux partagent ce qu'ils ont appris, en ligne. Les rencontres sont ouvertes à tous (<a href="/tiers-a-tiers">prochaines dates</a>) ; leurs comptes rendus sont rangés ici.</p>
     <ul class="simple">
-      {rencontres.map((r) => <li><a href={`/tiers-a-tiers/${r.id}`}>{r.titre}</a>{r.invite && <span class="doux"> · avec {r.invite}</span>}<br /><span class="doux">{r.resume}</span></li>)}
+      {rencontres.map((r) => <li data-no-translate lang="fr"><a href={`/tiers-a-tiers/${r.id}`}>{r.titre}</a>{r.invite && <span class="doux"> · avec {r.invite}</span>}<br /><span class="doux">{r.resume}</span></li>)}
     </ul>
   </section>
 

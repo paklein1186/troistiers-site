@@ -31,12 +31,12 @@ const parent = fil.at(-1);
   <p class="retour"><a class="bouton creux" href={parent ? lienSavoir(parent) : "/savoirs"}>← {parent ? `Retour à « ${parent.titre} »` : "Retour aux savoirs"}</a></p>
   <nav class="fil" aria-label="Fil d'Ariane">
     <a href="/savoirs">Savoirs</a>
-    {fil.map((a) => <><span aria-hidden="true">›</span><a href={lienSavoir(a)}>{a.titre}</a></>)}
+    {fil.map((a) => <><span aria-hidden="true">›</span><a href={lienSavoir(a)} data-no-translate lang="fr">{a.titre}</a></>)}
   </nav>
 
   <header class="entete">
     {s.icone && <span class="icone" aria-hidden="true">{s.icone}</span>}
-    <h1>{s.titre}</h1>
+    <h1 data-no-translate lang="fr">{s.titre}</h1>
   </header>
   {s.couverture && <img class="couverture" src={s.couverture} alt="" decoding="async" />}
 
@@ -45,7 +45,7 @@ const parent = fil.at(-1);
   {sommaire.length >= 4 && (
     <details class="sommaire">
       <summary>Sommaire</summary>
-      <ol>{sommaire.map((t) => <li><a href={`#${t.id}`}>{t.titre}</a></li>)}</ol>
+      <ol>{sommaire.map((t) => <li data-no-translate lang="fr"><a href={`#${t.id}`}>{t.titre}</a></li>)}</ol>
     </details>
   )}
 
@@ -63,8 +63,8 @@ const parent = fil.at(-1);
 
   {(precedent || suivant) && (
     <nav class="voisins" aria-label="Articles voisins">
-      {precedent ? <a class="cellule" href={lienSavoir(precedent)} rel="prev"><span class="surtitre">← Précédent</span><span>{precedent.icone} {precedent.titre}</span></a> : <span />}
-      {suivant ? <a class="cellule suivant" href={lienSavoir(suivant)} rel="next"><span class="surtitre">Suivant →</span><span>{suivant.icone} {suivant.titre}</span></a> : <span />}
+      {precedent ? <a class="cellule" href={lienSavoir(precedent)} rel="prev"><span class="surtitre">← Précédent</span><span data-no-translate lang="fr">{precedent.icone} {precedent.titre}</span></a> : <span />}
+      {suivant ? <a class="cellule suivant" href={lienSavoir(suivant)} rel="next"><span class="surtitre">Suivant →</span><span data-no-translate lang="fr">{suivant.icone} {suivant.titre}</span></a> : <span />}
     </nav>
   )}
 

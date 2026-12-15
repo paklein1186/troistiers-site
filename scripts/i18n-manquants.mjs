@@ -13,7 +13,7 @@ const connus = new Set(Object.keys(dico).map((k) => k.replace(/\s+/g, " ").trim(
 
 const plan = await (await fetch(`${site}/sitemap.xml`, { headers: entetes })).text();
 const FIXES = new Set(["/lieux/presenter", "/actualites/opportunites", "/actualites/capitalisation"]);
-const fiche = (p) => /^\/(tiers-a-tiers|projets|lieux|actualites)\/./.test(p) && !FIXES.has(p);
+const fiche = (p) => /^\/(tiers-a-tiers|projets|lieux|actualites|savoirs)\/./.test(p) && !FIXES.has(p);
 // Fiches dynamiques (articles, nouvelles, projets, lieux) : leur contenu reste en français ; une de chaque sorte suffit pour le cadre.
 const vues = new Set();
 const pages = [...plan.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname).filter((p) => !/^\/en(\/|$)/.test(p)).filter((p) => {

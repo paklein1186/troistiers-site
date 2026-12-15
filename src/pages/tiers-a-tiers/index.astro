@@ -23,9 +23,9 @@ const lien = (r: (typeof rencontres)[number]) => (r.article ? `/tiers-a-tiers/${
     <div class="t3">
       {rencontres.map((r) => (
         <article class="cellule rencontre">
-          <h3>{lien(r) ? <a href={lien(r)}>{r.titre}</a> : r.titre}</h3>
+          <h3 data-no-translate lang="fr">{lien(r) ? <a href={lien(r)}>{r.titre}</a> : r.titre}</h3>
           {r.invite && <p class="surtitre">Avec {r.invite}</p>}
-          <p>{r.resume}</p>
+          <p data-no-translate lang="fr">{r.resume}</p>
           {lien(r) ? <a class="lire" href={lien(r)}>Lire l'article</a> : <p class="doux">Article à venir.</p>}
         </article>
       ))}
