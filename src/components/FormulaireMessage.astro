@@ -12,12 +12,12 @@ const id = (c: string) => `${type}-${c}`;
 ---
 {etat.etat === "merci" ? (
   <div class="panneau merci" role="status">
-    <h3>Message envoyé</h3>
+    <h2 class="h3">Message envoyé</h2>
     <p>{f.merci}</p>
   </div>
 ) : (
   <form method="post" class="panneau formulaire" novalidate>
-    {titre && <h3>{f.titre}</h3>}
+    {titre && <h2 class="h3">{f.titre}</h2>}
     {etat.message && <p class="avertissement" role="alert">{etat.message}</p>}
     <div class="deux">
       <label for={id("nom")}><span>Votre nom <span aria-hidden="true">*</span></span>

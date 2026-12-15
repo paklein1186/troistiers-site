@@ -71,14 +71,14 @@ const groupes = [
   .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .85rem; color: var(--doux); }
   .sph { font-weight: 600; }
   .sph::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 1px; }
-  .sph-sociosphere { color: var(--relier); } .sph-technosphere { color: var(--porter); } .sph-biosphere { color: var(--lier); } .sph-generaliste { color: var(--encre); }
+  .sph-sociosphere { color: var(--relier); } .sph-technosphere { color: var(--porter); } .sph-biosphere { color: var(--accent); } .sph-generaliste { color: var(--encre); }
   .personnes { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
   .personne { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; align-items: start; padding-top: 14px; border-top: 3px solid var(--trait); }
   .personne:nth-child(3n+1) { border-color: var(--lier); }
   .personne:nth-child(3n+2) { border-color: var(--relier); }
   .personne:nth-child(3n) { border-color: var(--porter); }
   .portrait { position: relative; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--accent-doux); display: grid; place-items: center; }
-  .personne:nth-child(3n+1) .portrait { color: var(--lier); }
+  .personne:nth-child(3n+1) .portrait { color: var(--accent); }
   .personne:nth-child(3n+2) .portrait { color: var(--relier); }
   .personne:nth-child(3n) .portrait { color: var(--porter); }
   .initiales { font: 700 1.3rem var(--titre); }

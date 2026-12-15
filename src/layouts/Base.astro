@@ -96,12 +96,12 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     <title>{bac ? "[Bac à sable] " : ""}{titre} · Trois-Tiers</title>
     <style is:global>
       /* Codes visuels de ChangeTheGame (Space Grotesk, DM Sans, cartes arrondies à ombre douce, pastilles, onglets
-         segmentés), avec la couleur de Trois-Tiers : le terracotta (#c37450 pour la marque, #a95a36 pour les textes et
+         segmentés), avec la couleur de Trois-Tiers : le terracotta (#c37450 pour la marque, #9e5230 pour les textes et
          boutons, contraste 5:1). Tout se compose toujours en tiers : terracotta, vert et bleu pour les trois façons d'agir. */
       :root {
         --fond:#faf6f3; --surface:#ffffff; --encre:#1d1714; --doux:#6b5f58; --trait:#ece3dc; --discret:#f3ece7;
         --terracotta:#c37450; --lier:#c37450; --relier:#2f6f47; --porter:#44608a;
-        --accent:#a95a36; --sur-accent:#ffffff; --accent-doux:#f6e6dc;
+        --accent:#9e5230; --sur-accent:#ffffff; --accent-doux:#f6e6dc;
         --rayon:16px; --ombre:0 2px 12px -2px rgb(29 23 20 / .06); --ombre-survol:0 8px 30px -6px rgb(195 116 80 / .22);
         --degrade:linear-gradient(135deg, rgb(195 116 80 / .14), rgb(47 111 71 / .06) 55%, rgb(68 96 138 / .07));
         --titre:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
@@ -128,6 +128,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       h1 { font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.04; font-weight: 700; margin: 8px 0 12px; }
       h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.12; font-weight: 700; }
       h3 { font-size: 1.12rem; line-height: 1.2; font-weight: 700; }
+      h2.h3 { font-size: 1.12rem; line-height: 1.2; }
       p { margin: 0; max-width: 68ch; }
 
       /* En-tête */
@@ -251,7 +252,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       .etapes span:last-child { font-size: .88rem; color: var(--doux); }
       .liste .item { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); gap: 6px 20px; padding-block: 14px; border-top: 1px solid var(--trait); }
       .liste .quand { font-family: var(--mono); font-size: .86rem; color: var(--doux); font-variant-numeric: tabular-nums; }
-      .liste h3 { margin-bottom: 4px; }
+      .liste .h3 { margin-bottom: 4px; }
       .liste .pied { font-size: .88rem; color: var(--doux); margin-top: 4px; overflow-wrap: anywhere; }
       @media (max-width: 620px) { .liste .item { grid-template-columns: minmax(0, 1fr); } }
       .etiquette { font-family: var(--mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; color: var(--doux); white-space: nowrap; margin-left: 8px; vertical-align: middle; font-weight: 400; }
@@ -268,7 +269,10 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       .bouton.creux:hover { filter: none; background: var(--discret); box-shadow: none; }
       button[disabled] { opacity: .5; cursor: not-allowed; }
       input, select, textarea { font: inherit; color: var(--encre); background: var(--surface); border: 1px solid var(--trait); border-radius: 10px; padding: 8px 10px; }
-      input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-doux); }
+      input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .evitement { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: 10px; background: var(--accent); color: var(--sur-accent); font-weight: 600; text-decoration: none; }
+      .evitement:focus { top: 12px; }
+      main:focus { outline: none; }
       footer { border-top: 1px solid var(--trait); padding-block: 24px 40px; color: var(--doux); font-size: .92rem; }
       footer .enveloppe { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
       footer .reseaux-pied { flex-basis: 100%; }
@@ -278,6 +282,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     </style>
   </head>
   <body>
+    <a class="evitement" href="#principal">Aller au contenu</a>
     {bac && (
       <div class="bac-a-sable" role="note">
         <strong>Bac à sable</strong> · base d'essai, données inventées ou anonymisées. Rien de ce qui se fait ici n'atteint le site réel.
@@ -289,9 +294,9 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
       </div>
     )}
     {anglais && (
-      <div class="note-langue" role="note" data-no-translate lang="en">
+      <aside class="note-langue" aria-label="Language" data-no-translate lang="en">
         English version: news, projects, events and articles are published in French only. <a href={cheminPropre} hreflang="fr">Version française</a>
-      </div>
+      </aside>
     )}
     <header class="site">
       <div class="enveloppe barre">
@@ -357,7 +362,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
             {sections.find((s) => s.id === sectionIci)!.sous!.map((l) => <a href={l.href} aria-current={l.href === sousIci ? "page" : undefined}>{l.libelle}{l.n ? <span class="compte" title="à traiter">{l.n}</span> : null}</a>)}
           </nav>
         )}
-        <main>
+        <main id="principal" tabindex="-1">
           <slot />
         </main>
       </div>
@@ -369,7 +374,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
         }
       </script>
     ) : (
-      <main class="enveloppe" data-visuel={visuel ? "" : undefined} style={visuel ? `--visuel: url("${visuel.url}"); --visuel-position: ${visuel.position ?? "center"}` : undefined}><slot /></main>
+      <main id="principal" tabindex="-1" class="enveloppe" data-visuel={visuel ? "" : undefined} style={visuel ? `--visuel: url("${visuel.url}"); --visuel-position: ${visuel.position ?? "center"}` : undefined}><slot /></main>
     )}
     <footer>
       <div class="enveloppe">

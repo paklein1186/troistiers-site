@@ -103,6 +103,8 @@ export const ancre = (t: string) => sansAccents(t.toLowerCase()).replace(/<[^>]+
 export function rendreSavoir(texte: string): { html: string; sommaire: { id: string; titre: string }[] } {
   const sommaire: { id: string; titre: string }[] = [];
   const vus = new Map<string, number>();
+  // Titres sans saut de niveau (accessibilité) : la page porte le h1, un article commence au h2 et ne descend que d'un cran.
+  let precedent = 1;
   const md = new Marked({ gfm: true }).use({
     renderer: {
       html: ({ text }) => (/^<br\s*\/?>$/i.test(text.trim()) ? "<br>" : echapper(text)),
@@ -132,8 +134,10 @@ export function rendreSavoir(texte: string): { html: string; sommaire: { id: str
         const n = vus.get(id) ?? 0;
         vus.set(id, n + 1);
         if (n) id = `${id}-${n + 1}`;
-        if (depth === 2) sommaire.push({ id, titre: contenu.replace(/<[^>]+>/g, "") });
-        return `<h${depth} id="${id}">${contenu}</h${depth}>\n`;
+        const niveau = Math.max(2, Math.min(depth, precedent + 1));
+        precedent = niveau;
+        if (niveau === 2) sommaire.push({ id, titre: contenu.replace(/<[^>]+>/g, "") });
+        return `<h${niveau} id="${id}">${contenu}</h${niveau}>\n`;
       },
     },
   });

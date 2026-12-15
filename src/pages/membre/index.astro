@@ -262,7 +262,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <p>Plus la fiche de votre lieu est complète, mieux le réseau peut vous relier à des pairs, des ressources et des soutiens. Elle alimente la carte, le Portfolio et l'observatoire.</p>
       <div class="t2">
         <div class="cellule">
-          <h3>Présenter ou mettre à jour votre lieu</h3>
+          <h2 class="h3">Présenter ou mettre à jour votre lieu</h2>
           {essai === null
             ? <p>Un entretien de quelques minutes avec l'assistant du réseau : activités, publics, bâtiment, gouvernance, besoins. Vous pouvez le reprendre là où vous l'avez laissé.</p>
             : <p>Sans adhérer : enregistrez votre lieu et répondez aux {essai} premières questions de l'assistant du réseau. La suite de l'entretien, les besoins et les enquêtes viennent avec l'adhésion.</p>}
@@ -270,12 +270,12 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
         </div>
         {essai !== null ? (
           <div class="cellule">
-            <h3>Pour aller plus loin</h3>
+            <h2 class="h3">Pour aller plus loin</h2>
             <p>Avec l'adhésion : l'entretien complet, vos besoins mis en avant dans « Lieux à soutenir », les enquêtes du réseau, et tout l'espace membre.</p>
             <p><a class="bouton creux" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
           </div>
         ) : <div class="cellule">
-          <h3>Enquêtes en cours</h3>
+          <h2 class="h3">Enquêtes en cours</h2>
           {enquetes.length === 0 ? (
             <p class="doux">Aucune enquête ouverte en ce moment.</p>
           ) : (
@@ -301,7 +301,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <div class="t3">
         {outils.map((o) => (
           <div class="cellule">
-            <h3>{o.libelle}{o.lien?.startsWith("https://claude.ai") && <span class="etiquette">claude.ai</span>}</h3>
+            <h2 class="h3">{o.libelle}{o.lien?.startsWith("https://claude.ai") && <span class="etiquette">claude.ai</span>}</h2>
             {o.description && <p>{o.description}</p>}
             <a href={o.lien} rel="noopener">Ouvrir</a>
           </div>

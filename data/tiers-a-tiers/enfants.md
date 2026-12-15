@@ -7,7 +7,7 @@ Dans nos sociétés, le monde du travail et celui des enfants ont longtemps ét�
 
 La place des enfants conditionne aussi celle des adultes, qu’ils soient parents ou non-parents. Pour que chacun puisse participer et se faire entendre, il est essentiel de prévoir des solutions concrètes : des horaires adaptés, une garde tournante ou un budget pour l’animation permettent de libérer la disponibilité des parents.
 
-### Aligner compétence et cadre
+## Aligner compétence et cadre
 
 Plutôt que de fixer des seuils d’âge, il peut être épanouissant de raisonner en termes de compétences. Participer à une réunion exige, par exemple, de rester assis longtemps, d’attendre son tour de parole et de se concentrer sur une question centrale. Posée ainsi, la question devient une forme d’auto-évaluation : l’enfant choisira s’il préfère tenter l’expérience d’une discussion sérieuse ou rejoindre une activité parallèle plus adaptée.
 
@@ -17,17 +17,17 @@ Un autre levier intéressant réside dans le rôle des adolescents ou des animat
 
 Ce rôle a un double effet : il libère les adultes, qui peuvent se concentrer sur leurs propres responsabilités, et il valorise la personne qui assume cette médiation, qu’il s’agisse d’un adolescent reconnu dans son engagement ou d’un adulte dédié à l’animation. En donnant une place explicite à cette fonction intermédiaire, le tiers-lieu se dote d’un atout précieux pour inclure réellement les enfants, sans les instrumentaliser ni les reléguer à l’écart.
 
-### Entre liberté et sécurité
+## Entre liberté et sécurité
 
 La question de la sécurité traverse tous les collectifs, mais elle prend une résonance particulière lorsqu’il s’agit des enfants. Une différence de posture parentale peut rapidement engendrer des tensions : faut-il s’aligner par empathie sur la limite du plus inquiet, au risque de conditionner le groupe par la peur ? À l’inverse, le défi du lâcher-prise face à la sécurité de nos enfants n’est pas à prendre à la légère : il demande un chemin progressif, étape par étape, où chacun puisse trouver la juste mesure entre prudence et confiance.
 
 Dans ce contexte, comme dans beaucoup d’autre, le conflit n’est pas un accident mais une composante de la vie collective. Les désaccords autour de la liberté laissée aux enfants deviennent autant d’occasions de transformer la friction en apprentissage partagé : apprendre à se respecter malgré des visions différentes, reconnaître la légitimité des peurs comme des élans de confiance, et tisser du lien humain à travers l’expérience commune. Plutôt que de les éviter, ces confrontations ouvrent la voie à une maturité collective, où la sécurité n’est plus une barrière mais un espace de croissance.
 
-### Une porte ouverte sur le territoire
+## Une porte ouverte sur le territoire
 
 La présence des enfants agit comme un puissant catalyseur d’ouverture sociale. Leur curiosité naturelle, leurs questions parfois naïves mais souvent justes, déplacent les perspectives et obligent à envisager autrement ce qui se vit dans un lieu. Les événements qui leur font une place — ateliers, fêtes, rencontres familiales — attirent d’emblée un public plus diversifié que ceux réservés uniquement aux adultes.
 
-### Une question de cohérence
+## Une question de cohérence
 
 Questionner la place des enfants dans un tiers-lieu, c’est aller plus loin : c’est interroger la place que nous leur donnons dans la société, et la cohérence entre nos discours et nos pratiques. Penser des formats adaptés, prévoir des médiations, poser des cadres clairs, accueillir les conflits comme des occasions d’apprentissage, ouvrir le lieu aux familles et au territoire : autant de gestes qui dessinent une culture collective où chacun, quel que soit son âge, peut trouver sa place.
 
