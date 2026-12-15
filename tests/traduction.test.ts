@@ -52,6 +52,7 @@ describe("traduction des pages publiques", () => {
     expect(lienVersAnglais("/membre", publique)).toBe("/membre");
     expect(lienVersAnglais("https://exemple.org/carte", publique)).toBe("https://exemple.org/carte");
     expect(lienVersAnglais("/en/carte", publique)).toBe("/en/carte");
+    expect(lienVersAnglais("/savoirs/233/fiche.pdf", () => true)).toBe("/savoirs/233/fiche.pdf");
   });
 });
 

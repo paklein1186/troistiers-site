@@ -159,6 +159,7 @@ export function lienVersAnglais(href: string, estPublique: (chemin: string) => b
   if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/en/") || href === "/en") return href;
   const m = /^([^?#]*)(.*)$/.exec(href)!;
   const chemin = m[1].length > 1 ? m[1].replace(/\/+$/, "") : m[1];
-  if (!estPublique(chemin)) return href;
+  // Un fichier (document, image : « /savoirs/233/fiche.pdf ») n'a pas de version anglaise.
+  if (/\.[a-z0-9]{2,5}$/i.test(chemin) || !estPublique(chemin)) return href;
   return `${chemin === "/" ? "/en" : `/en${chemin}`}${m[2]}`;
 }
