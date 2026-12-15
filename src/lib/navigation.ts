@@ -42,9 +42,8 @@ export const RUBRIQUES: Rubrique[] = [
       { href: "/savoirs", libelle: "Savoirs" },
       { href: "/agent-space2", libelle: "Agent Space2" },
       { href: "/actualites/capitalisation", libelle: "Capitalisation" },
-      { href: "/actualites", libelle: "Actualités" },
     ],
-    rattachees: [{ prefixe: "/actualites/", onglet: "/actualites" }, { prefixe: "/ressources", onglet: "/savoirs" },
+    rattachees: [{ prefixe: "/ressources", onglet: "/savoirs" },
       // Comptes rendus Tiers à Tiers rangés dans les Savoirs (H9, 10/12) ; /tiers-a-tiers seul reste dans Événements.
       { prefixe: "/tiers-a-tiers/", onglet: "/savoirs", avant: true }],
   },
@@ -56,11 +55,15 @@ export const RUBRIQUES: Rubrique[] = [
     ],
   },
   {
-    id: "evenements", libelle: "Événements",
+    // Retour de Yan (15/12), accord de PA : les nouvelles quittent Apprendre et rejoignent l'agenda, les Tiers à Tiers
+    // et les expéditions, dans une rubrique « Actualités » (id `evenements` gardé).
+    id: "evenements", libelle: "Actualités",
     onglets: [
+      { href: "/actualites", libelle: "Nouvelles du réseau" },
       { href: "/agenda", libelle: "Agenda" },
       { href: "/tiers-a-tiers", libelle: "Tiers à Tiers et expéditions" },
     ],
+    rattachees: [{ prefixe: "/actualites/", onglet: "/actualites" }],
   },
   {
     id: "trois-tiers", libelle: "Trois-Tiers",

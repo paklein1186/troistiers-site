@@ -272,8 +272,10 @@ PR #182 à #184 et space2#18, fusionnées.
   solidaire** : on écrit à la coordination, solution construite ensemble, aucun code promis ; **expéditions réservées aux
   adhérent·es**, prix propre à chacune (payante ou subside), la réduction de 20 % ne vaut plus que pour les événements ;
   **une seule liste** d'accompagnant·es (« accompagnant·es régulier·es et intervenant·es occasionnel·les », `groupe` gardé
-  dans le yaml sans être affiché). Pas retenu pour l'instant : offre « faire à la place », ordre de l'accueil par profil,
-  Actualités hors d'Apprendre, Instagram, Partenaires sans catégories, observatoire ludique, compétences lisibles par les IA.
+  dans le yaml sans être affiché). Ensuite (accord de PA du 15/12) : **accueil par pertinence** (les directions du profil
+  choisi d'abord, puis « Aussi utile » : celles des autres profils, sans doublon) ; rubrique **Actualités** (ex-Événements :
+  Nouvelles du réseau, Agenda, Tiers à Tiers et expéditions ; les nouvelles quittent Apprendre). Pas retenu pour l'instant :
+  offre « faire à la place », Instagram, Partenaires sans catégories, observatoire ludique, compétences lisibles par les IA.
 - **Visibilité des quêtes CTG** : `public_visibility = 'private'` (le défaut) veut dire « absente des sites extérieurs », pas
   « cachée » ; dans CTG, toute quête publiée se consulte (migration CTG 20261127160000). Ce n'est donc pas une faille.
 
