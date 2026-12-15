@@ -34,7 +34,7 @@ export interface Competence { nom: string; contenu: string; livrable: string; sp
 export interface EtapeProjet { id: string; nom: string; verbe: string; resume: string; competences: Competence[] }
 export interface Typologie { titre: string; liste: string[]; precision?: string }
 export interface Accompagnement {
-  sur_mesure: { pourquoi: string; etapes: string[]; formes: string[]; approche: string; wallonie: string };
+  sur_mesure: { pourquoi: string; etapes: string[]; formes: string[]; approche: string; realisation?: string; wallonie: string };
   spheres: { intro: string; liste: Sphere[] };
   portefeuille: Portefeuille[];
   etapes_projet: { intro: string; source: string; liste: EtapeProjet[] };

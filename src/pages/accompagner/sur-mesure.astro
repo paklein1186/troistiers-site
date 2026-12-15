@@ -36,6 +36,16 @@ const { sur_mesure: s } = chargerAccompagnement();
     </div>
   </section>
 
+  {s.realisation && (
+    <section class="bloc" id="realisation">
+      <div class="panneau">
+        <h2>Ou bien : nous réalisons le projet avec vous</h2>
+        <p>{s.realisation}</p>
+        <p>Sur devis, sur la base de 900 € HTVA par jour. <a href="/services">Toute l'offre de services</a> · <a href="/contact">Nous écrire</a></p>
+      </div>
+    </section>
+  )}
+
   <section class="bloc">
     <div class="cellule">
       <p class="surtitre">Partenaire de la Wallonie</p>

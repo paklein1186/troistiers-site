@@ -249,7 +249,7 @@ adhesion:
     - { q: "Pourquoi offrir un siège à quelqu'un ?", r: "Peu importe : un GAL pour ses lieux, une organisation pour ses salariés, une personne pour un ami. Trois-Tiers ne demande pas la raison." }
     - { q: "Un lieu doit-il adhérer pour faire son entretien de présentation ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
     - { q: "Quels services sont inclus dans l'adhésion ?", r: "Le partage d'expérience (texte complet des savoirs et des Tiers à Tiers), la mise en réseau, 20 % de réduction aux événements, l'accès aux expéditions apprenantes, rejoindre ou initier des groupes de travail thématiques, et l'agent Space2, l'outil IA de partage d'expérience (50 questions par mois). Les services d'accompagnement (diagnostics, scans, accompagnements) sont payants, à part ; on peut les prépayer ou les offrir sous forme de bons." }
-    - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Elles sont réservées aux adhérent·es : adhérer, c'est y avoir accès. Chaque expédition a ensuite son propre prix : payante, ou financée par un subside, selon l'expédition." }
+    - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Elles sont réservées aux adhérent·es : adhérer, c'est y avoir accès. Chaque expédition a ensuite son propre prix : payante, ou financée par un subside, selon l'expédition. Pour le voyage Spaces for Life (mai 2027, financé par Erasmus+), on candidate sans être membre, et le lieu sélectionné adhère à Trois-Tiers : voir la page Expéditions." }
     - { q: "Je ne suis pas encore adhérent : puis-je essayer ?", r: "Oui. Vous pouvez créer un compte gratuit et obtenir un accès restreint :", puces: ["une question d'essai par mois à l'agent Space2", "le début de chaque savoir", "les rencontres Tiers à Tiers, ouvertes à tous"] }
     - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande depuis votre espace membre, onglet « Mon adhésion » ; l'équipe de Trois-Tiers la reçoit et la valide." }
     - { q: "La cotisation est-elle soumise à la TVA ?", r: "Non, elle en est exonérée." }
@@ -261,9 +261,64 @@ services:
   - { titre: Autodiagnostic, pour: "Un lieu, seul, avec l'outil en ligne et l'entretien de présentation", prix: Gratuit, lien: /lieux/presenter }
 # Forfaits (review d'Eveline, T1, accord de PA du 10/12) : prix = tarif_jour × jours, affiché HTVA.
   # `jours: a_completer` tant que le nombre de jours n'est pas fixé (le site affiche alors le tarif journalier).
-  - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: Forfait, tarif_jour: 900, jours: a_completer }
-  - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: Forfait, tarif_jour: 900, jours: a_completer }
+  # Durées données comme exemples par PA le 15/12 (diagnostic 2 jours, scan 5 jours) : `jours_exemple: true`.
+  - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: Forfait, tarif_jour: 900, jours: 2, jours_exemple: true }
+  - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: Forfait, tarif_jour: 900, jours: 5, jours_exemple: true }
   - { titre: Accompagnement, pour: "Un lieu ou un projet, sur la durée", prix: Sur devis, lien: /accompagner/sur-mesure }
+  # Offre « faire à la place » (retour de Yan, décision de PA du 15/12) : même base journalière.
+  - { titre: Réalisation complète, pour: "Une commune, une organisation ou un porteur qui veut créer ou transformer un lieu de A à Z : Trois-Tiers mobilise l'équipe qui réalise le projet", prix: Sur devis, tarif_jour: 900, lien: "/accompagner/sur-mesure#realisation" }
   - { titre: Événements, pour: "Ouverts à tous ; 20 % de réduction pour les adhérent·es", prix: Selon l'événement }
-  - { titre: Expéditions apprenantes, pour: "Réservées aux adhérent·es", prix: "Selon l'expédition (payante ou financée par un subside)" }
+  - { titre: Expéditions apprenantes, pour: "Réservées aux adhérent·es", prix: "Selon l'expédition (payante ou financée par un subside)", lien: /expeditions }
   - { titre: IA partage d'expérience, pour: "Les adhérents au-delà des 50 questions incluses chaque mois", prix: "5 € les 50, 15 € les 200, sans échéance", lien: /membre/bibliotheque/packs }
+
+# Expéditions apprenantes (retour de Yan, décision de PA du 15/12) : textes repris de l'artefact « Spaces for Life » de PA
+# (https://claude.ai/artifact/KoDDgeQZ1WJW8rfDaMJ4cc, 15/12/2026). Jamais de lien de visio ni de numéro de téléphone ici.
+expeditions:
+  intro: >-
+    Une expédition apprenante, c'est quelques jours sur la route avec d'autres porteurs et porteuses de lieux, pour aller voir
+    ailleurs comment on fait, rencontrer celles et ceux qui le font, et revenir avec des idées et des contacts.
+  liste:
+    - id: spaces-for-life-2027
+      titre: "Spaces for Life : 4 jours en France, à la rencontre de lieux inspirants"
+      quand: "Mai 2027 · lieux belges"
+      texte: >-
+        En mai 2027, Trois-Tiers emmène un groupe de lieux belges dans le Jovinien (France), accueilli par des actrices et
+        acteurs locaux qui ouvrent les portes de leurs lieux, coopératives et coopérations : tiers-lieux, fabriques de
+        territoire, nouvelles filières… De quoi repartir avec des idées et des leviers concrets pour votre modèle économique
+        et votre financement.
+      pour: >-
+        Un lieu belge qui fait vivre son territoire (ferme partagée, espace nourricier, lieu culturel, projet hybride… même si
+        vous ne vous dites pas « tiers-lieu »), porté par une vision territoriale forte et un modèle économique viable ; le
+        porteur ou la porteuse et un membre de l'équipe, 2 personnes au plus par lieu. Le voyage se vit en français.
+      prix: "Gratuit : voyage, logement et repas sont financés par l'Europe (Erasmus+)"
+      engagement: >-
+        Être présent·e les 4 jours, partager vos pratiques et, si votre lieu est sélectionné, adhérer à Trois-Tiers.
+      calendrier:
+        - { quand: "15 nov. → 31 déc. 2026", quoi: "Candidatures (places limitées)", cle: true }
+        - { quand: "Fin janvier 2027", quoi: "Lieux sélectionnés" }
+        - { quand: "Mai 2027", quoi: "Voyage d'études, 4 jours" }
+      etapes:
+        - { titre: "Déposer un dossier", texte: "Un entretien guidé pour présenter votre lieu." }
+        - { titre: "Rejoindre le canal d'interaction", texte: "La communauté des lieux, reliée aux territoires, sur ChangeTheGame." }
+        - { titre: "Devenir membre", texte: "À la sélection, votre lieu rejoint Trois-Tiers." }
+      candidater: "/membre/entretien?enquete=4ecececd-5684-4056-8963-cfe877601595"
+      suivre: "https://changethegame.xyz/quests/c14ae115-05f5-44d7-be01-278c02e43916"
+      source: "https://www.spacesforlife.org/fr/spaceforlife"
+      contact: "hello@spacesforlife.org"
+  communaute:
+    titre: "La communauté apprenante Spaces for Life : 18 mois entre pairs"
+    texte: >-
+      Spaces for Life, une initiative de Trois-Tiers cofinancée par Erasmus+, réunit des réseaux qui animent une communauté de
+      lieux et les lieux qu'ils accompagnent, en Belgique, en France et en Europe : rencontres, cycles en ligne et outils
+      communs, tous frais payés. Un lieu belge peut participer à l'expédition et à la communauté. Les réseaux désignent une
+      personne référente et embarquent jusqu'à deux lieux de leur communauté.
+    axes:
+      - "Crises : préparer les lieux à se mobiliser pour leur territoire (fiches de mobilisation partagées)"
+      - "Formation : faire des lieux une infrastructure de formation, notamment pour les publics vulnérables"
+      - "Financement et foncier : groupement d'employeurs, investissement, gestion foncière"
+    parcours:
+      - { quand: "Déc. 2026 → mars 2027", quoi: "Embarquement : un entretien, la présentation de votre lieu, le choix d'un défi concret" }
+      - { quand: "21 → 24 avril 2027", quoi: "Rencontre en Wallonie : une journée publique, puis trois jours entre lieux et réseaux" }
+      - { quand: "Mai 2027 → 2028", quoi: "Cycles en ligne, environ une fois par mois, avec des spécialistes invités" }
+      - { quand: "Automne 2027", quoi: "Expédition en France ou en Belgique : les outils à l'épreuve, en conditions réelles" }
+      - { quand: "2028", quoi: "Rencontre européenne, catalogue commun de formations, préparation de projets européens" }

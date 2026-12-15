@@ -8,7 +8,7 @@ import {
   chercherLieuxEntretien, enquetesEntretien, ErreurEntretien, mesEntretiens, ouvrirEntretien, ROLES_ENTRETIEN,
   space2Configure, type EnqueteEntretien, type EntretienResume, type LieuTrouve,
 } from "../../../lib/space2";
-import { essaiEntretien } from "../../../lib/entretien-essai";
+import { enqueteOuverte, essaiEntretien } from "../../../lib/entretien-essai";
 
 // Entretien de collecte Space2 mené sur le site, avec toute l'interface de l'application (décision de PA du 1/12/2026) :
 // lieu en autocomplétion (repli sans JavaScript : bouton « Chercher »), rôle, puis par où commencer : raconter le lieu,
@@ -21,6 +21,8 @@ if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 if (niveauAcces(chargerCommunaute(), u, "nourrir_lieu") === "aucun") return Astro.redirect("/membre");
 // Sans adhésion : un seul entretien, « raconter le lieu », limité aux premières réponses (entretien d'essai du 10/12).
 const essai = essaiEntretien(chargerCommunaute(), u);
+// Enquête ouverte sans adhésion (décision de PA du 15/12, ex. candidature Spaces for Life) : en entier, après connexion.
+const ouverte = enqueteOuverte(chargerCommunaute(), enquete);
 
 const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (jetons) garderJetons(Astro.cookies, jetons);
@@ -43,7 +45,7 @@ if (Astro.request.method === "POST" && jeton) {
   const depart = String(f.get("depart") ?? (enquete ? `campagne:${enquete}` : "histoire"));
   const [mode, campagne] = depart.startsWith("campagne:") ? ["campagne", depart.slice(9, 109)] : [depart, undefined];
   try {
-    if (essai !== null) {
+    if (essai !== null && !(mode === "campagne" && enqueteOuverte(chargerCommunaute(), campagne))) {
       if (mode !== "histoire") throw new ErreurEntretien(402, "essai : raconter le lieu seulement");
       if ((await mesEntretiens(jeton)).length > 0) throw new ErreurEntretien(409, "essai : un seul entretien");
     }
@@ -69,7 +71,9 @@ if (jeton && space2Configure()) {
   try {
     [entretiens, enquetes, lieux] = await Promise.all([
       mesEntretiens(jeton),
-      essai !== null ? Promise.resolve([]) : enquetesEntretien(jeton).catch((e) => { console.error("Entretien (enquêtes) :", e); return []; }),
+      essai !== null
+        ? Promise.resolve(ouverte ? [{ code: ouverte.id, titre: ouverte.titre, contexte: "", date_fin: null, entamee: false, progression: null }] : [])
+        : enquetesEntretien(jeton).catch((e) => { console.error("Entretien (enquêtes) :", e); return []; }),
       q.length >= 2 ? chercherLieuxEntretien(jeton, q) : Promise.resolve([]),
     ]);
   } catch (e) {
@@ -79,7 +83,7 @@ if (jeton && space2Configure()) {
       : "L'assistant du réseau ne répond pas pour le moment.";
   }
 }
-const titreEnquete = enquete ? enquetes.find((x) => x.code === enquete)?.titre ?? null : null;
+const titreEnquete = enquete ? enquetes.find((x) => x.code === enquete)?.titre ?? ouverte?.titre ?? null : null;
 const departChoisi = enquete ? `campagne:${enquete}` : "histoire";
 const MODES: [string, string, string][] = [
   ["histoire", "Raconter le lieu", "Son histoire, ses activités, ses publics, son bâtiment, sa gouvernance."],
@@ -95,7 +99,12 @@ const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDat
   </section>
 
   {message && <p class="avertissement" role="status">{message}</p>}
-  {essai !== null && (
+  {essai !== null && ouverte && (
+    <section class="panneau essai">
+      <p><strong>Cette enquête est ouverte à toutes et tous, sans adhésion.</strong> Choisissez votre lieu et votre rôle, puis répondez en entier ; vous pouvez vous arrêter et reprendre.</p>
+    </section>
+  )}
+  {essai !== null && !ouverte && (
     <section class="panneau essai">
       <p><strong>Sans adhérer, vous pouvez enregistrer votre lieu et répondre aux {essai} premières questions.</strong> Pour compléter la fiche, exprimer vos besoins et répondre aux enquêtes du réseau, adhérez à Trois-Tiers.</p>
       <p><a class="bouton creux" href="/adherer">Voir l'adhésion</a></p>
@@ -119,7 +128,7 @@ const dateFr = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDat
         </section>
       )}
 
-      {(essai === null || entretiens.length === 0) && <form method="post" class="bloc panneau ouverture" id="ouverture" action={ici}>
+      {(essai === null || ouverte || entretiens.length === 0) && <form method="post" class="bloc panneau ouverture" id="ouverture" action={ici}>
         <h2>{entretiens.length ? "Commencer un nouvel entretien" : "Commencer"}</h2>
 
         <div class="etape">

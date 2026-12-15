@@ -41,6 +41,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/lieux/presenter": "Présenter son lieu pour entrer dans le réseau et sur la carte.",
   "/communaute": "La communauté apprenante des lieux à haute valeur ajoutée territoriale : formats, programmes en cours.",
   "/tiers-a-tiers": "Les rendez-vous mensuels Tiers à Tiers et leurs articles de synthèse.",
+  "/expeditions": "Les expéditions apprenantes du réseau, dont le voyage d'études Spaces for Life en France (mai 2027, Erasmus+).",
   "/savoirs": "Les savoirs de Trois-Tiers : fiches de capitalisation, comptes rendus des rencontres Tiers à Tiers, boîte à outils, notes de lecture et publications sur les lieux à haute valeur ajoutée territoriale (début en libre accès, texte complet pour les membres).",
   "/agent-space2": "L'agent Space2 : un assistant qui répond aux questions à partir de ce que les lieux et les membres de Trois-Tiers ont partagé ; une question d'essai avec un compte gratuit, 50 par mois avec l'adhésion.",
   "/agenda": "Les rendez-vous du réseau, à venir et passés (relus sur la plateforme d'événements), et les inscriptions.",

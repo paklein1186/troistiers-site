@@ -1,0 +1,81 @@
+---
+import Base from "../layouts/Base.astro";
+import { chargerContenu } from "../lib/contenu";
+
+// Actualités › Expéditions (retour de Yan, décision de PA du 15/12) : lu dans data/contenu.yaml (expeditions), textes de
+// l'artefact « Spaces for Life » de PA. Jamais de lien de visio ni de numéro de téléphone.
+const e = chargerContenu().expeditions;
+const liste = e?.liste ?? [];
+const c = e?.communaute;
+---
+<Base titre="Expéditions apprenantes" description="Les expéditions apprenantes de Trois-Tiers, dont le voyage d'études Spaces for Life en France (mai 2027).">
+  <section class="hero">
+    <p class="surtitre">Actualités</p>
+    <h1>Expéditions apprenantes</h1>
+    {e?.intro && <p class="lead">{e.intro}</p>}
+  </section>
+
+  {liste.map((x) => (
+    <section class="bloc" id={x.id}>
+      <div class="panneau">
+        <p class="surtitre">{x.quand}</p>
+        <h2>{x.titre}</h2>
+        <p>{x.texte}</p>
+        <dl class="fiche">
+          <dt>Pour qui</dt><dd>{x.pour}</dd>
+          <dt>Prix</dt><dd>{x.prix}</dd>
+          {x.engagement && <><dt>Engagement</dt><dd>{x.engagement}</dd></>}
+        </dl>
+        {x.calendrier && (
+          <ul class="frise">{x.calendrier.map((r) => <li class={r.cle ? "cle" : undefined}><b>{r.quand}</b><span>{r.quoi}</span></li>)}</ul>
+        )}
+        {x.etapes && (
+          <>
+            <h3>Comment embarquer</h3>
+            <ol class="etapes">{x.etapes.map((s) => <li><b>{s.titre}</b> : {s.texte}</li>)}</ol>
+          </>
+        )}
+        <div class="rangee">
+          {x.candidater && <a class="bouton" href={x.candidater}>Déposer une candidature</a>}
+          {x.suivre && <a class="bouton creux" href={x.suivre} rel="noopener">Suivre l'initiative sur ChangeTheGame</a>}
+          {x.source && <a class="bouton creux" href={x.source} rel="noopener">spacesforlife.org</a>}
+        </div>
+        {x.candidater && <p class="doux">Pour candidater, connectez-vous avec un compte ChangeTheGame (gratuit, créé en une minute si vous n'en avez pas) : la connexion unique vous est proposée au clic, sans adhésion.</p>}
+        {x.contact && <p class="doux">Une question ? <a href={`mailto:${x.contact}`}>{x.contact}</a></p>}
+      </div>
+    </section>
+  ))}
+
+  {c && (
+    <section class="bloc" id="communaute">
+      <h2>{c.titre}</h2>
+      <p>{c.texte}</p>
+      <div class="t2">
+        <div class="cellule">
+          <h3>Trois axes de travail</h3>
+          <ul class="simple">{c.axes.map((a) => <li>{a}</li>)}</ul>
+        </div>
+        <div class="cellule">
+          <h3>Le parcours</h3>
+          <ul class="frise">{c.parcours.map((r) => <li><b>{r.quand}</b><span>{r.quoi}</span></li>)}</ul>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="bloc">
+    <p>Les expéditions sont ouvertes aux adhérent·es ; pour Spaces for Life, on candidate sans être membre, et le lieu sélectionné adhère à Trois-Tiers. <a href="/adherer">Adhérer</a> · <a href="/services">L'offre de services</a></p>
+  </section>
+</Base>
+
+<style>
+  .fiche { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; }
+  .fiche dt { font-weight: 600; color: var(--doux); }
+  .fiche dd { margin: 0; }
+  .frise { list-style: none; margin: 16px 0; padding: 0; }
+  .frise li { display: grid; grid-template-columns: 11em 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--trait); }
+  .frise li.cle b { color: var(--accent); }
+  .etapes { margin: 8px 0 16px; padding-left: 1.4em; display: grid; gap: 6px; }
+  .doux { color: var(--doux); font-size: .95rem; margin-top: 16px; }
+  @media (max-width: 560px) { .fiche, .frise li { grid-template-columns: 1fr; gap: 2px; } .fiche dd { margin-bottom: 8px; } }
+</style>
