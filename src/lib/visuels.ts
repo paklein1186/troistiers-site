@@ -18,5 +18,8 @@ export function visuelDe(pathname: string, visuels = chargerVisuels()): (Visuel 
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const v = visuels[p];
   if (!v || !/^[\w.-]+\.(jpe?g|png|webp)$/i.test(v.fichier)) return null;
-  return { ...v, url: `/visuels/${v.fichier}` };
+  // Version allégée tirée par scripts/optimiser-visuels.mjs, servie quand elle existe.
+  const webp = v.fichier.replace(/\.(jpe?g|png)$/i, ".webp");
+  const fichier = webp !== v.fichier && existsSync(resolve(process.cwd(), "public/visuels", webp)) ? webp : v.fichier;
+  return { ...v, url: `/visuels/${fichier}` };
 }
