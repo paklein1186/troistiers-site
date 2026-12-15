@@ -11,7 +11,7 @@ import { dictionnaireAnglais, lienVersAnglais, traduireHtml } from "./lib/traduc
 import { compresser } from "./lib/compression";
 import { nouvelleAdresse } from "./lib/anciennes-adresses";
 import { adresseOdoo } from "./lib/odoo";
-import { cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
+import { aVersionAnglaise, cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
 
 // Bac à sable : refuse une base de production, coupe ce qui toucherait des données réelles (avant tout démarrage).
 const coupes = verifierBacASable();
@@ -54,14 +54,20 @@ async function traiter(ctx: Parameters<Parameters<typeof defineMiddleware>[0]>[0
   const en = /^\/en(\/.*)?$/.exec(ctx.url.pathname);
   if (en) {
     const fr = (en[1] ?? "/").replace(/(.)\/+$/, "$1") || "/";
-    if (!estPagePublique(fr)) return Response.redirect(new URL(fr + ctx.url.search, ctx.url), 302);
-    // Un formulaire envoyé depuis la version anglaise est traité par la page française (307 garde l'envoi).
-    if (ctx.request.method !== "GET" && ctx.request.method !== "HEAD") return Response.redirect(new URL(fr + ctx.url.search, ctx.url), 307);
+    if (!aVersionAnglaise(fr)) return Response.redirect(new URL(fr + ctx.url.search, ctx.url), 302);
     ctx.locals.utilisateur = lireSession(ctx.cookies);
     ctx.locals.langue = "en";
+    // Un formulaire envoyé depuis la version anglaise est traité par la page française, et la réponse reste en anglais
+    // (erreurs traduites ; le retour « message envoyé » revient sur /en/…).
     const r = await next(fr + ctx.url.search);
+    const suite = r.headers.get("location");
+    if (suite && r.status >= 300 && r.status < 400) {
+      const entetesSuite = new Headers(r.headers);
+      entetesSuite.set("location", lienVersAnglais(suite, aVersionAnglaise));
+      return new Response(null, { status: r.status, headers: entetesSuite });
+    }
     if (!(r.headers.get("content-type") ?? "").includes("text/html")) return r;
-    const html = traduireHtml(await r.text(), dictionnaireAnglais(), (href) => lienVersAnglais(href, estPagePublique));
+    const html = traduireHtml(await r.text(), dictionnaireAnglais(), (href) => lienVersAnglais(href, aVersionAnglaise));
     const entetes = new Headers(r.headers);
     entetes.delete("content-length");
     entetes.set("content-language", "en");

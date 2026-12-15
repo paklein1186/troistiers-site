@@ -1775,3 +1775,45 @@ Articles voisins: Neighbouring articles
 "{n} lieux en Belgique connus du réseau, dont {n} localisés. Cliquez sur un point pour ouvrir la fiche du lieu.": "{n} places in Belgium known to the network, {n} of them located. Click a point to open the place's profile."
 "{n} personnes · <1>les sphères qu'ils et elles couvrent</1>": "{n} people · <1>the areas they cover</1>"
 Le réseau <1>{n}</1>: The network <1>{n}</1>
+# Formulaires : états « erreur » et « envoyé », pages Proposer (15/12/2026).
+"L'adhésion est personnelle ; une organisation peut adhérer pour plusieurs personnes. Les accompagnant·es du réseau interviennent dans les missions d'accompagnement.": "Membership is personal; an organisation can join for several people. The network's advisors take part in support assignments."
+Message envoyé: Message sent
+"Merci, votre message est bien arrivé. L'équipe vous répond par e-mail.": "Thank you, your message has arrived. The team will reply by email."
+Retour à l'accueil: Back to the home page
+Quelques champs sont à revoir.: A few fields need checking.
+Indiquez votre nom.: Please enter your name.
+Indiquez une adresse e-mail valide.: Please enter a valid email address.
+Ce champ est nécessaire.: This field is required.
+Proposer un événement · Trois-Tiers: Suggest an event · Trois-Tiers
+"Votre lieu organise une rencontre, un atelier, une porte ouverte qui intéresse le réseau ? Proposez-le : l'équipe le relit avant de l'annoncer dans l'agenda.": "Is your place organising a meeting, a workshop or an open day of interest to the network? Suggest it: the team reviews it before announcing it in the events calendar."
+Titre de l'événement<1> *</1>: Event title<1> *</1>
+Date<1> *</1>: Date<1> *</1>
+Heure: Time
+"Par exemple : 14 h - 17 h": "For example: 2 pm - 5 pm"
+Lieu (ou « en ligne »)<1> *</1>: Venue (or "online")<1> *</1>
+Description<1> *</1>: Description<1> *</1>
+Lien d'information ou d'inscription: Information or registration link
+Proposer l'événement: Suggest the event
+"Merci ! L'équipe relit votre proposition et vous écrit avant de l'annoncer.": "Thank you! The team will review your suggestion and write to you before announcing it."
+Indiquez une date.: Please enter a date.
+"Indiquez une adresse qui commence par https://": "Please enter an address starting with https://"
+Proposer un Tiers à Tiers · Trois-Tiers: Suggest a Tiers à Tiers · Trois-Tiers
+Proposer un Tiers à Tiers: Suggest a Tiers à Tiers
+"Un thème, une personne ressource, une envie de creuser ensemble : c'est tout ce qu'il faut pour ouvrir un prochain rendez-vous Tiers à Tiers.": "A topic, a resource person, a wish to dig deeper together: that is all it takes to open the next Tiers à Tiers meeting."
+Le thème<1> *</1>: The topic<1> *</1>
+Pourquoi ce sujet, ce qu'il soulève dans vos lieux<1> *</1>: Why this topic, what it raises in your places<1> *</1>
+Une personne ressource pour ouvrir la discussion (vous, ou quelqu'un d'autre): A resource person to open the discussion (you, or someone else)
+Période souhaitée: Preferred period
+Proposer le thème: Suggest the topic
+"Merci ! L'équipe revient vers vous pour construire la rencontre.": "Thank you! The team will get back to you to build the meeting."
+Partager une ressource · Trois-Tiers: Share a resource · Trois-Tiers
+"Un guide, une étude, un outil, un article utile aux lieux ? Partagez-le : l'équipe le relit avant de l'ajouter aux ressources du site.": "A guide, a study, a tool, an article useful to places? Share it: the team reviews it before adding it to the site's resources."
+Titre<1> *</1>: Title<1> *</1>
+Lien<1> *</1>: Link<1> *</1>
+Type: Type
+Guide ou outil: Guide or tool
+Étude ou rapport: Study or report
+Vidéo ou podcast: Video or podcast
+En quoi elle est utile: Why it is useful
+Partager: Share
+"Merci ! L'équipe relit la ressource avant de l'ajouter.": "Thank you! The team will review the resource before adding it."

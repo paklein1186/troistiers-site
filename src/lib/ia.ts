@@ -70,6 +70,10 @@ export function estPagePublique(chemin: string): boolean {
   return PREFIXES_PUBLICS.some((p) => c.startsWith(p) && /^[\w./~:-]+$/.test(c.slice(p.length)) && c.length > p.length);
 }
 
+/** Pages qui ont une version anglaise (/en/…) : les pages publiques, plus les formulaires « Proposer » (sans version Markdown). */
+export const aVersionAnglaise = (chemin: string): boolean =>
+  estPagePublique(chemin) || /^\/proposer\/(evenement|tiers-a-tiers|ressource)\/?$/.test(chemin);
+
 /** « /accompagner.md » → « /accompagner » ; « /index.md » → « / ». */
 export function cheminDeMd(chemin: string): string | null {
   if (!chemin.endsWith(".md")) return null;

@@ -21,7 +21,7 @@ import { lienLettre } from "../lib/odoo";
 import { visuelDe } from "../lib/visuels";
 import CartePersonne from "../components/CartePersonne.astro";
 import { chargerContenu, manque } from "../lib/contenu";
-import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
+import { aVersionAnglaise, estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 
 interface Props { titre: string; description?: string; image?: string }
 const { titre, description, image } = Astro.props;
@@ -33,7 +33,7 @@ const chemin = Astro.url.pathname;
 // Version anglaise (/en/…) : la page est rendue en français puis traduite par le middleware (src/lib/traduction.ts).
 const anglais = Astro.locals.langue === "en";
 const cheminPropre = chemin.length > 1 ? chemin.replace(/\/+$/, "") : chemin;
-const traduisible = estPagePublique(cheminPropre);
+const traduisible = aVersionAnglaise(cheminPropre);
 const versionEn = cheminPropre === "/" ? "/en" : `/en${cheminPropre}`;
 // Photo d'en-tête de la page (data/visuels.yaml), posée à côté du bandeau .hero par la feuille de style.
 const visuel = visuelDe(chemin);
