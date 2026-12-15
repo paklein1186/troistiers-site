@@ -21,8 +21,8 @@ const cle = Astro.url.searchParams.get("etat");
 const message = cle ? messages[cle] ?? null : null;
 const dejaAdherent = aLeBadge(u, "adherent");
 const adhesion = k.adhesion;
-// Tarif solidaire (demande de PA du 4/12) : on écrit à la coordination, qui envoie un code solidaire à saisir au paiement
-// sur ChangeTheGame (codes gérés par les admins de la guilde, guild_solidarity_codes).
+// Tarif solidaire (décision de PA du 15/12) : on écrit à la coordination, qui construit une solution avec la personne
+// (les codes solidaires de ChangeTheGame, guild_solidarity_codes, restent un outil possible, jamais promis).
 const courriel = k.contact?.email && !String(k.contact.email).includes("a_completer") ? String(k.contact.email) : "hello@troistiers.space";
 const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif solidaire pour l'adhésion à Trois-Tiers")}`;
 ---
@@ -54,7 +54,7 @@ const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif 
       {!dejaAdherent && (
         <div class="solidaire">
           <h3>Tarif solidaire</h3>
-          <p>{adhesion?.solidaire ?? "Le montant ne devrait pas être un obstacle : contactez-nous si vous désirez un tarif solidaire. Nous vous envoyons un code solidaire, à saisir au moment du paiement sur ChangeTheGame."}</p>
+          <p>{adhesion?.solidaire ?? "Le montant ne devrait pas être un obstacle. Si c'en est un, écrivez à la coordination en expliquant votre situation : nous chercherons une solution avec vous."}</p>
           <p class="liens-solidaire"><a href={ecrireSolidaire}>Écrire à {courriel}</a></p>
         </div>
       )}
@@ -64,7 +64,7 @@ const ecrireSolidaire = `mailto:${courriel}?subject=${encodeURIComponent("Tarif 
 
   {adhesion && (
     <section class="bloc">
-      <h2>Trois statuts</h2>
+      <h2>{adhesion.statuts_titre ?? "Trois statuts"}</h2>
       <div class="t3">
         {adhesion.statuts.map((st) => <div class="cellule"><h3>{st.nom}</h3><p>{st.texte}</p></div>)}
       </div>

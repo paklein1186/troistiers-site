@@ -244,7 +244,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       {ouvrirait.length > 0 && (
         <section class="panneau-onglet" aria-labelledby="titre-ouvrirait">
           <h2 id="titre-ouvrirait">Ce que l'adhésion vous ouvrirait</h2>
-          <p class="doux">Vous êtes observateur·rice : vous voyez la partie publique et les annonces de la communauté. Avec l'adhésion (une seule formule, par personne et par an) :</p>
+          <p class="doux">Vous n'êtes pas encore adhérent·e : vous voyez la partie publique et les annonces de la communauté. Avec l'adhésion (une seule formule, par personne et par an) :</p>
           <ul class="simple">
             {ouvrirait.map((e) => (
               <li><strong>{e.libelle}</strong>{e.ouvert !== "complet" && <span class="doux"> · {libelles[e.ouvert]}</span>}{e.description && <><br /><span class="doux">{e.description}</span></>}</li>

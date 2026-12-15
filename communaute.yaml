@@ -50,7 +50,7 @@ profils:
     libelle: Grand public
     badges: []
   observateur:
-    libelle: Observateur
+    libelle: Sans adhésion   # décision de PA du 15/12 : « observateur » n’est plus présenté comme un statut (id inchangé)
     description: "A rejoint la guilde Trois-Tiers sur ChangeTheGame sans adhérer."
     badges: []
   adherent:

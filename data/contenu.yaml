@@ -213,31 +213,36 @@ adhesion:
   texte: "La même pour tous, par personne et par an. Vous pouvez aussi payer pour plusieurs personnes au nom de votre organisation."
   precision: "Cotisation exonérée de TVA."
   # Tarif solidaire (demande de PA du 4/12) : affiché sur /adherer avec un lien vers l'e-mail de contact et la guilde.
-  solidaire: "Le montant ne devrait pas être un obstacle : contactez-nous si vous désirez un tarif solidaire. Nous vous envoyons un code solidaire, à saisir au moment du paiement sur ChangeTheGame."
+  # Décision de PA du 15/12 (retour de Yan) : pas de code promis d'avance ; on écrit à la coordination et on construit une solution.
+  solidaire: "Le montant ne devrait pas être un obstacle. Si c'en est un, écrivez à la coordination en expliquant votre situation et votre motivation : nous chercherons une solution avec vous."
+  # Décision de PA du 15/12 (retour de Yan) : observateur n'est pas un statut qu'on présente ; on est de la communauté
+  # sans adhérer, on adhère (seul statut payant), puis on s'engage. Les droits ne changent pas (communaute.yaml).
+  statuts_titre: "Pas à pas"
   statuts:
-    - { nom: Observateur, texte: "Rejoindre la guilde Trois-Tiers sur ChangeTheGame, gratuitement : la vitrine, la carte, les rencontres Tiers à Tiers, le début des savoirs, une question d'essai par mois à l'agent Space2." }
-    - { nom: Adhérent·e, texte: "Payer son adhésion, ou occuper un siège offert : l'espace membre, les savoirs complets, l'agent Space2, les rencontres et les projets, pendant 12 mois." }
-    - { nom: Effectif, texte: "Être adhérent·e et en faire la demande ; l'assemblée générale l'acte : vote en assemblée générale, éligibilité à l'organe d'administration." }
+    - { nom: Sans adhérer, texte: "Une grande partie de ce que fait Trois-Tiers est publique : la carte, les rencontres Tiers à Tiers, le début des savoirs. Avec un compte ChangeTheGame gratuit, vous posez en plus une question d'essai par mois à l'agent Space2." }
+    - { nom: Adhérer, texte: "Payer son adhésion, ou occuper un siège offert : l'espace membre, les savoirs complets, l'agent Space2, les expéditions, les projets et les groupes de travail, pendant 12 mois. Vous pouvez tout faire dans le réseau." }
+    - { nom: S'engager, texte: "Une fois adhérent·e : rejoindre ou lancer un groupe de travail, devenir accompagnant·e, ou devenir membre effectif (vote à l'assemblée générale, éligibilité à l'organe d'administration), sur demande depuis votre espace membre." }
   # Avantages membres (review d'Eveline du 10/12, H1 et H7) : liste affichée sous « Vous bénéficiez de : » sur /adherer.
   avantages:
     - Accès au partage d'expérience (texte complet des savoirs et des Tiers à Tiers)
     - Mise en réseau
-    - Tarif réduit de 20 % aux événements et expéditions
+    - Tarif réduit de 20 % aux événements
+    - Accès aux expéditions apprenantes
     - Rejoindre ou initier des groupes de travail thématiques
     - Accès à l'agent Space2, l'outil IA de partage d'expérience (50 questions par mois)
   sieges: "Une entité (entreprise, lieu, GAL, fondation, commune, ONG, réseau) peut payer pour plusieurs personnes : elle achète des sièges, et chaque siège donne un jeton d'accès à transmettre. Le référent commande au nom de l'entité et occupe lui-même un siège, sauf s'il est déjà adhérent à titre personnel."
   # Questions fréquentes : reprises du handbook.
   faq:
-    - { q: "Je n'ai pas les moyens de payer 100 €. Que faire ?", r: "Écrivez-nous (hello@troistiers.space) : nous vous envoyons un code solidaire, qui réduit le montant au moment du paiement sur ChangeTheGame." }
+    - { q: "Je n'ai pas les moyens de payer 100 €. Que faire ?", r: "Écrivez à la coordination (hello@troistiers.space) en expliquant votre situation et votre motivation. Nous chercherons ensemble une solution qui vous permette d'adhérer." }
     - { q: "Puis-je partager mon accès avec un collègue ?", r: "Non. Chacun a son compte, et ce qu'il fait dans les groupes est à son nom. Pour un collègue, on achète un siège et on le lui envoie." }
     - { q: "Qui me retire d'un groupe quand je ne cotise plus ?", r: "Personne : l'expiration de l'adhésion ferme les accès, et un paiement les rouvre." }
     - { q: "Puis-je voir un projet sans y participer ?", r: "Oui, en tant qu'adhérent : la liste de tous les projets en cours, avec leurs enjeux et leur étape. Le détail se demande au lead du projet." }
-    - { q: "Comment obtenir le tarif solidaire ?", r: "En demandant un code à la coordination ; il se saisit au moment du paiement." }
+    - { q: "Comment obtenir le tarif solidaire ?", r: "En prenant contact avec la coordination, en étant transparent·e sur votre situation et votre motivation. Nous construisons alors une solution avec vous, qui n'est pas forcément une réduction." }
     - { q: "Je représente un lieu et une organisation : je paie deux fois ?", r: "Non. Une personne, une adhésion : soit vous la payez, soit l'une de vos entités paie votre siège. Vous êtes ensuite relié·e à chaque entité à laquelle vous appartenez, que ce soit un lieu ou une organisation, et vous en portez le badge." }
     - { q: "Pourquoi offrir un siège à quelqu'un ?", r: "Peu importe : un GAL pour ses lieux, une organisation pour ses salariés, une personne pour un ami. Trois-Tiers ne demande pas la raison." }
     - { q: "Un lieu doit-il adhérer pour faire son entretien de présentation ?", r: "Non. L'autodiagnostic et l'entretien sont gratuits. L'adhésion apporte en plus la mise en avant dans « Lieux à soutenir » et la guilde du lieu." }
-    - { q: "Quels services sont inclus dans l'adhésion ?", r: "Le partage d'expérience (texte complet des savoirs et des Tiers à Tiers), la mise en réseau, 20 % de réduction aux événements et expéditions, rejoindre ou initier des groupes de travail thématiques, et l'agent Space2, l'outil IA de partage d'expérience (50 questions par mois). Les services d'accompagnement (diagnostics, scans, accompagnements) sont payants, à part ; on peut les prépayer ou les offrir sous forme de bons." }
-    - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Non : elles sont proposées aux adhérents à tarif membre." }
+    - { q: "Quels services sont inclus dans l'adhésion ?", r: "Le partage d'expérience (texte complet des savoirs et des Tiers à Tiers), la mise en réseau, 20 % de réduction aux événements, l'accès aux expéditions apprenantes, rejoindre ou initier des groupes de travail thématiques, et l'agent Space2, l'outil IA de partage d'expérience (50 questions par mois). Les services d'accompagnement (diagnostics, scans, accompagnements) sont payants, à part ; on peut les prépayer ou les offrir sous forme de bons." }
+    - { q: "Les expéditions sont-elles comprises dans l'adhésion ?", r: "Elles sont réservées aux adhérent·es : adhérer, c'est y avoir accès. Chaque expédition a ensuite son propre prix : payante, ou financée par un subside, selon l'expédition." }
     - { q: "Je ne suis pas encore adhérent : puis-je essayer ?", r: "Oui. Vous pouvez créer un compte gratuit et obtenir un accès restreint :", puces: ["une question d'essai par mois à l'agent Space2", "le début de chaque savoir", "les rencontres Tiers à Tiers, ouvertes à tous"] }
     - { q: "Qui décide que je suis accompagnant ?", r: "Vous en faites la demande depuis votre espace membre, onglet « Mon adhésion » ; l'équipe de Trois-Tiers la reçoit et la valide." }
     - { q: "La cotisation est-elle soumise à la TVA ?", r: "Non, elle en est exonérée." }
@@ -252,5 +257,6 @@ services:
   - { titre: Diagnostic accompagné, pour: "Un lieu, avec un accompagnant", prix: Forfait, tarif_jour: 900, jours: a_completer }
   - { titre: Scan de territoire, pour: "Une commune, une intercommunalité, un GAL", prix: Forfait, tarif_jour: 900, jours: a_completer }
   - { titre: Accompagnement, pour: "Un lieu ou un projet, sur la durée", prix: Sur devis, lien: /accompagner/sur-mesure }
-  - { titre: Événements et expéditions, pour: "Les adhérents, à tarif membre (20 % de réduction)", prix: Selon l'événement }
+  - { titre: Événements, pour: "Ouverts à tous ; 20 % de réduction pour les adhérent·es", prix: Selon l'événement }
+  - { titre: Expéditions apprenantes, pour: "Réservées aux adhérent·es", prix: "Selon l'expédition (payante ou financée par un subside)" }
   - { titre: IA partage d'expérience, pour: "Les adhérents au-delà des 50 questions incluses chaque mois", prix: "5 € les 50, 15 € les 200, sans échéance", lien: /membre/bibliotheque/packs }

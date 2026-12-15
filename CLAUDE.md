@@ -264,6 +264,16 @@ PR #182 à #184 et space2#18, fusionnées.
   un projet sensible ni un champ de la salle d'attente ; titre seulement s'il est public, sinon « Un projet de Trois-Tiers ») ;
   après l'activation : besoins ouverts de la quête lus chez CTG si la quête est publique ; quête suspendue ou archivée : rien
   (`src/lib/projets-a-soutenir.ts`, migration `20261215100000_projets_a_soutenir.sql`, tests `supabase/tests/projets_a_soutenir.sql`).
+- **Review de Yan (15/12)** : corrections sans décision (#187 : accueil, recherche dans la liste des lieux, premier appel de
+  30 min + autodiagnostic, sphères sous-titrées « l'angle humain / technique / du vivant », retour dans les savoirs, Faire
+  réseau sans états internes, bouton « Adhérer » expliqué). **Décisions de PA du 15/12** : **statuts** = « Sans adhérer » (on
+  est de la communauté par défaut ; « observateur » n'est plus présenté comme un statut, id `observateur` inchangé, droits
+  inchangés), « Adhérer » (seul statut payant), « S'engager » (groupe de travail, accompagnant·e, effectif) ; **tarif
+  solidaire** : on écrit à la coordination, solution construite ensemble, aucun code promis ; **expéditions réservées aux
+  adhérent·es**, prix propre à chacune (payante ou subside), la réduction de 20 % ne vaut plus que pour les événements ;
+  **une seule liste** d'accompagnant·es (« accompagnant·es régulier·es et intervenant·es occasionnel·les », `groupe` gardé
+  dans le yaml sans être affiché). Pas retenu pour l'instant : offre « faire à la place », ordre de l'accueil par profil,
+  Actualités hors d'Apprendre, Instagram, Partenaires sans catégories, observatoire ludique, compétences lisibles par les IA.
 - **Visibilité des quêtes CTG** : `public_visibility = 'private'` (le défaut) veut dire « absente des sites extérieurs », pas
   « cachée » ; dans CTG, toute quête publiée se consulte (migration CTG 20261127160000). Ce n'est donc pas une faille.
 

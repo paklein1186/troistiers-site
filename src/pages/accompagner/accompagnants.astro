@@ -6,16 +6,13 @@ import { chargerContenu } from "../../lib/contenu";
 // Accompagner › Accompagnant·es : le réseau (ancienne page « Accompagnateur·ice·s »), data/accompagnement.yaml.
 const { accompagnants } = chargerAccompagnement();
 const lienGuilde = chargerContenu().liens.changethegame_guilde;
-// Tri par nom de famille (« Ilona de Haas » → Haas). Deux groupes : le réseau, et les expert·es mobilisé·es ponctuellement
-// (choix de PA du 1er décembre 2026, liste construite depuis le Drive du réseau d'accompagnement).
+// Tri par nom de famille (« Ilona de Haas » → Haas). Une seule liste (décision de PA du 15/12, retour de Yan) : on ne
+// distingue plus accompagnant·es et expert·es ; le champ `groupe` du yaml reste, sans être affiché.
 const nomDeFamille = (n: string) => n.replace(/\s+(de|van|De|Van)\s+/, " ").split(" ").at(-1)!;
 const trier = (l: typeof accompagnants) => [...l].sort((a, b) => nomDeFamille(a.nom).localeCompare(nomDeFamille(b.nom), "fr"));
-const reseau = trier(accompagnants.filter((a) => a.groupe !== "expert"));
-const experts = trier(accompagnants.filter((a) => a.groupe === "expert"));
 const NOM_SPHERE: Record<string, string> = { generaliste: "Généraliste", sociosphere: "Sociosphère", technosphere: "Technosphère", biosphere: "Biosphère" };
 const groupes = [
-  { id: "reseau", titre: "Le réseau", texte: "Les accompagnant·es qui mènent les missions avec Trois-Tiers.", liste: reseau },
-  { id: "experts", titre: "Expert·es mobilisé·es ponctuellement", texte: "Des compétences précises, appelées quand un projet en a besoin.", liste: experts },
+  { id: "reseau", titre: "Le réseau", texte: "Accompagnant·es régulier·es et intervenant·es occasionnel·les : chacun·e apporte ses compétences quand un projet en a besoin.", liste: trier(accompagnants) },
 ];
 ---
 <Base titre="Les accompagnant·es" description="Le réseau d'accompagnant·es des lieux de Trois-Tiers.">
@@ -23,7 +20,7 @@ const groupes = [
     <p class="surtitre">Accompagner</p>
     <h1>Le réseau d'accompagnant·es</h1>
     <p class="lead">Des porteurs de projets expérimentés et des professionnel·les de la gouvernance, du juridique, du financier, de la construction, de la permaculture… réparti·es sur tout le territoire wallon. Trois-Tiers forme avec eux l'équipe la plus à même de soutenir chaque projet.</p>
-    <p class="doux">{reseau.length} accompagnant·es et {experts.length} expert·es · <a href="/accompagner/360">les sphères qu'ils et elles couvrent</a></p>
+    <p class="doux">{accompagnants.length} personnes · <a href="/accompagner/360">les sphères qu'ils et elles couvrent</a></p>
   </section>
 
   {groupes.filter((g) => g.liste.length).map((g) => (
