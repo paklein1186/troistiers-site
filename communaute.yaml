@@ -134,6 +134,10 @@ espaces:
     # Entretien d'essai (demande de PA du 10/12) : sans adhérer (compte ChangeTheGame seul, ou observateur), on enregistre
     # son lieu et on répond aux `essai` premières questions ; besoins, enquêtes et documents viennent avec l'adhésion.
     essai: 5
+    # Enquêtes ouvertes sans adhésion (décision de PA du 15/12) : une personne connectée par la connexion unique
+    # ChangeTheGame (jamais anonyme) y répond en entier, sans la limite de l'essai. Identifiant de la campagne Space2.
+    enquetes_ouvertes:
+      - { id: 4ecececd-5684-4056-8963-cfe877601595, titre: "Candidature au voyage d'études Spaces for Life" }
     acces: { badges: { adherent: complet, equipe: complet, actif: complet }, profils: { public: resume, observateur: resume } }
   bibliotheque:
     libelle: Agent Space2 (questions sur ce que les lieux et les membres ont partagé)

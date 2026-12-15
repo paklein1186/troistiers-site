@@ -40,6 +40,7 @@ const c = e?.communaute;
           {x.suivre && <a class="bouton creux" href={x.suivre} rel="noopener">Suivre l'initiative sur ChangeTheGame</a>}
           {x.source && <a class="bouton creux" href={x.source} rel="noopener">spacesforlife.org</a>}
         </div>
+        {x.candidater && <p class="doux">Pour candidater, connectez-vous avec un compte ChangeTheGame (gratuit, créé en une minute si vous n'en avez pas) : la connexion unique vous est proposée au clic, sans adhésion.</p>}
         {x.contact && <p class="doux">Une question ? <a href={`mailto:${x.contact}`}>{x.contact}</a></p>}
       </div>
     </section>

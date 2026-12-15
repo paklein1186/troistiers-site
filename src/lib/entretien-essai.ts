@@ -18,6 +18,16 @@ export function essaiEntretien(c: Communaute, u: Utilisateur | null): number | n
   return c.espaces.nourrir_lieu?.essai ?? ESSAI_PAR_DEFAUT;
 }
 
+/** Enquête ouverte sans adhésion (communaute.yaml › nourrir_lieu › enquetes_ouvertes) : son titre, ou null. */
+export function enqueteOuverte(c: Communaute, code: string | null | undefined): { id: string; titre: string } | null {
+  if (!code) return null;
+  return c.espaces.nourrir_lieu?.enquetes_ouvertes?.find((x) => x.id === code) ?? null;
+}
+
+/** Limite d'un entretien précis : aucune pour une enquête ouverte, sinon celle de la personne. */
+export const essaiPourEntretien = (c: Communaute, u: Utilisateur | null, campagne: string | null | undefined) =>
+  enqueteOuverte(c, campagne) ? null : essaiEntretien(c, u);
+
 /** Réponses déjà données par la personne dans un entretien. */
 export const reponsesDonnees = (historique: { role: string }[]) => historique.filter((t) => t.role === "user").length;
 

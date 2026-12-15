@@ -6,7 +6,7 @@ import { jetonsValides } from "../../../lib/ctg";
 import { garderJetons, lireJetons } from "../../../lib/jetons";
 import { markdownEnHtml } from "../../../lib/artefacts";
 import EtEnsuite from "../../../components/EtEnsuite.astro";
-import { essaiEntretien, essaiEpuise, reponsesDonnees } from "../../../lib/entretien-essai";
+import { essaiEntretien, essaiEpuise, essaiPourEntretien, reponsesDonnees } from "../../../lib/entretien-essai";
 import {
   ErreurEntretien, lireEntretien, repondreChoix, repondreEntretien, ROLES_ENTRETIEN, SOURCE_EXTENSIONS, SOURCE_MAX_OCTETS,
   transmettreSource, valeurChoix, type Entretien, type SourceEntretien,
@@ -19,7 +19,8 @@ const ici = `/membre/entretien/${encodeURIComponent(id)}`;
 if (!u) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 if (niveauAcces(chargerCommunaute(), u, "nourrir_lieu") === "aucun") return Astro.redirect("/membre");
 // Sans adhésion : les premières réponses seulement, sans documents ni enquêtes (entretien d'essai du 10/12).
-const essai = essaiEntretien(chargerCommunaute(), u);
+// Une enquête ouverte sans adhésion (communaute.yaml › enquetes_ouvertes) n'a pas de limite : relu sur l'entretien plus bas.
+let essai = essaiEntretien(chargerCommunaute(), u);
 const jetons = await jetonsValides(lireJetons(Astro.cookies));
 if (!jetons) return Astro.redirect(`/connexion?suite=${encodeURIComponent(ici)}`);
 garderJetons(Astro.cookies, jetons);
@@ -44,12 +45,15 @@ if (Astro.request.method === "POST") {
   // À l'essai : pas de document ; et plus rien une fois les premières réponses données (relu chez Space2, pas sur parole).
   let bloque = false;
   if (essai !== null) {
-    if (nature) { nature = ""; message = "Transmettre un document vient avec l'adhésion."; bloque = true; }
-    else {
-      try { bloque = essaiEpuise(essai, (await lireEntretien(jetons.acces, id)).historique); }
-      catch { bloque = true; }
-      if (bloque) message = `Vous avez répondu aux ${essai} premières questions. Pour continuer l'entretien, adhérez à Trois-Tiers.`;
-    }
+    // L'entretien est relu chez Space2 : une enquête ouverte sans adhésion lève la limite (et accepte les documents).
+    try {
+      const lu = await lireEntretien(jetons.acces, id);
+      essai = essaiPourEntretien(chargerCommunaute(), u, lu.campagne_id);
+      if (essai !== null) {
+        if (nature) { nature = ""; message = "Transmettre un document vient avec l'adhésion."; bloque = true; }
+        else if (essaiEpuise(essai, lu.historique)) { bloque = true; message = `Vous avez répondu aux ${essai} premières questions. Pour continuer l'entretien, adhérez à Trois-Tiers.`; }
+      }
+    } catch { bloque = true; nature = ""; }
     if (bloque) champ = "";
   }
   if (nature) {
@@ -128,6 +132,7 @@ try {
   console.error("Entretien (lecture) :", err);
   message ||= "L'assistant du réseau ne répond pas pour le moment.";
 }
+if (e) essai = essaiPourEntretien(chargerCommunaute(), u, e.campagne_id);
 const donnees = e ? reponsesDonnees(e.historique) : 0;
 const fini = e ? essaiEpuise(essai, e.historique) : false;
 ---

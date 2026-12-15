@@ -280,7 +280,10 @@ PR #182 à #184 et space2#18, fusionnées.
   **données en exemple** (diagnostic 2 jours, scan 5 jours, `jours_exemple: true`) ; Instagram gardé ; page **`/expeditions`**
   (Actualités › Expéditions, `expeditions` de `contenu.yaml`, textes de l'artefact « Spaces for Life » de PA, sans lien de visio ni téléphone ; on candidate sans être membre, le lieu sélectionné adhère) :
   voyage d'études Spaces for Life en France (mai 2027, 4 jours, Erasmus+, candidatures jusqu'au 31/12/2026, lieux belges
-  d'abord ; candidature par l'enquête Space2 dans l'entretien du site). Pas retenu : observatoire ludique, compétences
+  d'abord ; candidature par l'enquête Space2 dans l'entretien du site). **Enquêtes ouvertes sans adhésion** (option A de PA du
+  15/12) : `communaute.yaml` › `nourrir_lieu` › `enquetes_ouvertes` (id de la campagne Space2 + titre) ; une personne connectée par la
+  connexion unique CTG (jamais anonyme) y répond en entier, documents compris, sans la limite de l'essai (`enqueteOuverte`,
+  `essaiPourEntretien` de `src/lib/entretien-essai.ts`). Pas retenu : observatoire ludique, compétences
   lisibles par les IA. **Partenaires** (retour de Yan,
   15/12) : d'abord les types de partenariat (`partenariat` et `forme` dans `contenu.yaml`, plus « Adhésion d'équipe » pour les
   organisations lues chez CTG ; textes proposés par Claude, à corriger par PA), puis une seule liste alphabétique avec

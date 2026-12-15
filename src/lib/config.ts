@@ -23,6 +23,8 @@ export interface Espace {
   sur_inscription?: boolean;
   /** Niveau « resume » d'un espace à l'essai : nombre de réponses permises (entretien d'essai de nourrir_lieu). */
   essai?: number;
+  /** Enquêtes Space2 ouvertes en entier sans adhésion, à toute personne connectée (nourrir_lieu, décision du 15/12). */
+  enquetes_ouvertes?: { id: string; titre: string }[];
 }
 
 export interface Profil {
