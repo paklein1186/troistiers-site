@@ -27,7 +27,7 @@ prechaufferSpace2(chargerContenu().carte?.pays ?? ["Belgique"]);
 // Tant que l'indexation n'est pas ouverte (INDEXATION_OUVERTE), chaque réponse demande aux robots de ne pas indexer.
 export const onRequest = defineMiddleware(async (ctx, next) => compresser(ctx.request, await traiter(ctx, next)));
 
-const traiter: Parameters<typeof defineMiddleware>[0] = async (ctx, next) => {
+async function traiter(ctx: Parameters<Parameters<typeof defineMiddleware>[0]>[0], next: Parameters<Parameters<typeof defineMiddleware>[0]>[1]): Promise<Response> {
   // Un formulaire envoyé dans l'espace membre peut changer ce qui attend la coordination (menu latéral).
   if (ctx.request.method === "POST" && ctx.url.pathname.startsWith("/membre")) oublierCompteurs();
   // Version d'essai en ligne : mot de passe partagé sur tout le site (src/lib/essai.ts), sauf /sante.
@@ -65,4 +65,4 @@ const traiter: Parameters<typeof defineMiddleware>[0] = async (ctx, next) => {
   const r = await next();
   if (!indexationOuverte()) r.headers.set("x-robots-tag", "noindex");
   return r;
-};
+}
