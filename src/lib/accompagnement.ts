@@ -29,7 +29,7 @@ export const spheresDe = (a: { sphere?: NomSphere | NomSphere[] }): NomSphere[] 
   a.sphere === undefined ? [] : Array.isArray(a.sphere) ? a.sphere : [a.sphere];
 export interface Volet { titre: string; points: string[] }
 export interface Portefeuille { titre: string; sphere: string; texte: string; volets: Volet[] }
-export interface Sphere { id: string; titre: string; texte: string }
+export interface Sphere { id: string; titre: string; texte: string; /** Sous-titre en clair (retour de Yan du 15/12). */ angle?: string }
 export interface Competence { nom: string; contenu: string; livrable: string; sphere: "generaliste" | "sociosphere" | "technosphere" | "biosphere" }
 export interface EtapeProjet { id: string; nom: string; verbe: string; resume: string; competences: Competence[] }
 export interface Typologie { titre: string; liste: string[]; precision?: string }

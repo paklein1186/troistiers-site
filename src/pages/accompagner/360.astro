@@ -21,6 +21,7 @@ const couleur: Record<string, string> = { sociosphere: "var(--relier)", technosp
     <div class="t3">
       {spheres.liste.map((s) => (
         <a class="cellule sphere" href={`#${s.id}`} style={`--c:${couleur[s.id]}`}>
+          {s.angle && <p class="surtitre">{s.angle}</p>}
           <h3>{s.titre}</h3>
           <p>{s.texte}</p>
         </a>

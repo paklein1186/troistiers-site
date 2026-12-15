@@ -46,11 +46,13 @@ const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_l
 
   <section class="bloc">
     <h2>Tous les lieux</h2>
+    <p><label for="cherche-lieu">Chercher un lieu, une commune ou une région</label><br /><input type="search" id="cherche-lieu" class="cherche-lieu" placeholder="Ex. Namur, ferme, Hulplanche…" autocomplete="off" /></p>
+    <p class="doux" id="cherche-aucun" hidden>Aucun lieu ne correspond.</p>
     <div class="defile">
       <table>
         <thead><tr><th>Lieu</th><th>Commune</th><th>Région</th><th>Pays</th></tr></thead>
         <tbody>
-          {lieux.map((l) => <tr><td><a href={`/lieux/${idLieu(l)}`}>{l.tiers_lieu}</a></td><td>{l.commune ?? "—"}</td><td>{l.region ?? "—"}</td><td>{l.pays ?? "—"}</td></tr>)}
+          {lieux.map((l) => <tr data-cherche={[l.tiers_lieu, l.commune, l.region, l.pays].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()}><td><a href={`/lieux/${idLieu(l)}`}>{l.tiers_lieu}</a></td><td>{l.commune ?? "—"}</td><td>{l.region ?? "—"}</td><td>{l.pays ?? "—"}</td></tr>)}
         </tbody>
       </table>
     </div>
@@ -60,6 +62,7 @@ const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_l
 
 <style>
   .carte-lieux { height: min(70vh, 640px); min-height: 380px; border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .cherche-lieu { width: min(100%, 420px); min-height: 44px; padding: 8px 12px; border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); color: var(--encre); font: inherit; }
   .filtres { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .filtres label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
   .pastille-cat { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--encre); }
@@ -139,4 +142,20 @@ const nonLocalises = lieux.filter((l) => !points.some((p) => p.nom === l.tiers_l
     else if (visibles.length === 1) carte.setView(visibles[0], 11);
     carte.on("focus", () => carte.scrollWheelZoom.enable());
   }
+</script>
+
+<script>
+  // Recherche dans la liste des lieux (retour de Yan du 15/12) : sans accent ni majuscule, sur le nom, la commune, la région.
+  const champ = document.getElementById("cherche-lieu") as HTMLInputElement | null;
+  const aucun = document.getElementById("cherche-aucun");
+  champ?.addEventListener("input", () => {
+    const q = champ.value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    let n = 0;
+    document.querySelectorAll<HTMLTableRowElement>("tr[data-cherche]").forEach((tr) => {
+      const ok = !q || (tr.dataset.cherche ?? "").includes(q);
+      tr.hidden = !ok;
+      if (ok) n++;
+    });
+    if (aucun) aucun.hidden = n > 0;
+  });
 </script>
