@@ -9,7 +9,7 @@ describe("visuels d'en-tête", () => {
     }
   });
   it("trouve la page, avec ou sans / final, et refuse un nom de fichier douteux", () => {
-    expect(visuelDe("/communaute/")?.url).toBe("/visuels/communaute.jpg");
+    expect(visuelDe("/communaute/")?.url).toBe("/visuels/communaute.webp"); // version allégée (scripts/optimiser-visuels.mjs)
     expect(visuelDe("/membre")).toBeNull();
     expect(visuelDe("/x", { "/x": { fichier: "../secret.jpg" } })).toBeNull();
     expect(visuelDe("/x", { "/x": { fichier: "a.jpg');x" } })).toBeNull();

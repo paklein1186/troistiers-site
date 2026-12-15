@@ -8,6 +8,7 @@ import { prechaufferSpace2 } from "./lib/space2";
 import { chargerContenu } from "./lib/contenu";
 import { accesEssaiAccorde, reponseEssaiRefuse } from "./lib/essai";
 import { dictionnaireAnglais, lienVersAnglais, traduireHtml } from "./lib/traduction";
+import { compresser } from "./lib/compression";
 import { cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
 
 // Bac à sable : refuse une base de production, coupe ce qui toucherait des données réelles (avant tout démarrage).
@@ -24,7 +25,9 @@ prechaufferSpace2(chargerContenu().carte?.pays ?? ["Belgique"]);
 // Chaque requête connaît la personne connectée (ou null) avant d'arriver aux pages.
 // « /page.md » : la page publique, vue par un visiteur anonyme, convertie en Markdown (convention llms.txt, src/lib/ia.ts).
 // Tant que l'indexation n'est pas ouverte (INDEXATION_OUVERTE), chaque réponse demande aux robots de ne pas indexer.
-export const onRequest = defineMiddleware(async (ctx, next) => {
+export const onRequest = defineMiddleware(async (ctx, next) => compresser(ctx.request, await traiter(ctx, next)));
+
+const traiter: Parameters<typeof defineMiddleware>[0] = async (ctx, next) => {
   // Un formulaire envoyé dans l'espace membre peut changer ce qui attend la coordination (menu latéral).
   if (ctx.request.method === "POST" && ctx.url.pathname.startsWith("/membre")) oublierCompteurs();
   // Version d'essai en ligne : mot de passe partagé sur tout le site (src/lib/essai.ts), sauf /sante.
@@ -62,4 +65,4 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const r = await next();
   if (!indexationOuverte()) r.headers.set("x-robots-tag", "noindex");
   return r;
-});
+};

@@ -1,6 +1,7 @@
 # Visuels du site
 
 - **Photos d'en-tête** : `data/visuels.yaml` (chemin de page → fichier de `public/visuels/`, cadrage facultatif).
+  Après avoir ajouté ou changé une photo : `node scripts/optimiser-visuels.mjs` (tire une version `.webp` allégée, servie à la place).
   Base.astro pose la photo à droite du bandeau `.hero` (au-dessus sur téléphone). Une page absente du fichier garde
   son bandeau sans photo. Photos choisies le 2/12/2026 dans le Drive de Trois-Tiers (sélection complète et choix :
   https://claude.ai/artifact/7cNsVAhspKxuZmSXnGctQa).
