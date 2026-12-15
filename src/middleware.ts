@@ -9,6 +9,8 @@ import { chargerContenu } from "./lib/contenu";
 import { accesEssaiAccorde, reponseEssaiRefuse } from "./lib/essai";
 import { dictionnaireAnglais, lienVersAnglais, traduireHtml } from "./lib/traduction";
 import { compresser } from "./lib/compression";
+import { nouvelleAdresse } from "./lib/anciennes-adresses";
+import { adresseOdoo } from "./lib/odoo";
 import { cheminDeMd, estPagePublique, indexationOuverte, pageEnMarkdown } from "./lib/ia";
 
 // Bac à sable : refuse une base de production, coupe ce qui toucherait des données réelles (avant tout démarrage).
@@ -32,6 +34,11 @@ async function traiter(ctx: Parameters<Parameters<typeof defineMiddleware>[0]>[0
   if (ctx.request.method === "POST" && ctx.url.pathname.startsWith("/membre")) oublierCompteurs();
   // Version d'essai en ligne : mot de passe partagé sur tout le site (src/lib/essai.ts), sauf /sante.
   if (ctx.url.pathname !== "/sante" && !accesEssaiAccorde(ctx.request.headers.get("authorization"))) return reponseEssaiRefuse();
+  // Anciennes adresses du site Odoo : redirection permanente vers la page qui a pris la suite.
+  if (ctx.request.method === "GET" || ctx.request.method === "HEAD") {
+    const cible = nouvelleAdresse(ctx.url, adresseOdoo());
+    if (cible) return new Response(null, { status: 301, headers: { location: cible } });
+  }
   const md = ctx.request.method === "GET" ? cheminDeMd(ctx.url.pathname) : null;
   if (md !== null) {
     if (!estPagePublique(md)) return new Response("Pas de version Markdown pour cette adresse.", { status: 404 });
