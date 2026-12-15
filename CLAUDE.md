@@ -278,7 +278,7 @@ PR #182 à #184 et space2#18, fusionnées.
   du 15/12, #192) : offre **« Réalisation complète »** (« faire à la place » : Trois-Tiers compose et coordonne l'équipe qui
   réalise le lieu de A à Z ; sur devis, base 900 € HTVA par jour ; `/services`, `/accompagner/sur-mesure#realisation`) ; durées
   **données en exemple** (diagnostic 2 jours, scan 5 jours, `jours_exemple: true`) ; Instagram gardé ; page **`/expeditions`**
-  (Actualités › Expéditions, `expeditions` de `contenu.yaml`, textes de spacesforlife.org, sans lien de visio ni téléphone) :
+  (Actualités › Expéditions, `expeditions` de `contenu.yaml`, textes de l'artefact « Spaces for Life » de PA, sans lien de visio ni téléphone ; on candidate sans être membre, le lieu sélectionné adhère) :
   voyage d'études Spaces for Life en France (mai 2027, 4 jours, Erasmus+, candidatures jusqu'au 31/12/2026, lieux belges
   d'abord ; candidature par l'enquête Space2 dans l'entretien du site). Pas retenu : observatoire ludique, compétences
   lisibles par les IA. **Partenaires** (retour de Yan,

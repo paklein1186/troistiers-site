@@ -29,8 +29,10 @@ export interface Contenu {
   services?: { titre: string; pour: string; prix: string; lien?: string; tarif_jour?: number; jours?: number | string; jours_exemple?: boolean }[];
   expeditions?: {
     intro: string;
-    liste: { id: string; titre: string; quand: string; prix: string; pour: string; texte: string; candidatures?: string;
-      candidater?: string; info?: string; ensuite?: string; source?: string }[];
+    liste: { id: string; titre: string; quand: string; texte: string; pour: string; prix: string; engagement?: string;
+      calendrier?: { quand: string; quoi: string; cle?: boolean }[]; etapes?: { titre: string; texte: string }[];
+      candidater?: string; suivre?: string; source?: string; contact?: string }[];
+    communaute?: { titre: string; texte: string; axes: string[]; parcours: { quand: string; quoi: string }[] };
   };
 }
 
