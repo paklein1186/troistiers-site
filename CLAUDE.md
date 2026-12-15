@@ -326,6 +326,12 @@ domaine), page 404 (#196) ; accessibilité (#194) et vitesse (#195 : photos WebP
 compression gzip `src/lib/compression.ts`). Page **`/mentions-legales`** (« Mentions légales et confidentialité », #197, lien dans le pied de page, `/terms` y renvoie) : projet
 rédigé d'après ce que fait le site, **à valider par PA** ; restent « à compléter » : responsable de la publication, régions de
 Supabase de CTG, de Render et de Supabase de Space2, durées de conservation, garanties des transferts vers Anthropic et Voyage AI.
+Suite du 15/12 (#198 à #202) : aperçus des liens partagés (Open Graph, `scripts/images-partage.mjs`, `public/partage/`) et icône
+du téléphone ; **pages anglaises rattrapées** (`i18n/en.yaml`, titres et résumés des articles marqués « restent en français »,
+`{n}` à la place des chiffres qui changent ; « lieux à haute valeur ajoutée territoriale » = « places with high territorial added
+value », traductions à faire relire) ; formulaires relus (envoi depuis `/en/…` reste en anglais, pages Proposer en anglais
+`aVersionAnglaise`, focus sur le premier champ à revoir) ; données structurées schema.org de l'organisation sur l'accueil
+(`src/lib/donnees-structurees.ts`). Pas d'alerte par e-mail à l'arrivée d'un message (aucun service d'envoi choisi).
 
 ## Branchements à venir
 
