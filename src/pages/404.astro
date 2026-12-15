@@ -1,0 +1,29 @@
+---
+// Page introuvable : au lieu de l'erreur brute d'Astro, des chemins pour repartir.
+import Base from "../layouts/Base.astro";
+Astro.response.status = 404;
+---
+<Base titre="Page introuvable">
+  <section class="hero">
+    <p class="surtitre">Erreur 404</p>
+    <h1>Cette page n'existe pas (ou plus)</h1>
+    <p class="intro">Le site de Trois-Tiers a changé d'adresse et de forme en décembre 2026 : certaines pages ont été
+      regroupées. Voici de quoi repartir.</p>
+  </section>
+  <section class="bloc">
+    <div class="t3">
+      <a class="cellule" href="/"><h2 class="h3">Accueil</h2><p>Ce que fait le réseau, par où commencer.</p></a>
+      <a class="cellule" href="/carte"><h2 class="h3">Les lieux</h2><p>La carte des lieux du réseau.</p></a>
+      <a class="cellule" href="/accompagner"><h2 class="h3">Accompagner</h2><p>Diagnostics, accompagnement, accompagnant·es.</p></a>
+      <a class="cellule" href="/agenda"><h2 class="h3">Agenda</h2><p>Les prochains événements.</p></a>
+      <a class="cellule" href="/savoirs"><h2 class="h3">Savoirs</h2><p>Articles, fiches et comptes rendus.</p></a>
+      <a class="cellule" href="/contact"><h2 class="h3">Contact</h2><p>Nous écrire si vous cherchiez quelque chose de précis.</p></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  a.cellule { text-decoration: none; color: var(--encre); }
+  a.cellule h2 { color: var(--accent); }
+  a.cellule p { color: var(--doux); margin: 0; }
+</style>
