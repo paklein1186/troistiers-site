@@ -319,6 +319,12 @@ pièces jointes non publiques sur Odoo, images Google Docs et vignettes YouTube 
 
 **Version d'essai en ligne (option A du 1/12, branche `essai/en-ligne`)** : Infomaniak, Hébergement Web, site Node.js sur `new.troistiers.space` (2/12 ; Odoo garde troistiers.space ; tierslieux.eu prévu ensuite), `scripts/mettre-a-jour-essai.sh`, commande `node --env-file=.env dist/server/entry.mjs`, mot de passe partagé `ESSAI_MOT_DE_PASSE` sur tout le site sauf `/sante`, bandeau « Version d'essai », données réelles, paiements non testés là ; **pas de synchro automatique du Pilote** (dépôt manuel, voir « Review d'Eveline et suites ») ; mode d'emploi `docs/essai-en-ligne.md`.
 
+**Mise en ligne sur troistiers.space (15/12)** : liste de contrôle https://claude.ai/artifact/R69KFHH3VfGzpva2iQdyey
+(décisions de PA, contenus, Odoo / CTG / Stripe, jour J, vérifications). Côté site : anciennes adresses d'Odoo redirigées
+(`src/lib/anciennes-adresses.ts`, 102 adresses du plan du site ; `/event` et `/newslettersub` vers `ODOO_URL` s'il a un autre
+domaine), page 404 (#196) ; accessibilité (#194) et vitesse (#195 : photos WebP par `scripts/optimiser-visuels.mjs`,
+compression gzip `src/lib/compression.ts`). Manque : page « Mentions légales et confidentialité » (puis renvoyer `/terms`).
+
 ## Branchements à venir
 
 - Space2 → Portfolio et carte : **branché le 19/11** (space2#2 : clé de lecture seule `SITE_READ_SECRET`, n'ouvre que
