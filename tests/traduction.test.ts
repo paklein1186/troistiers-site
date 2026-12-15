@@ -62,3 +62,13 @@ describe("dictionnaire anglais", () => {
     expect(() => lireYaml(lireFichier("i18n/en.yaml", "utf8"))).not.toThrow();
   });
 });
+
+describe("nombres qui changent", () => {
+  it("reprend les nombres dans l'ordre à la place de {n}, sans toucher aux repères", async () => {
+    const { chercher } = await import("../src/lib/traduction");
+    const dico = { "<1>{n}</1> membres de la communauté": "<1>{n}</1> community members", "{n} lieux, dont {n} localisés": "{n} places, {n} located" };
+    expect(chercher(dico, "<1>64</1> membres de la communauté")).toBe("<1>64</1> community members");
+    expect(chercher(dico, "12 lieux, dont 9 localisés")).toBe("12 places, 9 located");
+    expect(chercher(dico, "Autre texte 3")).toBeUndefined();
+  });
+});

@@ -1379,7 +1379,7 @@ Des lieux qui font vivre les territoires: Places that bring territories to life
 Trois-Tiers accompagne la création et le développement de lieux à haute valeur ajoutée territoriale. Nous relions celles et ceux qui les font vivre, nous les aidons à trouver les ressources qui leur manquent et nous portons leur voix auprès des décideurs.: Trois-Tiers supports the creation and development of places with high territorial added value. We connect the people who bring them to life, help them find the resources they lack and carry their voice to decision-makers.
 <1>22 lieux</1> accompagnés pour la Région wallonne (marché public, depuis 2024): <1>22 places</1> supported for the Walloon Region (public contract, since 2024)
 <1>Des dizaines de</1> lieux sur la carte: <1>Dozens of</1> places on the map
-<1>51</1> membres de la communauté: <1>51</1> community members
+<1>{n}</1> membres de la communauté: <1>{n}</1> community members
 "<1>10 étapes à la carte</1> d'accompagnement : vous prenez celles qui vous servent": "<1>10 steps to pick from</1>: you take the ones that help you"
 Choisissez votre situation et découvrez votre parcours.: Choose your situation and discover your path.
 "Une idée, un collectif, parfois déjà un bâtiment. Chaque projet a son chemin : nous vous aidons à trouver le vôtre.": "An idea, a group, sometimes already a building. Every project has its own path: we help you find yours."
@@ -1496,7 +1496,7 @@ Partenariat européen sur les lieux à haute valeur ajoutée territoriale, jusqu
 "Tout commence par la présentation de votre lieu : un entretien de quelques minutes, sur le site. Nous vous guidons ensuite pas à pas : votre lieu sur la carte, l'adhésion si vous le souhaitez, les rencontres avec les autres lieux.": "It all starts with presenting your place: a few-minute interview, on the site. We then guide you step by step: your place on the map, membership if you wish, meetings with other places."
 Adhérer sans lieu à présenter: Join without a place to present
 Savoirs · Trois-Tiers: Knowledge · Trois-Tiers
-"Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, rencontres Tiers à Tiers, journées collectives, boîte à outils, notes de lecture et publications. 142 articles : le début de chacun en libre accès, le texte complet pour les membres.": "What Trois-Tiers and its community have documented from the start: capitalisation sheets, Tiers à Tiers meetings, collective days, toolbox, reading notes and publications. 142 articles: the beginning of each is free to read, the full text is for members. Articles are in French."
+"Ce que Trois-Tiers et sa communauté ont documenté depuis le début : fiches de capitalisation, rencontres Tiers à Tiers, journées collectives, boîte à outils, notes de lecture et publications. {n} articles : le début de chacun en libre accès, le texte complet pour les membres.": "What Trois-Tiers and its community have documented from the start: capitalisation sheets, Tiers à Tiers meetings, collective days, toolbox, reading notes and publications. {n} articles: the beginning of each is free to read, the full text is for members. Articles are in French."
 Une question ? L'agent Space2 cherche pour vous dans tous ces savoirs →: A question? The Space2 agent searches all this knowledge for you →
 Chercher dans les savoirs: Search the knowledge base
 Chercher: Search
@@ -1516,7 +1516,7 @@ Essayer une question gratuitement: Try a question for free
 Ce qu'il connaît: What it knows
 Les lieux du réseau: The network's places
 Leurs profils, leurs activités, leurs besoins et ce qu'ils peuvent apporter, racontés lors de leur <1>entretien de présentation</1>.: Their profiles, activities, needs and what they can offer, as told in their <1>introduction interview</1>.
-142 savoirs: 142 knowledge articles
+"{n} savoirs": "{n} knowledge articles"
 "Fiches de capitalisation, comptes rendus des rencontres Tiers à Tiers, boîte à outils, notes de lecture : <1>les savoirs de Trois-Tiers</1>.": "Capitalisation sheets, Tiers à Tiers meeting reports, toolbox, reading notes: <1>Trois-Tiers' knowledge base</1>."
 Les contributions: Contributions
 Les membres y versent leurs expériences, liens et documents ; l'agent s'en sert tout de suite. Rien de confidentiel n'est cherché.: Members add their experiences, links and documents; the agent uses them straight away. Nothing confidential is searched.
@@ -1772,3 +1772,6 @@ Suivant →: Next →
 Fil d'Ariane: Breadcrumb
 Articles voisins: Neighbouring articles
 ← Précédent: ← Previous
+"{n} lieux en Belgique connus du réseau, dont {n} localisés. Cliquez sur un point pour ouvrir la fiche du lieu.": "{n} places in Belgium known to the network, {n} of them located. Click a point to open the place's profile."
+"{n} personnes · <1>les sphères qu'ils et elles couvrent</1>": "{n} people · <1>the areas they cover</1>"
+Le réseau <1>{n}</1>: The network <1>{n}</1>

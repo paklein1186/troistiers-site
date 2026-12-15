@@ -111,16 +111,31 @@ export function extraireTextes(html: string): string[] {
   return [...vus];
 }
 
+// Nombres qui changent (« 51 membres », « 142 articles ») : une entrée du dictionnaire peut écrire {n} à leur place.
+// Les repères <1>, </1>, <2/> ne sont jamais pris pour des nombres.
+const NOMBRES = /(<\/?\d+\/?>)|(\d+(?:[.,\u00a0\u202f]\d+)*)/g;
+
+/** La traduction d'un texte : entrée exacte, sinon entrée avec {n} à la place des nombres (repris dans l'ordre). */
+export function chercher(dico: Dictionnaire, cle: string): string | undefined {
+  if (dico[cle]) return dico[cle];
+  const nombres: string[] = [];
+  const modele = cle.replace(NOMBRES, (m, repere) => { if (repere) return m; nombres.push(m); return "{n}"; });
+  const t = nombres.length ? dico[modele] : undefined;
+  if (!t) return undefined;
+  let i = 0;
+  return t.replace(/\{n\}/g, () => nombres[i++] ?? "");
+}
+
 /** Traduit une page HTML rendue. `lienLangue` réécrit les liens internes vers la version anglaise. */
 export function traduireHtml(html: string, dico: Dictionnaire, lienLangue: (href: string) => string): string {
   const doc = domino.createDocument(html);
   parcourirBlocs(doc.documentElement, (el, g) => {
-    const t = dico[g.cle];
+    const t = chercher(dico, g.cle);
     const rendu = t ? reconstruire(t, g.balises, lienLangue) : null;
     if (rendu !== null) el.innerHTML = rendu;
     else for (const b of g.balises) if (b.nodeName.toLowerCase() === "a" && b.getAttribute("href")) b.setAttribute("href", lienLangue(b.getAttribute("href")));
-  }, (n) => { const t = dico[espaces(n.data)]; if (t) n.data = ` ${t} `; });
-  for (const { el, nom } of attributsATraduire(doc)) { const t = dico[espaces(el.getAttribute(nom))]; if (t) el.setAttribute(nom, t); }
+  }, (n) => { const t = chercher(dico, espaces(n.data)); if (t) n.data = ` ${t} `; });
+  for (const { el, nom } of attributsATraduire(doc)) { const t = chercher(dico, espaces(el.getAttribute(nom))); if (t) el.setAttribute(nom, t); }
   for (const a of Array.from(doc.querySelectorAll("a[href]:not([hreflang])") as Noeud[])) a.setAttribute("href", lienLangue(a.getAttribute("href")));
   doc.documentElement.setAttribute("lang", "en");
   const doctype = /^\s*<!doctype[^>]*>/i.exec(html)?.[0] ?? "<!DOCTYPE html>";
