@@ -488,7 +488,7 @@ const NIVEAUX = ["grand public", "observateur·rice", "adhérent·e", "membre ac
         <section class="panneau bloc" id="besoins">
           <h2>Besoins</h2>
           <p class="doux">Ce dont le projet a besoin (bénévoles, compétences, lieu, matériel…). Un besoin public circule hors de l'équipe
-            {vb.besoins_publics ? " et, si le projet est une quête reliée, sur ChangeTheGame, où l'on peut proposer son aide." : " dès que l'équipe accepte que les besoins soient publics (réglage de diffusion)."}
+            {vb.besoins_publics ? " : il s'affiche dans la page publique « À soutenir » (si le projet n'est pas sensible) et, si le projet est une quête reliée, sur ChangeTheGame, où l'on peut proposer son aide." : " dès que l'équipe accepte que les besoins soient publics (réglage de diffusion) ; il s'affiche alors aussi dans la page publique « À soutenir »."}
             Jamais un obstacle tel quel : reformulez-le en besoin.</p>
           {(vb.propositions_en_attente ?? 0) > 0 && (
             <p><strong>{vb.propositions_en_attente} proposition{(vb.propositions_en_attente ?? 0) > 1 ? "s" : ""} d'aide en attente</strong> sur ChangeTheGame

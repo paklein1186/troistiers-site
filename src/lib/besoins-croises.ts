@@ -5,7 +5,7 @@
  */
 import type { BesoinCtg } from "./besoins-financeurs";
 
-export interface BesoinAffiche { texte: string; source: "ctg" | "space2"; lien: string | null; quete: string | null }
+export interface BesoinAffiche { texte: string; source: "ctg" | "space2" | "projet"; lien: string | null; quete: string | null }
 
 const MOTS_VIDES = new Set(["les", "des", "une", "pour", "avec", "dans", "sur", "aux", "par", "son", "ses", "leur", "leurs", "nos", "notre", "est", "qui", "que"]);
 const mots = (t: string) => new Set(t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ")

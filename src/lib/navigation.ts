@@ -19,7 +19,7 @@ export const RUBRIQUES: Rubrique[] = [
     id: "lieux", libelle: "Lieux",
     onglets: [
       { href: "/carte", libelle: "Carte" },
-      { href: "/lieux-a-soutenir", libelle: "Lieux à soutenir" },
+      { href: "/lieux-a-soutenir", libelle: "À soutenir" },
       { href: "/lieux/presenter", libelle: "Présenter mon lieu" },
       { href: "/observatoire", libelle: "Observatoire" },
     ],

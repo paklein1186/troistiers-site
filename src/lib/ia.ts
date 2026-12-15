@@ -35,7 +35,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/instruments": "Financer un lieu (plan de financement croisé), sécuriser son foncier, et les outils ouverts aux lieux.",
   "/services": "L'offre de services de Trois-Tiers, à part de l'adhésion : autodiagnostic, diagnostic accompagné, scan de territoire, accompagnement, expéditions, questions supplémentaires à la bibliothèque.",
   "/carte": "La carte et la liste des lieux du réseau en Belgique.",
-  "/lieux-a-soutenir": "Les lieux qui cherchent un soutien, et ce dont ils ont besoin.",
+  "/lieux-a-soutenir": "Les lieux et les projets qui cherchent un soutien, et ce dont ils ont besoin.",
   "/observatoire": "L'observatoire des lieux : chiffres agrégés par région.",
   "/faire-reseau": "Ce que les lieux mettent en commun : emplois partagés, activation territoriale, journées portes ouvertes, financements communs.",
   "/lieux/presenter": "Présenter son lieu pour entrer dans le réseau et sur la carte.",

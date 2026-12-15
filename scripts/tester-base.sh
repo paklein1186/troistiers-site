@@ -67,5 +67,6 @@ lancer tt_test_gestes_quete supabase/tests/gestes_quete.sql $(ls supabase/migrat
 lancer tt_test_activation_referent supabase/tests/activation_referent.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_activation_complete supabase/tests/activation_complete.sql $(ls supabase/migrations/*.sql | sort)
 lancer tt_test_territoires supabase/tests/identites_territoires.sql $(ls supabase/migrations/*.sql | sort)
+lancer tt_test_a_soutenir supabase/tests/projets_a_soutenir.sql $(ls supabase/migrations/*.sql | sort)
 echo "$(grep -c '^OK' <<<"$total") vérifications réussies, $(grep -c -E '^KO|ERROR' <<<"$total") en échec."
 ! grep -q -E '^KO|ERROR' <<<"$total"

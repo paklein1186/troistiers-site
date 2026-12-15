@@ -9,6 +9,7 @@ import exemplesEssai from "../../data/lieux-a-soutenir.exemple.json";
 import { besoinsCtgParGuilde, type BesoinCtg } from "../lib/besoins-financeurs";
 import { besoinsCroises } from "../lib/besoins-croises";
 import ListeBesoins from "../components/ListeBesoins.astro";
+import { projetsASoutenir, type ProjetASoutenir } from "../lib/projets-a-soutenir";
 
 // Handbook du 3/12 (option A de PA) : seulement les lieux adhérents, lus chez ChangeTheGame (badge d'appartenance d'un
 // lieu porté par un membre en règle). Fiche et besoins tirés de Space2 quand le nom correspond ; sinon, la guilde du
@@ -45,23 +46,31 @@ try {
   console.error("Lieux à soutenir (besoins ChangeTheGame) :", e);
 }
 const besoinsDe = (l: Lieu) => besoinsCroises(besoinsCtg.get(guildeDe(l) ?? "") ?? [], (l.besoins_mis_en_avant ?? []).map(String).filter(Boolean));
+// Partie « Projets et groupes de travail » (décision de PA du 15/12, 2A) : besoins publics des projets, ou de leur quête.
+let projets: ProjetASoutenir[] = [];
+try {
+  projets = await projetsASoutenir();
+} catch (e) {
+  console.error("À soutenir (projets) :", e);
+}
 const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length === 0 ? (exemplesEssai.lieux as Lieu[]) : [];
 ---
-<Base titre="Lieux à soutenir">
+<Base titre="À soutenir">
   <section class="hero">
     <p class="surtitre">Lieux</p>
-    <h1>Des lieux, et ce dont ils ont besoin</h1>
+    <h1>À soutenir : des lieux, des projets, et ce dont ils ont besoin</h1>
     <p class="lead">{adherents
       ? "Les lieux adhérents de Trois-Tiers et les besoins qu'ils mettent en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent des entretiens de présentation : quand un lieu met son profil à jour, sa fiche change ici."
       : "Des lieux du réseau, chacun avec sa synthèse et les besoins qu'il met en avant. Le soutien peut être financier, mais aussi du mécénat de compétences ou des dons de matériel. Les fiches viennent des entretiens de présentation : quand un lieu met son profil à jour, sa fiche change ici."}</p>
   </section>
   {exemple && <p class="avertissement">Données d'exemple : la base des lieux n'est pas encore branchée.</p>}
   {erreur && <p class="avertissement">{erreur}</p>}
+  <h2 id="lieux">Lieux</h2>
   <p class="doux">Partenaire financier ? <a href="/lieux/besoins">Tous les besoins des lieux adhérents, y compris ceux de leurs quêtes ChangeTheGame →</a></p>
   <div class="grille">
     {lieux.map((l) => (
       <article class="carte">
-        <h2 style="font-size:18px;margin:0 0 4px"><a href={`/lieux/${idLieu(l)}`}>{l.tiers_lieu}</a></h2>
+        <h3 style="font-size:18px;margin:0 0 4px"><a href={`/lieux/${idLieu(l)}`}>{l.tiers_lieu}</a></h3>
         <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{[l.commune, l.region].filter(Boolean).join(", ")}</p>
         {l.campagne && <p style="margin:0 0 8px">{l.campagne.texte}</p>}
         {l.campagne?.objectif && <p style="margin:0 0 8px"><span class="pastille">Objectif : {l.campagne.objectif}</span></p>}
@@ -73,7 +82,7 @@ const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length ===
     <div class="grille" style="margin-top:16px">
       {sansFiche.map((l) => (
         <article class="carte">
-          <h2 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id, Astro.locals.langue)} rel="noopener">{l.nom}</a></h2>
+          <h3 style="font-size:18px;margin:0 0 4px"><a href={ficheCtg("GUILD", l.id, Astro.locals.langue)} rel="noopener">{l.nom}</a></h3>
           {l.territoire && <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{l.territoire}</p>}
           {(besoinsCtg.get(l.id) ?? []).length > 0
             ? <ListeBesoins besoins={besoinsCroises(besoinsCtg.get(l.id) ?? [], [])} />
@@ -89,7 +98,7 @@ const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length ===
         {fictifs.map((l) => (
           <article class="carte">
             <p style="margin:0 0 6px"><span class="pastille">Exemple fictif</span></p>
-            <h2 style="font-size:18px;margin:0 0 4px">{l.tiers_lieu}</h2>
+            <h3 style="font-size:18px;margin:0 0 4px">{l.tiers_lieu}</h3>
             <p style="margin:0 0 8px;font-size:14px;color:var(--doux)">{[l.commune, l.region].filter(Boolean).join(", ")}</p>
             {l.campagne && <p style="margin:0 0 8px">{l.campagne.texte}</p>}
             {l.campagne?.objectif && <p style="margin:0 0 8px"><span class="pastille">Objectif : {l.campagne.objectif}</span></p>}
@@ -101,6 +110,21 @@ const fictifs: Lieu[] = estEssai() && lieux.length === 0 && sansFiche.length ===
   )}
   {adherents && fictifs.length === 0 && lieux.length === 0 && sansFiche.length === 0 && !erreur && (
     <p class="doux">Aucun lieu adhérent pour l'instant. <a href="/adherer">Adhérer avec votre lieu</a></p>
+  )}
+  <h2 id="projets" style="margin-top:32px">Projets et groupes de travail</h2>
+  {projets.length > 0 ? (
+    <div class="grille">
+      {projets.map((p) => (
+        <article class="carte">
+          <p style="margin:0 0 6px"><span class="pastille">{p.type}</span></p>
+          <h3 style="font-size:18px;margin:0 0 4px">{p.titre ? (p.lien ? <a href={p.lien}>{p.titre}</a> : p.titre) : `Un projet de Trois-Tiers`}</h3>
+          {p.resume && <p style="margin:0 0 8px">{p.resume}</p>}
+          <ListeBesoins besoins={p.besoins} />
+        </article>
+      ))}
+    </div>
+  ) : (
+    <p class="doux">Aucun besoin de projet publié pour l'instant. Les référent·es des projets choisissent, sur la fiche du projet, les besoins qui s'affichent ici.</p>
   )}
   <section class="bloc">
     <div class="rangee">
