@@ -9,6 +9,7 @@ describe("anciennes adresses d'Odoo", () => {
     expect(nouvelleAdresse(u("/biosphere/"), "")).toBe("/accompagner/360#biosphere");
     expect(nouvelleAdresse(u("/shop/cotisation-tiers-lieu-en-activite-10"), "")).toBe("/adherer");
     expect(nouvelleAdresse(u("/customers/industry/agriculture-1"), "")).toBe("/carte");
+    expect(nouvelleAdresse(u("/terms"), "")).toBe("/mentions-legales");
   });
   it("laisse passer les adresses du site", () => {
     for (const c of ["/", "/contact", "/tiers-a-tiers", "/agenda", "/shopping", "/membre"]) expect(nouvelleAdresse(u(c), "")).toBeNull();

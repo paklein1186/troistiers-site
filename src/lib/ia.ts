@@ -24,6 +24,7 @@ export function pagesFixes(): PagePublique[] {
   ];
   for (const r of RUBRIQUES) for (const o of r.onglets) pages.push({ chemin: o.href, titre: o.libelle, description: DESCRIPTIONS[o.href] ?? "", rubrique: r.libelle });
   pages.push({ chemin: "/adherer", titre: "Adhérer", description: DESCRIPTIONS["/adherer"], rubrique: "Trois-Tiers" });
+  pages.push({ chemin: "/mentions-legales", titre: "Mentions légales et confidentialité", description: DESCRIPTIONS["/mentions-legales"], rubrique: "Trois-Tiers" });
   return pages;
 }
 
@@ -51,6 +52,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/actualites/capitalisation": "Les fiches de capitalisation de Trois-Tiers, en libre accès.",
   "/trois-tiers": "La mission, le cap et l'origine de Trois-Tiers.",
   "/association": "L'équipe, l'organe d'administration et la gouvernance de Trois-Tiers asbl, et comment rejoindre l'équipe.",
+  "/mentions-legales": "Mentions légales et confidentialité : éditeur (Trois-Tiers asbl), hébergement, licences, données personnelles traitées, cookies et droits des personnes.",
   "/partenaires": "Les partenaires de Trois-Tiers : financements (SPW Ruralité, Erasmus+), partenaires territoriaux et réseaux de tiers-lieux.",
   "/contact": "Écrire à Trois-Tiers, demander un premier appel.",
   "/adherer": "Adhérer à Trois-Tiers : 100 € par personne et par an, ou des sièges payés par une organisation pour plusieurs personnes.",
