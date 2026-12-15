@@ -172,7 +172,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
       <section class="panneau-onglet essai" aria-labelledby="titre-essai">
         <h2 id="titre-essai">Enregistrer votre lieu</h2>
         <p>Sans adhérer, présentez votre lieu à l'assistant du réseau : vous répondez aux {essai} premières questions, et votre lieu est enregistré. Pour compléter sa fiche, exprimer ses besoins et le faire connaître dans le réseau, adhérez ensuite.</p>
-        <p><a class="bouton" href="/membre/entretien">Enregistrer mon lieu</a> <a class="bouton creux" href={lienAdhesion}>Adhérer à Trois-Tiers</a></p>
+        <div class="rangee"><a class="bouton" href="/membre/entretien">Enregistrer mon lieu</a> <a class="bouton creux" href={lienAdhesion}>Adhérer à Trois-Tiers</a></div>
       </section>
     )}
 
@@ -234,11 +234,11 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 
       {coordination && (
         <p><a class="bouton" href="/membre/coordination">Espace coordination →</a>
-          <span class="doux">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}champs, projets, quêtes : ce qui attend la coordination.</span></p>
+          <span class="doux bloc-sous">{aTraiterCoordination > 0 ? `${aTraiterCoordination} à traiter · ` : ""}champs, projets, quêtes : ce qui attend la coordination.</span></p>
       )}
 
       {guilde && (
-        <p class="panneau"><a href={guilde.lien} rel="noopener"><strong>{guilde.libelle} →</strong></a>{guilde.description && <span class="doux"> · {guilde.description}</span>}</p>
+        <p class="panneau"><a href={guilde.lien} rel="noopener"><strong>{guilde.libelle} →</strong></a>{guilde.description && <span class="doux bloc-sous">{guilde.description}</span>}</p>
       )}
 
       {ouvrirait.length > 0 && (
@@ -440,7 +440,7 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
 </Base>
 
 <style>
-  .essai { border-left: 4px solid var(--accent); }
+  .essai { border-left: 4px solid var(--accent); padding-left: 14px; }
   .mes-quetes { list-style: none; padding: 0; display: grid; gap: .6rem; }
   .mes-quetes li { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: baseline; }
   .tuile { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--encre); }
@@ -451,6 +451,8 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-BE", { day: "nu
   .pastille.appartenance { text-decoration: none; background: var(--surface); border: 1px solid var(--trait); color: var(--encre); }
   .pastille.appartenance:hover { border-color: var(--accent); }
   .pastille .point, .simple .point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  /* Revue sur téléphone (15/12) : le texte d'accompagnement passe sous le bouton ou le lien. */
+  .bloc-sous { display: block; margin-top: 8px; }
 </style>
 
 <script>
