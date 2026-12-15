@@ -22,9 +22,9 @@ const services = chargerContenu().services ?? [];
         <tbody>
           {services.map((x) => (
             <tr>
-              <td>{x.lien ? <a href={x.lien}>{x.titre}</a> : x.titre}</td>
-              <td>{x.pour}</td>
-              <td><AFaire v={prixService(x)} quoi="à préciser" /></td>
+              <td class="titre">{x.lien ? <a href={x.lien}>{x.titre}</a> : x.titre}</td>
+              <td data-libelle="Pour qui">{x.pour}</td>
+              <td data-libelle="Prix"><AFaire v={prixService(x)} quoi="à préciser" /></td>
             </tr>
           ))}
         </tbody>
@@ -48,4 +48,13 @@ const services = chargerContenu().services ?? [];
   .services { width: 100%; border-collapse: collapse; }
   .services th, .services td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--trait); vertical-align: top; }
   .services th { font-size: .85rem; color: var(--doux); font-weight: 600; }
+  /* Sur téléphone (revue du 15/12) : une carte par service, le prix lisible en entier. */
+  @media (max-width: 640px) {
+    .services thead { display: none; }
+    .services, .services tbody, .services tr, .services td { display: block; width: auto; }
+    .services tr { border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: var(--surface); }
+    .services td { border: 0; padding: 2px 0; }
+    .services td.titre { font-weight: 600; font-size: 1.05rem; margin-bottom: 4px; }
+    .services td[data-libelle]::before { content: attr(data-libelle) " : "; color: var(--doux); font-size: .85rem; font-weight: 600; }
+  }
 </style>

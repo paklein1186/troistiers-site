@@ -32,7 +32,7 @@ const c = e?.communaute;
         {x.etapes && (
           <>
             <h3>Comment embarquer</h3>
-            <ol class="etapes">{x.etapes.map((s) => <li><b>{s.titre}</b> : {s.texte}</li>)}</ol>
+            <ol class="embarquer">{x.etapes.map((s) => <li><b>{s.titre}</b><br />{s.texte}</li>)}</ol>
           </>
         )}
         <div class="rangee">
@@ -75,7 +75,7 @@ const c = e?.communaute;
   .frise { list-style: none; margin: 16px 0; padding: 0; }
   .frise li { display: grid; grid-template-columns: 11em 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--trait); }
   .frise li.cle b { color: var(--accent); }
-  .etapes { margin: 8px 0 16px; padding-left: 1.4em; display: grid; gap: 6px; }
+  .embarquer { margin: 8px 0 16px; padding-left: 1.4em; display: grid; gap: 10px; }
   .doux { color: var(--doux); font-size: .95rem; margin-top: 16px; }
   @media (max-width: 560px) { .fiche, .frise li { grid-template-columns: 1fr; gap: 2px; } .fiche dd { margin-bottom: 8px; } }
 </style>

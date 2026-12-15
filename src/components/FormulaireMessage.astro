@@ -20,17 +20,17 @@ const id = (c: string) => `${type}-${c}`;
     {titre && <h3>{f.titre}</h3>}
     {etat.message && <p class="avertissement" role="alert">{etat.message}</p>}
     <div class="deux">
-      <label for={id("nom")}>Votre nom <span aria-hidden="true">*</span>
+      <label for={id("nom")}><span>Votre nom <span aria-hidden="true">*</span></span>
         <input id={id("nom")} name="nom" required maxlength="200" autocomplete="name" value={v.nom ?? ""} aria-invalid={err.nom ? "true" : undefined} />
         {err.nom && <span class="erreur">{err.nom}</span>}
       </label>
-      <label for={id("email")}>Votre e-mail <span aria-hidden="true">*</span>
+      <label for={id("email")}><span>Votre e-mail <span aria-hidden="true">*</span></span>
         <input id={id("email")} name="email" type="email" required maxlength="254" autocomplete="email" value={v.email ?? ""} aria-invalid={err.email ? "true" : undefined} />
         {err.email && <span class="erreur">{err.email}</span>}
       </label>
     </div>
     {f.champs.map((c) => (
-      <label for={id(c.id)}>{c.libelle}{c.requis && <span aria-hidden="true"> *</span>}
+      <label for={id(c.id)}><span>{c.libelle}{c.requis && <span aria-hidden="true"> *</span>}</span>
         {c.genre === "long" ? (
           <textarea id={id(c.id)} name={c.id} rows="6" maxlength={c.max} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined}>{v[c.id] ?? ""}</textarea>
         ) : c.genre === "choix" ? (

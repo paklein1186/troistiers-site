@@ -322,6 +322,15 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
           <nav class="onglets-rubrique" aria-label={`Rubrique ${ici.rubrique.libelle}`}>
             {ici.rubrique.onglets.map((o) => <a href={o.href} aria-current={ici.onglet === o.href ? "page" : undefined}>{o.libelle}</a>)}
           </nav>
+          {/* Sur téléphone, l'onglet de la page peut être hors de la rangée visible : on l'y amène (revue du 15/12). */}
+          <script is:inline>
+            (() => {
+              const n = document.querySelector("nav.onglets-rubrique"), a = n && n.querySelector('[aria-current="page"]');
+              if (!a || n.scrollWidth <= n.clientWidth) return;
+              const dn = n.getBoundingClientRect(), da = a.getBoundingClientRect();
+              n.scrollLeft += da.left - dn.left - (dn.width - da.width) / 2;
+            })();
+          </script>
         </div>
       )}
     </header>
