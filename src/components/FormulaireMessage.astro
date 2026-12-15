@@ -9,11 +9,15 @@ const f = FORMULAIRES[type];
 const v = etat.valeurs;
 const err = etat.erreurs;
 const id = (c: string) => `${type}-${c}`;
+// Le premier champ à revoir reçoit le focus ; erreurs et aides sont reliées à leur champ (lecteurs d'écran).
+const premier = ["nom", "email", ...f.champs.map((c) => c.id)].find((c) => err[c]);
+const decrit = (c: string, aide?: string) => [err[c] && id(`${c}-erreur`), aide && id(`${c}-aide`)].filter(Boolean).join(" ") || undefined;
 ---
 {etat.etat === "merci" ? (
   <div class="panneau merci" role="status">
     <h2 class="h3">Message envoyé</h2>
     <p>{f.merci}</p>
+    <p><a href="/">Retour à l'accueil</a></p>
   </div>
 ) : (
   <form method="post" class="panneau formulaire" novalidate>
@@ -21,30 +25,30 @@ const id = (c: string) => `${type}-${c}`;
     {etat.message && <p class="avertissement" role="alert">{etat.message}</p>}
     <div class="deux">
       <label for={id("nom")}><span>Votre nom <span aria-hidden="true">*</span></span>
-        <input id={id("nom")} name="nom" required maxlength="200" autocomplete="name" value={v.nom ?? ""} aria-invalid={err.nom ? "true" : undefined} />
-        {err.nom && <span class="erreur">{err.nom}</span>}
+        <input id={id("nom")} name="nom" required maxlength="200" autocomplete="name" value={v.nom ?? ""} aria-invalid={err.nom ? "true" : undefined} aria-describedby={decrit("nom")} autofocus={premier === "nom"} />
+        {err.nom && <span class="erreur" id={id("nom-erreur")}>{err.nom}</span>}
       </label>
       <label for={id("email")}><span>Votre e-mail <span aria-hidden="true">*</span></span>
-        <input id={id("email")} name="email" type="email" required maxlength="254" autocomplete="email" value={v.email ?? ""} aria-invalid={err.email ? "true" : undefined} />
-        {err.email && <span class="erreur">{err.email}</span>}
+        <input id={id("email")} name="email" type="email" required maxlength="254" autocomplete="email" value={v.email ?? ""} aria-invalid={err.email ? "true" : undefined} aria-describedby={decrit("email")} autofocus={premier === "email"} />
+        {err.email && <span class="erreur" id={id("email-erreur")}>{err.email}</span>}
       </label>
     </div>
     {f.champs.map((c) => (
       <label for={id(c.id)}><span>{c.libelle}{c.requis && <span aria-hidden="true"> *</span>}</span>
         {c.genre === "long" ? (
-          <textarea id={id(c.id)} name={c.id} rows="6" maxlength={c.max} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined}>{v[c.id] ?? ""}</textarea>
+          <textarea id={id(c.id)} name={c.id} rows="6" maxlength={c.max} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined} aria-describedby={decrit(c.id, c.aide)} autofocus={premier === c.id}>{v[c.id] ?? ""}</textarea>
         ) : c.genre === "choix" ? (
-          <select id={id(c.id)} name={c.id} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined}>
+          <select id={id(c.id)} name={c.id} required={c.requis} aria-invalid={err[c.id] ? "true" : undefined} aria-describedby={decrit(c.id, c.aide)} autofocus={premier === c.id}>
             <option value="">Choisir…</option>
             {c.choix!.map((o) => <option selected={v[c.id] === o}>{o}</option>)}
           </select>
         ) : (
           <input id={id(c.id)} name={c.id} required={c.requis} maxlength={c.max}
             type={c.genre === "url" ? "url" : c.genre === "date" ? "date" : c.genre === "tel" ? "tel" : "text"}
-            placeholder={c.genre === "url" ? "https://" : undefined} value={v[c.id] ?? ""} aria-invalid={err[c.id] ? "true" : undefined} />
+            placeholder={c.genre === "url" ? "https://" : undefined} value={v[c.id] ?? ""} aria-invalid={err[c.id] ? "true" : undefined} aria-describedby={decrit(c.id, c.aide)} autofocus={premier === c.id} />
         )}
-        {c.aide && <span class="aide">{c.aide}</span>}
-        {err[c.id] && <span class="erreur">{err[c.id]}</span>}
+        {c.aide && <span class="aide" id={id(`${c.id}-aide`)}>{c.aide}</span>}
+        {err[c.id] && <span class="erreur" id={id(`${c.id}-erreur`)}>{err[c.id]}</span>}
       </label>
     ))}
     <label class="piege" aria-hidden="true">Ne pas remplir <input name="site_web" tabindex="-1" autocomplete="off" /></label>
