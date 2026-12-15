@@ -16,8 +16,8 @@ const court = resume.length > (grande ? 220 : 150) ? `${resume.slice(0, grande ?
     {visuel ? <img src={visuel} alt="" loading={grande ? "eager" : "lazy"} decoding="async" /> : <span class="emoji">{s.icone ?? "📄"}</span>}
     {visuel && s.icone && <span class="badge">{s.icone}</span>}
   </span>
-  <h3>{s.titre}</h3>
-  {court && <p class="doux">{court}</p>}
+  <h3 data-no-translate lang="fr">{s.titre}</h3>
+  {court && <p class="doux" data-no-translate lang="fr">{court}</p>}
   <p class="meta">
     {n > 0 && <span>{n} article{n > 1 ? "s" : ""}</span>}
     {s.tiers_a_tiers && <span>Tiers à Tiers</span>}

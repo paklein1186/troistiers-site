@@ -13,7 +13,7 @@ import { parse } from "yaml";
  * Bloc de texte = élément qui porte lui-même du texte et dont les enfants ne sont que des éléments « en ligne »
  * (liens, gras, italique…). Ces enfants deviennent des repères numérotés : « Voir <1>la carte</1> des lieux. » ;
  * la traduction garde les mêmes repères (« See the <1>map</1> of places. »), qui reprennent les balises d'origine
- * avec leurs attributs (liens, classes). Attributs traduits : alt, title, placeholder, aria-label, content des
+ * avec leurs attributs (liens, classes). Attributs traduits : alt, title, placeholder, aria-label, data-libelle (titres de colonnes sur téléphone), content des
  * balises meta de description.
  */
 
@@ -25,7 +25,7 @@ export type Dictionnaire = Record<string, string>;
 const EN_LIGNE = new Set(["a", "abbr", "b", "bdi", "br", "cite", "code", "em", "i", "kbd", "mark", "q", "s", "small", "span", "strong", "sub", "sup", "time", "u", "wbr", "img", "data"]);
 const VIDES = new Set(["br", "img", "wbr", "input"]);
 const IGNORES = new Set(["script", "style", "svg", "noscript", "template", "pre", "textarea", "code"]);
-const ATTRIBUTS = ["alt", "title", "placeholder", "aria-label"];
+const ATTRIBUTS = ["alt", "title", "placeholder", "aria-label", "data-libelle"];
 
 const espaces = (s: string) => s.replace(/\s+/g, " ").trim();
 const echapper = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
