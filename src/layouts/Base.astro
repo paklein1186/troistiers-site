@@ -22,6 +22,7 @@ import { visuelDe } from "../lib/visuels";
 import CartePersonne from "../components/CartePersonne.astro";
 import { chargerContenu, manque } from "../lib/contenu";
 import { aVersionAnglaise, estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
+import { enJsonLd, organisation } from "../lib/donnees-structurees";
 
 interface Props { titre: string; description?: string; image?: string }
 const { titre, description, image } = Astro.props;
@@ -101,6 +102,7 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     {traduisible && <link rel="alternate" hreflang="en" href={`${urlSite()}${versionEn}`} />}
     {description && <meta name="description" content={description} />}
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    {cheminPropre === "/" && <script type="application/ld+json" set:html={enJsonLd(organisation(coord, urlSite(), [chargerContenu().liens.changethegame_guilde], DESCRIPTION_SITE))} />}
     <meta name="theme-color" content="#faf6f3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#17120f" media="(prefers-color-scheme: dark)" />
     {estPagePublique(chemin) && (
