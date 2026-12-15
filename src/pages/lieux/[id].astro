@@ -66,7 +66,7 @@ if (lieu.ctg_entity_id && /^[0-9a-f-]{36}$/i.test(lieu.ctg_entity_id)) {
 }
 const besoins = besoinsCroises(besoinsGuilde.get(lieu.ctg_entity_id ?? "") ?? [], (lieu.besoins_mis_en_avant ?? []).map(String).filter(Boolean));
 ---
-<Base titre={lieu.tiers_lieu} description={resumeBref(lieu.resume)}>
+<Base titre={lieu.tiers_lieu} description={resumeBref(lieu.resume)} image={complet && photo ? photo : undefined}>
   <p class="surtitre"><a href="/carte">Carte des lieux</a> · Fiche</p>
   <section class="hero">
     <div class="entete">

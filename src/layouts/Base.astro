@@ -23,8 +23,8 @@ import CartePersonne from "../components/CartePersonne.astro";
 import { chargerContenu, manque } from "../lib/contenu";
 import { estPagePublique, indexationOuverte, mdDe, urlSite } from "../lib/ia";
 
-interface Props { titre: string; description?: string }
-const { titre, description } = Astro.props;
+interface Props { titre: string; description?: string; image?: string }
+const { titre, description, image } = Astro.props;
 const u = Astro.locals.utilisateur;
 // Une personne en ordre d'adhésion ne voit plus le bouton « Adhérer » de l'en-tête (les sièges restent sur /adherer et /membre).
 const enOrdre = aLeBadge(u, "adherent");
@@ -37,6 +37,13 @@ const traduisible = estPagePublique(cheminPropre);
 const versionEn = cheminPropre === "/" ? "/en" : `/en${cheminPropre}`;
 // Photo d'en-tête de la page (data/visuels.yaml), posée à côté du bandeau .hero par la feuille de style.
 const visuel = visuelDe(chemin);
+// Aperçu des liens partagés (Open Graph) : image de la page, sinon sa photo d'en-tête recadrée en 1200 × 630
+// (scripts/images-partage.mjs), sinon l'image par défaut.
+const DESCRIPTION_SITE = "Trois-Tiers, réseau et communauté apprenante des lieux à haute valeur ajoutée territoriale en Belgique.";
+const imageApercu = (() => {
+  const i = image ?? (visuel ? `/partage/${visuel.fichier.replace(/\.\w+$/, "")}.jpg` : "/partage/defaut.jpg");
+  return /^https?:\/\//.test(i) ? i : `${urlSite()}${i}`;
+})();
 // Navigation en cinq rubriques à onglets (audit du 1er décembre 2026) : src/lib/navigation.ts.
 const ici = situer(chemin);
 const actif = (href: string) => (chemin === href || chemin.startsWith(`${href}/`) ? "page" : undefined);
@@ -93,6 +100,23 @@ const sousIci = sousActif(sections.find((s) => s.id === sectionIci), chemin);
     {traduisible && <link rel="alternate" hreflang="fr" href={`${urlSite()}${cheminPropre}`} />}
     {traduisible && <link rel="alternate" hreflang="en" href={`${urlSite()}${versionEn}`} />}
     {description && <meta name="description" content={description} />}
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#faf6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17120f" media="(prefers-color-scheme: dark)" />
+    {estPagePublique(chemin) && (
+      <>
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Trois-Tiers" />
+        <meta property="og:locale" content={anglais ? "en_GB" : "fr_BE"} />
+        <meta property="og:title" content={cheminPropre === "/" ? "Trois-Tiers" : titre} />
+        <meta property="og:description" content={description ?? DESCRIPTION_SITE} />
+        <meta property="og:url" content={`${urlSite()}${anglais ? versionEn : cheminPropre}`} />
+        <meta property="og:image" content={imageApercu} />
+        {!image && <meta property="og:image:width" content="1200" />}
+        {!image && <meta property="og:image:height" content="630" />}
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     <title>{bac ? "[Bac à sable] " : ""}{titre} · Trois-Tiers</title>
     <style is:global>
       /* Codes visuels de ChangeTheGame (Space Grotesk, DM Sans, cartes arrondies à ombre douce, pastilles, onglets
