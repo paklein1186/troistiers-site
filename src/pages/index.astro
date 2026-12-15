@@ -10,6 +10,11 @@ const k = chargerContenu();
 // « Qui êtes-vous ? » : le profil choisi est dans l'adresse (?profil=lieu), la page se recharge sur lui.
 const choisi = k.profils_accueil.find((p) => p.id === Astro.url.searchParams.get("profil")) ?? k.profils_accueil[0];
 const externe = (l: string) => l.startsWith("http");
+// Retour de Yan (15/12), accord de PA : on ne cache plus les directions des autres profils, on les range après celles du
+// profil choisi (sans doublon), pour qu'un porteur de projet retrouve aussi les études et les outils.
+const dejaVus = new Set(choisi.directions.map((d) => d.lien));
+const autres = k.profils_accueil.filter((p) => p.id !== choisi.id).flatMap((p) => p.directions)
+  .filter((d) => !dejaVus.has(d.lien) && (dejaVus.add(d.lien), true));
 // Chiffres lus dans les données (option 2A de l'audit du 10/12) : membres de la guilde CTG, lieux de la carte.
 const chiffres = await chiffresAccueil(k.chiffres, k.carte?.pays ?? ["Belgique"]);
 // Dernières nouvelles du réseau (Pilote, contrat 1.2), selon l'adhésion de la personne.
@@ -45,6 +50,12 @@ if (comActive()) {
           <a class="cellule direction" href={d.lien}><b>{d.titre}</b><span>{d.texte}</span></a>
         ))}
       </div>
+      {autres.length > 0 && (
+        <div class="autres">
+          <h4>Aussi utile</h4>
+          <ul class="autres-liste">{autres.map((d) => <li><a href={d.lien}><b>{d.titre}</b></a> <span>{d.texte}</span></li>)}</ul>
+        </div>
+      )}
       <div class="rangee"><a class="bouton" href={choisi.action.lien} rel={externe(choisi.action.lien) ? "noopener" : undefined}>{choisi.action.texte}</a></div>
     </div>
   </section>
@@ -83,4 +94,8 @@ if (comActive()) {
   .direction b { font-family: var(--titre); font-size: 1.08rem; }
   .direction b::after { content: " →"; color: var(--accent); }
   .direction span { color: var(--doux); font-size: .96rem; }
+  .autres { margin-top: 14px; }
+  .autres h4 { margin: 0 0 4px; font-size: 1rem; }
+  .autres-liste { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
+  .autres-liste span { color: var(--doux); font-size: .94rem; }
 </style>
