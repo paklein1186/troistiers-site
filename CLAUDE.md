@@ -256,6 +256,14 @@ PR #182 à #184 et space2#18, fusionnées.
   `propose_lieu_needs` : besoins d'un entretien proposés à la guilde du lieu avec une quête suggérée, validés dans « Mon
   assistant ») ; Space2 envoie les besoins nouvellement cochés (space2, branche `besoins/vers-ctg`, fermé tant que
   `CTG_BESOINS_PROPOSES` n'est pas `true`).
+- **« À soutenir » homogène (décisions de PA du 15/12 : 1B, 2A)** : la page `/lieux-a-soutenir` (menu « À soutenir ») a deux parties,
+  **Lieux** et **Projets et groupes de travail**. Un besoin a un seul endroit qui fait foi, jamais recopié (sauf le versement unique
+  à l'activation d'une quête). Lieux : besoins Space2 en lecture croisée, puis montée vers la guilde du lieu **avec validation**
+  (1B, fiche `docs/besoins/besoins-lieux-ctg.md`). Projets : avant la quête, besoins ouverts rendus publics par le ou la référent·e
+  sur la fiche (case « public » + « les besoins peuvent circuler publiquement »), selon le gradient (`projets_a_soutenir`, jamais
+  un projet sensible ni un champ de la salle d'attente ; titre seulement s'il est public, sinon « Un projet de Trois-Tiers ») ;
+  après l'activation : besoins ouverts de la quête lus chez CTG si la quête est publique ; quête suspendue ou archivée : rien
+  (`src/lib/projets-a-soutenir.ts`, migration `20261215100000_projets_a_soutenir.sql`, tests `supabase/tests/projets_a_soutenir.sql`).
 - **Visibilité des quêtes CTG** : `public_visibility = 'private'` (le défaut) veut dire « absente des sites extérieurs », pas
   « cachée » ; dans CTG, toute quête publiée se consulte (migration CTG 20261127160000). Ce n'est donc pas une faille.
 

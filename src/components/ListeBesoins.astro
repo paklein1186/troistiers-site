@@ -9,7 +9,7 @@ const { besoins, classe } = Astro.props;
     {besoins.map((b) => (
       <li>
         {b.lien ? <a href={b.lien} rel="noopener">{b.texte}</a> : b.texte}
-        <span class="source-besoin">{b.source === "ctg" ? ` · sur ChangeTheGame${b.quete ? ` (${b.quete})` : ""}` : " · exprimé dans l'entretien"}</span>
+        <span class="source-besoin">{b.source === "ctg" ? ` · sur ChangeTheGame${b.quete ? ` (${b.quete})` : ""}` : b.source === "projet" ? "" : " · exprimé dans l'entretien"}</span>
       </li>
     ))}
   </ul>
